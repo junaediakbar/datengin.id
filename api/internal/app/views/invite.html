@@ -1,0 +1,249 @@
+{{define "invite.html"}}<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}} · datengin.id</title>
+<meta name="description" content="{{.Description}}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{.Title}}">
+<meta property="og:description" content="{{.Description}}">
+<meta property="og:url" content="{{.PageURL}}">
+{{if .OGImage}}<meta property="og:image" content="{{.OGImage}}">{{end}}
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="{{fontURL (index .Theme "font")}}">
+<style>
+:root{--p:{{safeColor (index .Theme "primary")}};--bg:{{safeColor (index .Theme "bg")}};--t:{{safeColor (index .Theme "text")}};--f:'{{index .Theme "font"}}',Georgia,serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--t);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3{font-family:var(--f);font-weight:600;line-height:1.2;margin:0 0 .5em}
+h1{font-size:2.4rem}h2{font-size:1.8rem;color:var(--p)}
+main{max-width:640px;margin:0 auto;padding:0 16px 96px}
+section{padding:48px 0;text-align:center;border-bottom:1px solid color-mix(in srgb,var(--t) 12%,transparent)}
+.pre{white-space:pre-line}
+.muted{opacity:.75;font-size:.95rem}
+.card{background:color-mix(in srgb,var(--bg) 85%,var(--t) 4%);border:1px solid color-mix(in srgb,var(--t) 14%,transparent);border-radius:16px;padding:20px;margin:12px 0;text-align:left}
+.btn{display:inline-block;background:var(--p);color:#fff;border:0;border-radius:999px;padding:12px 22px;font:600 1rem system-ui;text-decoration:none;cursor:pointer;min-height:44px}
+.btn.ghost{background:transparent;color:var(--p);border:1.5px solid var(--p)}
+.btn:disabled{opacity:.5}
+input,select,textarea{width:100%;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid color-mix(in srgb,var(--t) 30%,transparent);background:var(--bg);color:var(--t);margin:4px 0 12px}
+label{display:block;font-weight:600;font-size:.9rem}
+.cover{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:var(--bg) center/cover no-repeat}
+.cover.photo{color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.cover.photo::before{content:"";position:absolute;inset:0;background:rgba(0,0,0,.35)}
+.cover>*{position:relative}
+.cover.hide{display:none}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.gallery img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}
+.cd{display:flex;gap:10px;justify-content:center;margin:16px 0}
+.cd div{min-width:64px;padding:8px;border-radius:12px;background:var(--p);color:#fff}
+.cd b{display:block;font-size:1.4rem}
+.wish{border-bottom:1px dashed color-mix(in srgb,var(--t) 20%,transparent);padding:10px 0}
+.fab{position:fixed;right:16px;bottom:16px;z-index:10;width:48px;height:48px;border-radius:50%;padding:0}
+.notice{background:#FEF3C7;color:#78350F;padding:12px;border-radius:12px;margin:16px 0}
+.msg{min-height:1.5em;font-weight:600}
+.wm{text-align:center;font-size:.8rem;opacity:.7;padding:16px}
+.wm.full{position:sticky;bottom:0;background:var(--p);color:#fff;opacity:1}
+.choice{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.choice label{flex:1;font-weight:400;border:1px solid color-mix(in srgb,var(--t) 30%,transparent);border-radius:10px;padding:10px;min-width:120px}
+.choice input{width:auto;margin:0 6px 0 0}
+</style>
+</head>
+<body data-slug="{{.Slug}}" data-token="{{if .Guest}}{{.Guest.Token}}{{end}}" data-start="{{if not .FirstStart.IsZero}}{{iso .FirstStart}}{{end}}">
+{{if .Preview}}<div class="notice" style="margin:0;border-radius:0;text-align:center">Mode pratinjau: tamu belum bisa membuka undangan ini sebelum terbit.</div>{{end}}
+
+<div class="cover{{if .C.Cover}} photo{{end}}" id="cover"{{if .C.Cover}} style="background-image:url('{{.C.Cover}}')"{{end}}>
+  <p class="muted">Undangan</p>
+  <h1>{{.Title}}</h1>
+  {{if not .FirstStart.IsZero}}<p>{{idDate .FirstStart}}</p>{{end}}
+  {{if .Guest}}<p>Kepada Yth.<br><strong style="font-size:1.3rem">{{.Guest.Name}}</strong></p>{{end}}
+  <button class="btn" id="open">Buka Undangan</button>
+</div>
+
+<main>
+  {{if .Locked}}<div class="notice">Tautan ini sudah dibuka di perangkat lain, jadi data pribadi tamu disembunyikan. Hubungi penyelenggara jika ini perangkat Anda.</div>{{end}}
+  <section>
+    <h1>{{.Title}}</h1>
+    {{if .Guest}}<p>Kepada Yth. <strong>{{.Guest.Name}}</strong></p>{{end}}
+    {{if not .FirstStart.IsZero}}
+    <div class="cd" id="cd" aria-label="Hitung mundur"><div><b id="cd-d">-</b>hari</div><div><b id="cd-h">-</b>jam</div><div><b id="cd-m">-</b>menit</div></div>
+    {{end}}
+  </section>
+
+  {{range .C.Sections}}{{if .Visible}}
+  {{if eq .Key "opening"}}{{if $.C.Opening}}<section><p class="pre">{{$.C.Opening}}</p></section>{{end}}
+
+  {{else if eq .Key "hosts"}}<section>
+    {{with $.C.Hosts}}
+      {{if index . "name1"}}
+        <h2>{{index . "name1"}}</h2><p class="muted pre">{{index . "parents1"}}</p>
+        <p style="font-size:2rem;margin:8px 0">&amp;</p>
+        <h2>{{index . "name2"}}</h2><p class="muted pre">{{index . "parents2"}}</p>
+      {{else}}
+        <h2>{{index . "name"}}</h2><p class="muted pre">{{index . "detail"}}</p>
+      {{end}}
+    {{end}}
+  </section>
+
+  {{else if eq .Key "sessions"}}{{if $.Sessions}}<section>
+    <h2>Waktu &amp; Tempat</h2>
+    {{range $.Sessions}}<div class="card">
+      <h3>{{.Name}}</h3>
+      <p>{{idDate .StartsAt}}<br>{{idTime .StartsAt}} – {{idTime .EndsAt}}</p>
+      <p><strong>{{.Venue}}</strong><br><span class="pre">{{.Address}}</span></p>
+      <p>{{if .MapURL}}<a class="btn ghost" href="{{.MapURL}}" target="_blank" rel="noopener">Buka peta</a> {{end}}
+      <a class="btn ghost" href="{{calURL $.Title .}}" target="_blank" rel="noopener">Simpan ke kalender</a></p>
+    </div>{{end}}
+  </section>{{end}}
+
+  {{else if eq .Key "story"}}{{if $.C.Story}}<section><h2>Cerita Kami</h2>
+    {{range $.C.Story}}<div class="card"><h3>{{.Title}}</h3><p class="pre">{{.Text}}</p></div>{{end}}
+  </section>{{end}}
+
+  {{else if eq .Key "gallery"}}{{if $.C.Gallery}}<section><h2>Galeri</h2>
+    <div class="gallery">{{range $.C.Gallery}}<img src="{{.}}" alt="Foto galeri" loading="lazy" decoding="async">{{end}}</div>
+  </section>{{end}}
+
+  {{else if eq .Key "rsvp"}}<section id="rsvp"><h2>Konfirmasi Kehadiran</h2>
+    {{if $.Guest}}{{with $.Guest}}
+      {{if eq .RSVP "yes"}}<div class="card" style="text-align:center">
+        {{if .Virtual}}<p>Terima kasih, Anda akan <strong>hadir secara virtual</strong>.</p>
+        {{else}}<p>Terima kasih, Anda akan hadir bersama <strong>{{.RSVPPax}} orang</strong>.</p>
+          {{if .Token}}<img src="/u/{{$.Slug}}/qr.png?t={{.Token}}" alt="Tiket QR" width="240" height="240" style="background:#fff;padding:8px;border-radius:12px">
+          <p class="muted">Tunjukkan QR ini kepada petugas saat datang.</p>
+          {{if .Table}}<p>Meja: <strong>{{.Table}}</strong></p>{{end}}
+          <a class="btn ghost" href="/u/{{$.Slug}}/qr.png?t={{.Token}}" download="tiket-{{$.Slug}}.png">Simpan tiket</a>{{end}}
+        {{end}}
+      </div>{{else if eq .RSVP "no"}}<p>Terima kasih atas konfirmasinya. Anda tercatat tidak dapat hadir.</p>{{end}}
+    {{end}}{{end}}
+    {{if $.RSVPOpen}}
+    <form class="card" id="rsvp-form">
+      {{if not $.Guest}}
+        <label>Nama<input name="name" required maxlength="120" autocomplete="name"></label>
+        <label>Nomor WhatsApp<input name="phone" required inputmode="tel" maxlength="20" autocomplete="tel"></label>
+        <input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+      {{end}}
+      <div class="choice" role="radiogroup">
+        <label><input type="radio" name="att" value="yes" checked>Hadir</label>
+        <label><input type="radio" name="att" value="virtual">Hadir virtual</label>
+        <label><input type="radio" name="att" value="no">Tidak hadir</label>
+      </div>
+      <div id="att-fields">
+        <label>Jumlah orang
+          <select name="pax">{{range seq (or (and $.Guest $.Guest.PaxLimit) (or $.C.PublicPaxLimit 1))}}<option value="{{.}}">{{.}} orang</option>{{end}}</select>
+        </label>
+        {{if gt (len $.Sessions) 1}}<label>Sesi yang dihadiri</label>
+          {{range $.Sessions}}{{if or (not $.Guest) (not $.Guest.SessionIDs) (has $.Guest.SessionIDs .ID)}}
+          <label style="font-weight:400"><input type="checkbox" name="session" value="{{.ID}}" checked style="width:auto"> {{.Name}}</label>
+          {{end}}{{end}}
+        {{end}}
+      </div>
+      <button class="btn" type="submit">{{if and $.Guest (ne $.Guest.RSVP "pending")}}Ubah jawaban{{else}}Kirim konfirmasi{{end}}</button>
+      <p class="msg" role="status"></p>
+    </form>
+    {{else if not $.Guest}}<p class="muted">{{if $.Preview}}Formulir RSVP aktif setelah undangan terbit.{{else if $.Demo}}Formulir RSVP tampil di sini pada undangan asli.{{else}}RSVP sudah ditutup.{{end}}</p>{{end}}
+  </section>
+
+  {{else if eq .Key "gift"}}{{if $.Gift}}{{if or $.Gift.Accounts $.Gift.QrisURL}}<section><h2>Amplop Digital</h2>
+    <p class="muted">Doa restu Anda sudah sangat berarti. Jika ingin memberi tanda kasih, dapat melalui:</p>
+    {{range $.Gift.Accounts}}<div class="card"><strong>{{.Bank}}</strong><br><span style="font-size:1.2rem">{{.Number}}</span><br>a.n. {{.Holder}}<br>
+      <button class="btn ghost copy" data-v="{{.Number}}" type="button">Salin nomor</button></div>{{end}}
+    {{if $.Gift.QrisURL}}<div class="card" style="text-align:center"><img src="{{$.Gift.QrisURL}}" alt="QRIS" style="max-width:260px;width:100%"></div>{{end}}
+    {{if and $.Guest $.Guest.Token}}<form class="card" id="gift-form">
+      <p><strong>Sudah mengirim?</strong> Beri tahu penyelenggara.</p>
+      <label>Metode<select name="method"><option value="transfer">Transfer bank</option><option value="qris">QRIS</option><option value="lainnya">Lainnya</option></select></label>
+      <label>Nominal (opsional)<input name="amount" inputmode="numeric" pattern="[0-9]*"></label>
+      <label>Catatan<input name="note" maxlength="200"></label>
+      <button class="btn" type="submit">Konfirmasi hadiah</button><p class="msg" role="status"></p>
+    </form>{{end}}
+  </section>{{end}}{{end}}
+
+  {{else if eq .Key "wishes"}}<section><h2>Ucapan &amp; Doa</h2>
+    {{if or $.RSVPOpen (eq $.Status "finished")}}{{if not $.Demo}}<form class="card" id="wish-form">
+      {{if not (and $.Guest $.Guest.Token)}}<label>Nama<input name="name" required maxlength="80"></label>
+      <input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">{{end}}
+      <label>Ucapan<textarea name="message" required minlength="2" maxlength="500" rows="3"></textarea></label>
+      <button class="btn" type="submit">Kirim ucapan</button><p class="msg" role="status"></p>
+    </form>{{end}}{{end}}
+    <div style="text-align:left">{{range $.Wishes}}<div class="wish"><strong>{{.Name}}</strong><p class="pre" style="margin:4px 0">{{.Message}}</p></div>{{else}}<p class="muted">Jadilah yang pertama memberi ucapan.</p>{{end}}</div>
+  </section>
+
+  {{else if eq .Key "closing"}}{{if $.C.Closing}}<section><p class="pre">{{$.C.Closing}}</p><h2>{{$.Title}}</h2></section>{{end}}
+  {{end}}
+  {{end}}{{end}}
+
+  {{if not .Demo}}<p class="wm"><a href="#" id="report" style="color:inherit">Laporkan undangan ini</a></p>{{end}}
+</main>
+{{if .Features.watermark_full}}<div class="wm full">Dibuat dengan datengin.id</div>{{else if .Features.watermark_small}}<div class="wm">Dibuat dengan <a href="/" style="color:inherit">datengin.id</a></div>{{end}}
+{{if .C.Music}}<audio id="music" src="{{.C.Music}}" loop preload="none"></audio><button class="btn fab" id="music-btn" aria-label="Matikan musik" type="button">♪</button>{{end}}
+
+<script>
+(function(){
+  var b=document.body, slug=b.dataset.slug, token=b.dataset.token;
+  var music=document.getElementById('music'), mbtn=document.getElementById('music-btn');
+  document.getElementById('open').onclick=function(){
+    document.getElementById('cover').classList.add('hide');
+    if(music){music.play().catch(function(){});}
+  };
+  if(mbtn){mbtn.onclick=function(){
+    if(music.paused){music.play();mbtn.textContent='♪';mbtn.setAttribute('aria-label','Matikan musik');}
+    else{music.pause();mbtn.textContent='✕';mbtn.setAttribute('aria-label','Putar musik');}
+  };}
+  var start=b.dataset.start&&new Date(b.dataset.start);
+  function tick(){
+    if(!start)return; var s=Math.max(0,(start-new Date())/1000);
+    document.getElementById('cd-d').textContent=Math.floor(s/86400);
+    document.getElementById('cd-h').textContent=Math.floor(s%86400/3600);
+    document.getElementById('cd-m').textContent=Math.floor(s%3600/60);
+  }
+  if(start){tick();setInterval(tick,30000);}
+  document.querySelectorAll('.copy').forEach(function(el){el.onclick=function(){
+    navigator.clipboard&&navigator.clipboard.writeText(el.dataset.v).then(function(){el.textContent='Tersalin';});
+  };});
+
+  function send(url,body,form,done){
+    var btn=form.querySelector('button[type=submit]'), msg=form.querySelector('.msg');
+    btn.disabled=true; msg.textContent='Mengirim...';
+    fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(body)})
+      .then(function(r){ if(r.status===204)return {}; return r.json().then(function(j){ if(!r.ok)throw new Error(j.error||'Gagal'); return j; }); })
+      .then(done).catch(function(e){ msg.textContent=e.message; btn.disabled=false; });
+  }
+  var rf=document.getElementById('rsvp-form');
+  if(rf){
+    var sync=function(){ document.getElementById('att-fields').style.display = rf.att.value==='yes'?'':'none'; };
+    rf.querySelectorAll('[name=att]').forEach(function(r){r.onchange=sync;}); sync();
+    rf.onsubmit=function(e){
+      e.preventDefault();
+      var ids=[].map.call(rf.querySelectorAll('[name=session]:checked'),function(x){return x.value;});
+      var body={attending:rf.att.value!=='no', virtual:rf.att.value==='virtual', pax:+rf.pax.value, session_ids:ids};
+      if(token){ send('/v1/invite/'+token+'/rsvp',body,rf,function(){location.reload();}); }
+      else{
+        body.name=rf.name.value; body.phone=rf.phone.value; body.website=rf.website.value;
+        send('/v1/u/'+slug+'/rsvp',body,rf,function(j){ if(j.token){ location.href='/u/'+slug+'?t='+j.token+'#rsvp'; } });
+      }
+    };
+  }
+  var wf=document.getElementById('wish-form');
+  if(wf){ wf.onsubmit=function(e){ e.preventDefault();
+    var body={message:wf.message.value};
+    var url = token ? '/v1/invite/'+token+'/wish' : '/v1/u/'+slug+'/wish';
+    if(!token){ body.name=wf.name.value; body.website=wf.website.value; }
+    send(url,body,wf,function(){ wf.querySelector('.msg').textContent='Terima kasih, ucapan Anda terkirim.'; wf.reset(); wf.querySelector('button').disabled=false; });
+  };}
+  var gf=document.getElementById('gift-form');
+  if(gf){ gf.onsubmit=function(e){ e.preventDefault();
+    var amt=gf.amount.value.replace(/\D/g,'');
+    send('/v1/invite/'+token+'/gift',{method:gf.method.value, amount: amt?+amt:null, note:gf.note.value},gf,function(){ gf.querySelector('.msg').textContent='Terima kasih, konfirmasi terkirim.'; });
+  };}
+  var rep=document.getElementById('report');
+  if(rep){ rep.onclick=function(e){ e.preventDefault();
+    var reason=prompt('Apa yang ingin Anda laporkan dari undangan ini?');
+    if(!reason)return;
+    fetch('/v1/u/'+slug+'/report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({reason:reason})})
+      .then(function(r){ alert(r.ok?'Terima kasih, laporan Anda kami tinjau.':'Laporan gagal dikirim.'); });
+  };}
+})();
+</script>
+</body>
+</html>{{end}}
