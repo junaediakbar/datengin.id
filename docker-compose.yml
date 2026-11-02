@@ -26,22 +26,10 @@ services:
       DATABASE_URL: postgres://datengin:${POSTGRES_PASSWORD}@db:5432/datengin?sslmode=disable
       BASE_URL: https://${SITE_HOST}
       COOKIE_SECURE: "true"
+    # The VPS's existing host Caddy terminates TLS and proxies here (see Caddyfile).
+    ports: ["127.0.0.1:${APP_PORT:-8090}:8080"]
     volumes:
       - uploads:/data/uploads
-    labels: { Project: datengin, Environment: production, CreatedBy: claude-code }
-
-  caddy:
-    image: caddy:2-alpine
-    restart: unless-stopped
-    depends_on: [app]
-    ports: ["80:80", "443:443"]
-    environment:
-      SITE_HOST: ${SITE_HOST:?set SITE_HOST in .env}
-      PUBLIC_IP: ${PUBLIC_IP:-}
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
     labels: { Project: datengin, Environment: production, CreatedBy: claude-code }
 
   # ponytail: daily pg_dump kept 14 days on the same VPS. Copy /backups off-site
@@ -70,5 +58,3 @@ volumes:
   db:
   uploads:
   backups:
-  caddy_data:
-  caddy_config:
