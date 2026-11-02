@@ -1,0 +1,124 @@
+import { useState, type ReactNode } from 'react'
+import { Link, NavLink } from 'react-router'
+import { useQuery } from '@tanstack/react-query'
+import { api } from './api'
+
+export function Logo() {
+  return (
+    <Link to="/" className="flex items-center gap-2 text-lg font-bold">
+      <img src="/icon.svg" alt="" className="size-8" />
+      datengin<span className="text-brand">.id</span>
+    </Link>
+  )
+}
+
+export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <label className="mb-4 block">
+      <span className="label">{label}</span>
+      {children}
+      {hint && <span className="mt-1 block text-xs text-muted">{hint}</span>}
+    </label>
+  )
+}
+
+export function ErrorText({ error }: { error: unknown }) {
+  if (!error) return null
+  return (
+    <p role="alert" className="my-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+      {error instanceof Error ? error.message : String(error)}
+    </p>
+  )
+}
+
+export function Loading() {
+  return <p className="py-10 text-center text-muted">Memuat…</p>
+}
+
+export function Badge({ children, tone = 'stone' }: { children: ReactNode; tone?: 'stone' | 'green' | 'amber' | 'red' | 'brand' }) {
+  const tones = {
+    stone: 'bg-stone-100 text-stone-700',
+    green: 'bg-teal-50 text-accent',
+    amber: 'bg-amber-50 text-amber-800',
+    red: 'bg-red-50 text-red-700',
+    brand: 'bg-brand-soft text-brand-dark',
+  }
+  return <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${tones[tone]}`}>{children}</span>
+}
+
+export function statusTone(s: string) {
+  return ({ published: 'green', paid: 'green', draft: 'stone', pending: 'amber', suspended: 'red', cancelled: 'red', refunded: 'red' } as const)[
+    s as 'draft'
+  ] ?? 'stone'
+}
+
+export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: string }) {
+  return (
+    <div className="card">
+      <p className="text-sm text-muted">{label}</p>
+      <p className="mt-1 text-2xl font-bold">{value}</p>
+      {sub && <p className="text-xs text-muted">{sub}</p>}
+    </div>
+  )
+}
+
+/** useAction wraps a mutation with busy/error state for simple buttons and forms. */
+export function useAction() {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<unknown>(null)
+  const run = async (fn: () => Promise<unknown>) => {
+    setBusy(true)
+    setError(null)
+    try {
+      await fn()
+      return true
+    } catch (e) {
+      setError(e)
+      return false
+    } finally {
+      setBusy(false)
+    }
+  }
+  return { busy, error, run, setError }
+}
+
+export function PublicLayout({ children }: { children: ReactNode }) {
+  const { data: cfg } = useQuery({ queryKey: ['config'], queryFn: () => api<{ contact_wa: string }>('/v1/public/config') })
+  const nav = 'rounded-full px-3 py-1.5 text-sm font-medium hover:text-brand'
+  return (
+    <div className="min-h-screen">
+      <header className="sticky top-0 z-10 border-b border-stone-200 bg-cream/90 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3">
+          <Logo />
+          <nav className="flex flex-wrap items-center gap-1">
+            <NavLink to="/template" className={nav}>Template</NavLink>
+            <NavLink to="/harga" className={nav}>Harga</NavLink>
+            <NavLink to="/faq" className={nav}>FAQ</NavLink>
+            <Link to="/app" className="btn btn-sm">Masuk</Link>
+          </nav>
+        </div>
+      </header>
+      <main>{children}</main>
+      <footer className="mt-16 border-t border-stone-200 py-10 text-sm text-muted">
+        <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-4 px-4">
+          <p>© {new Date().getFullYear()} datengin.id — tamu yang diundang, benar-benar datang.</p>
+          <nav className="flex flex-wrap gap-4">
+            <Link to="/legal/syarat">Syarat</Link>
+            <Link to="/legal/privasi">Privasi</Link>
+            <Link to="/kontak">Kontak</Link>
+          </nav>
+        </div>
+      </footer>
+      {cfg?.contact_wa && (
+        <a
+          href={`https://wa.me/${cfg.contact_wa}`}
+          target="_blank"
+          rel="noopener"
+          className="fixed right-4 bottom-4 rounded-full bg-accent px-4 py-3 font-semibold text-white shadow-lg"
+        >
+          Chat WhatsApp
+        </a>
+      )}
+    </div>
+  )
+}

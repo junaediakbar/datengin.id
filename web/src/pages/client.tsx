@@ -1,0 +1,406 @@
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { Link, Navigate, NavLink, useLocation, useNavigate, useParams } from 'react-router'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { api, ApiError, fmtDate, fmtDateTime, rp, EVENT_TYPES, STATUS, type Template } from '../api'
+import { Badge, ErrorText, Field, Loading, Logo, statusTone, useAction } from '../ui'
+
+export type Me = { id: string; email: string; name: string; phone: string }
+
+export function useMe() {
+  return useQuery({
+    queryKey: ['me'],
+    queryFn: () => api<Me>('/v1/me').catch((e) => (e instanceof ApiError && e.status === 401 ? null : Promise.reject(e))),
+  })
+}
+
+export function AppLayout({ children }: { children: ReactNode }) {
+  const { data: me, isLoading } = useMe()
+  const loc = useLocation()
+  const qc = useQueryClient()
+  const nav = useNavigate()
+  if (isLoading) return <Loading />
+  if (!me) return <Navigate to={`/masuk?next=${encodeURIComponent(loc.pathname)}`} replace />
+  const logout = async () => {
+    await api('/v1/auth/logout', { method: 'POST' })
+    qc.clear()
+    nav('/')
+  }
+  const link = ({ isActive }: { isActive: boolean }) => `rounded-full px-3 py-1.5 text-sm font-medium ${isActive ? 'bg-brand-soft text-brand-dark' : 'hover:text-brand'}`
+  return (
+    <div className="min-h-screen">
+      <header className="border-b border-stone-200 bg-white">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3">
+          <Logo />
+          <nav className="flex flex-wrap items-center gap-1">
+            <NavLink to="/app" end className={link}>Acara saya</NavLink>
+            <NavLink to="/app/pesanan" className={link}>Pesanan</NavLink>
+            <NavLink to="/app/profil" className={link}>Profil</NavLink>
+            <button onClick={logout} className="px-3 py-1.5 text-sm text-muted hover:text-brand">Keluar</button>
+          </nav>
+        </div>
+      </header>
+      <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
+    </div>
+  )
+}
+
+function AuthCard({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="grid min-h-screen place-items-center px-4">
+      <div className="w-full max-w-sm">
+        <div className="mb-6 flex justify-center"><Logo /></div>
+        <div className="card">
+          <h1 className="mb-4 text-xl font-bold">{title}</h1>
+          {children}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function Login() {
+  const nav = useNavigate()
+  const qc = useQueryClient()
+  const next = new URLSearchParams(useLocation().search).get('next') || '/app'
+  const { busy, error, run } = useAction()
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const f = new FormData(e.currentTarget)
+    run(() => api('/v1/auth/login', { body: { email: f.get('email'), password: f.get('password') } })).then((ok) => {
+      if (!ok) return
+      qc.invalidateQueries({ queryKey: ['me'] })
+      nav(next.startsWith('/') ? next : '/app')
+    })
+  }
+  return (
+    <AuthCard title="Masuk">
+      <form onSubmit={submit}>
+        <Field label="Email"><input className="input" name="email" type="email" required autoComplete="email" /></Field>
+        <Field label="Kata sandi"><input className="input" name="password" type="password" required minLength={8} autoComplete="current-password" /></Field>
+        <ErrorText error={error} />
+        <button className="btn w-full" disabled={busy}>Masuk</button>
+      </form>
+      <p className="mt-4 text-center text-sm text-muted">
+        Belum punya akun? <Link className="text-brand" to={`/daftar?next=${encodeURIComponent(next)}`}>Daftar gratis</Link>
+      </p>
+    </AuthCard>
+  )
+}
+
+export function Register() {
+  const nav = useNavigate()
+  const qc = useQueryClient()
+  const next = new URLSearchParams(useLocation().search).get('next') || '/app/baru'
+  const { busy, error, run } = useAction()
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const f = new FormData(e.currentTarget)
+    run(() => api('/v1/auth/register', { body: { name: f.get('name'), email: f.get('email'), password: f.get('password') } })).then((ok) => {
+      if (!ok) return
+      qc.invalidateQueries({ queryKey: ['me'] })
+      nav(next.startsWith('/') ? next : '/app')
+    })
+  }
+  return (
+    <AuthCard title="Daftar gratis">
+      <form onSubmit={submit}>
+        <Field label="Nama"><input className="input" name="name" required minLength={2} autoComplete="name" /></Field>
+        <Field label="Email"><input className="input" name="email" type="email" required autoComplete="email" /></Field>
+        <Field label="Kata sandi" hint="Minimal 8 karakter"><input className="input" name="password" type="password" required minLength={8} autoComplete="new-password" /></Field>
+        <ErrorText error={error} />
+        <button className="btn w-full" disabled={busy}>Buat akun</button>
+        <p className="mt-3 text-xs text-muted">
+          Dengan mendaftar Anda menyetujui <Link className="underline" to="/legal/syarat">syarat</Link> dan <Link className="underline" to="/legal/privasi">kebijakan privasi</Link>.
+        </p>
+      </form>
+      <p className="mt-4 text-center text-sm text-muted">Sudah punya akun? <Link className="text-brand" to="/masuk">Masuk</Link></p>
+    </AuthCard>
+  )
+}
+
+type SpaceItem = { id: string; slug: string; title: string; event_type: string; status: string; package_name: string; role: string; starts_at: string | null; active_until: string }
+
+export function SpaceList() {
+  const { data } = useQuery({ queryKey: ['spaces'], queryFn: () => api<SpaceItem[]>('/v1/spaces') })
+  return (
+    <AppLayout>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">Acara saya</h1>
+        <Link to="/app/baru" className="btn">+ Buat acara</Link>
+      </div>
+      {!data ? <Loading /> : data.length === 0 ? (
+        <div className="card mt-6 text-center">
+          <p className="text-lg font-semibold">Belum ada acara</p>
+          <p className="mt-1 text-muted">Coba gratis 7 hari: buat undangan, atur tamu, dan lihat pratinjaunya.</p>
+          <Link to="/app/baru" className="btn mt-4">Buat acara pertama</Link>
+        </div>
+      ) : (
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {data.map((s) => (
+            <Link key={s.id} to={`/app/s/${s.id}`} className="card block transition hover:border-brand">
+              <div className="flex items-center justify-between gap-2">
+                <Badge tone={statusTone(s.status)}>{STATUS[s.status]}</Badge>
+                <span className="text-xs text-muted">{s.package_name}{s.role === 'coadmin' ? ' · co-admin' : ''}</span>
+              </div>
+              <h2 className="mt-3 text-lg font-semibold">{s.title}</h2>
+              <p className="text-sm text-muted">{EVENT_TYPES[s.event_type]} · {s.starts_at ? fmtDate(s.starts_at) : 'Tanggal belum diatur'}</p>
+            </Link>
+          ))}
+        </div>
+      )}
+    </AppLayout>
+  )
+}
+
+// Fields that differ per event type (SPC-02).
+const HOST_FIELDS: Record<string, [string, string][]> = {
+  pernikahan: [['name1', 'Nama mempelai wanita'], ['parents1', 'Keterangan orang tua (opsional)'], ['name2', 'Nama mempelai pria'], ['parents2', 'Keterangan orang tua (opsional)']],
+  aqiqah: [['name', 'Nama anak'], ['detail', 'Putra/putri dari (opsional)']],
+  khitanan: [['name', 'Nama anak'], ['detail', 'Putra dari (opsional)']],
+  ulang_tahun: [['name', 'Nama yang berulang tahun'], ['detail', 'Keterangan, mis. ulang tahun ke-17']],
+  wisuda: [['name', 'Nama wisudawan'], ['detail', 'Program studi dan kampus']],
+  gathering: [['name', 'Nama organisasi atau acara'], ['detail', 'Keterangan singkat']],
+}
+
+const slugify = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40)
+
+export function NewSpace() {
+  const nav = useNavigate()
+  const qc = useQueryClient()
+  const [type, setType] = useState('')
+  const [hosts, setHosts] = useState<Record<string, string>>({})
+  const [title, setTitle] = useState('')
+  const [slug, setSlug] = useState('')
+  const [slugTouched, setSlugTouched] = useState(false)
+  const [tpl, setTpl] = useState('')
+  const [slugState, setSlugState] = useState<{ valid: boolean; available: boolean } | null>(null)
+  const { busy, error, run } = useAction()
+  const { data: templates } = useQuery({
+    queryKey: ['templates', type],
+    queryFn: () => api<Template[]>('/v1/public/templates?event_type=' + type),
+    enabled: !!type,
+  })
+
+  useEffect(() => {
+    const t = type === 'pernikahan' ? [hosts.name1, hosts.name2].filter(Boolean).join(' & ') : hosts.name || ''
+    setTitle(t)
+    if (!slugTouched) setSlug(slugify(type === 'pernikahan' ? [hosts.name1, hosts.name2].filter(Boolean).map((n) => n.split(' ')[0]).join('-') : t))
+  }, [hosts, type, slugTouched])
+
+  useEffect(() => {
+    if (slug.length < 3) return setSlugState(null)
+    const id = setTimeout(() => api<{ valid: boolean; available: boolean }>('/v1/public/slug/' + slug).then(setSlugState).catch(() => setSlugState(null)), 300)
+    return () => clearTimeout(id)
+  }, [slug])
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    run(async () => {
+      const r = await api<{ id: string }>('/v1/spaces', { body: { event_type: type, title, slug, hosts, template_id: tpl || undefined } })
+      qc.invalidateQueries({ queryKey: ['spaces'] })
+      nav(`/app/s/${r.id}/sesi?baru=1`)
+    })
+  }
+
+  return (
+    <AppLayout>
+      <div className="mx-auto max-w-2xl">
+        <h1 className="text-2xl font-bold">Buat acara</h1>
+        <p className="text-muted">Gratis 7 hari dalam mode draf. Terbitkan setelah memilih paket.</p>
+        <form onSubmit={submit} className="card mt-6">
+          <span className="label">1. Jenis acara</span>
+          <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {Object.entries(EVENT_TYPES).map(([k, v]) => (
+              <button type="button" key={k} onClick={() => { setType(k); setHosts({}); setTpl('') }} className={k === type ? 'btn' : 'btn-ghost'}>
+                {v}
+              </button>
+            ))}
+          </div>
+          {type && (
+            <>
+              <span className="label">2. Data acara</span>
+              {HOST_FIELDS[type].map(([k, label]) => (
+                <Field key={k} label={label}>
+                  <input className="input" value={hosts[k] ?? ''} required={!label.includes('opsional')} maxLength={200}
+                    onChange={(e) => setHosts({ ...hosts, [k]: e.target.value })} />
+                </Field>
+              ))}
+              <Field label="Judul undangan"><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} required minLength={2} maxLength={120} /></Field>
+              <Field label="Alamat undangan" hint="Huruf kecil, angka, dan tanda hubung. Bisa diganti sekali sebelum undangan dikirim.">
+                <div className="flex items-center gap-1">
+                  <span className="text-sm text-muted">/u/</span>
+                  <input className="input" value={slug} required pattern="[a-z0-9][a-z0-9\-]{1,38}[a-z0-9]"
+                    onChange={(e) => { setSlugTouched(true); setSlug(e.target.value.toLowerCase()) }} />
+                </div>
+                {slugState && (
+                  <span className={`mt-1 block text-xs ${slugState.valid && slugState.available ? 'text-accent' : 'text-red-700'}`}>
+                    {!slugState.valid ? 'Format alamat tidak valid' : slugState.available ? 'Alamat tersedia' : 'Alamat sudah dipakai'}
+                  </span>
+                )}
+              </Field>
+              <span className="label">3. Template</span>
+              <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {templates?.filter((t) => t.tier === 'standard').map((t) => (
+                  <button type="button" key={t.id} onClick={() => setTpl(t.id)}
+                    className={`rounded-xl border-2 p-3 text-left ${tpl === t.id ? 'border-brand' : 'border-transparent'}`}
+                    style={{ background: t.theme.bg, color: t.theme.text }}>
+                    <span style={{ color: t.theme.primary, fontFamily: t.theme.font }} className="text-lg">{t.name}</span>
+                  </button>
+                ))}
+              </div>
+              <ErrorText error={error} />
+              <button className="btn w-full" disabled={busy || (slugState !== null && !(slugState.valid && slugState.available))}>Buat acara</button>
+            </>
+          )}
+        </form>
+      </div>
+    </AppLayout>
+  )
+}
+
+export function Profile() {
+  const { data: me } = useMe()
+  const qc = useQueryClient()
+  const profile = useAction()
+  const pw = useAction()
+  const [saved, setSaved] = useState('')
+  if (!me) return <AppLayout><Loading /></AppLayout>
+  return (
+    <AppLayout>
+      <div className="mx-auto grid max-w-3xl gap-6 md:grid-cols-2">
+        <form className="card" onSubmit={(e) => {
+          e.preventDefault()
+          const f = new FormData(e.currentTarget)
+          profile.run(() => api('/v1/me', { method: 'PUT', body: { name: f.get('name'), phone: f.get('phone') } })).then((ok) => {
+            if (ok) { qc.invalidateQueries({ queryKey: ['me'] }); setSaved('Profil disimpan') }
+          })
+        }}>
+          <h2 className="mb-4 text-lg font-bold">Profil</h2>
+          <Field label="Email"><input className="input bg-stone-50" value={me.email} disabled /></Field>
+          <Field label="Nama"><input className="input" name="name" defaultValue={me.name} required minLength={2} /></Field>
+          <Field label="Nomor WhatsApp"><input className="input" name="phone" defaultValue={me.phone} inputMode="tel" /></Field>
+          <ErrorText error={profile.error} />
+          {saved && <p className="mb-2 text-sm text-accent">{saved}</p>}
+          <button className="btn" disabled={profile.busy}>Simpan</button>
+        </form>
+        <form className="card" onSubmit={(e) => {
+          e.preventDefault()
+          const form = e.currentTarget
+          const f = new FormData(form)
+          pw.run(() => api('/v1/me/password', { method: 'PUT', body: { old: f.get('old'), new: f.get('new') } })).then((ok) => {
+            if (ok) { form.reset(); setSaved('Kata sandi diganti') }
+          })
+        }}>
+          <h2 className="mb-4 text-lg font-bold">Kata sandi</h2>
+          <Field label="Kata sandi lama"><input className="input" name="old" type="password" required autoComplete="current-password" /></Field>
+          <Field label="Kata sandi baru"><input className="input" name="new" type="password" required minLength={8} autoComplete="new-password" /></Field>
+          <ErrorText error={pw.error} />
+          <button className="btn" disabled={pw.busy}>Ganti kata sandi</button>
+        </form>
+      </div>
+    </AppLayout>
+  )
+}
+
+type Order = { id: string; number: string; kind: string; package_name: string; total: number; status: string; created_at: string; paid_at: string | null; space_title: string }
+
+export function Orders() {
+  const { data } = useQuery({ queryKey: ['my-orders'], queryFn: () => api<Order[]>('/v1/me/orders') })
+  return (
+    <AppLayout>
+      <h1 className="text-2xl font-bold">Pesanan</h1>
+      {!data ? <Loading /> : data.length === 0 ? <p className="mt-4 text-muted">Belum ada pesanan.</p> : (
+        <div className="card mt-6 overflow-x-auto p-0">
+          <table className="table">
+            <thead><tr><th>Nomor</th><th>Acara</th><th>Paket</th><th>Total</th><th>Status</th><th>Tanggal</th><th /></tr></thead>
+            <tbody>
+              {data.map((o) => (
+                <tr key={o.id}>
+                  <td className="font-mono text-xs">{o.number}</td>
+                  <td>{o.space_title}</td>
+                  <td>{o.package_name}{o.kind === 'upgrade' ? ' (naik paket)' : ''}</td>
+                  <td>{rp(o.total)}</td>
+                  <td><Badge tone={statusTone(o.status)}>{STATUS[o.status]}</Badge></td>
+                  <td>{fmtDate(o.created_at)}</td>
+                  <td><Link className="text-brand" to={`/app/pesanan/${o.id}`}>Invoice</Link></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </AppLayout>
+  )
+}
+
+type OrderDetail = Order & { subtotal: number; discount: number; promo_code: string | null; user_name: string; user_email: string; payment_method: string | null; payment_ref: string | null; package: { name: string; active_days: number } }
+
+/** Invoice page; "Unduh PDF" uses the browser's print-to-PDF (ACC-03). */
+export function Invoice() {
+  const { id } = useParams()
+  const { data: cfg } = useQuery({ queryKey: ['config'], queryFn: () => api<{ contact_wa: string }>('/v1/public/config') })
+  const { data: o, error } = useQuery({ queryKey: ['order', id], queryFn: () => api<OrderDetail>('/v1/me/orders/' + id) })
+  if (error) return <AppLayout><ErrorText error={error} /></AppLayout>
+  if (!o) return <AppLayout><Loading /></AppLayout>
+  return (
+    <AppLayout>
+      <div className="mx-auto max-w-2xl">
+        <div className="mb-4 flex justify-end gap-2 print:hidden">
+          <button className="btn-ghost btn-sm" onClick={() => window.print()}>Unduh PDF</button>
+        </div>
+        <div className="card print:border-0">
+          <div className="flex items-start justify-between">
+            <Logo />
+            <div className="text-right">
+              <p className="text-xl font-bold">INVOICE</p>
+              <p className="font-mono text-sm">{o.number}</p>
+              <Badge tone={statusTone(o.status)}>{STATUS[o.status]}</Badge>
+            </div>
+          </div>
+          <div className="mt-6 grid grid-cols-2 gap-4 text-sm">
+            <div><p className="text-muted">Ditagihkan kepada</p><p className="font-semibold">{o.user_name}</p><p>{o.user_email}</p></div>
+            <div className="text-right"><p className="text-muted">Tanggal</p><p>{fmtDateTime(o.created_at)}</p>{o.paid_at && <p>Dibayar {fmtDateTime(o.paid_at)}</p>}</div>
+          </div>
+          <table className="table mt-6">
+            <tbody>
+              <tr><td>Paket {o.package.name} ({o.kind === 'upgrade' ? 'naik paket' : `${o.package.active_days} hari`}) — {o.space_title}</td><td className="text-right">{rp(o.subtotal)}</td></tr>
+              {o.discount > 0 && <tr><td>Diskon {o.promo_code}</td><td className="text-right">−{rp(o.discount)}</td></tr>}
+              <tr><td className="font-bold">Total</td><td className="text-right font-bold">{rp(o.total)}</td></tr>
+            </tbody>
+          </table>
+          {o.status === 'pending' && (
+            <div className="mt-6 rounded-xl bg-amber-50 p-4 text-sm text-amber-900 print:hidden">
+              <p className="font-semibold">Menunggu pembayaran</p>
+              <p className="mt-1">Pembayaran online sedang disiapkan. Untuk sekarang, hubungi kami untuk instruksi transfer dan sebutkan nomor pesanan <b>{o.number}</b>. Space aktif otomatis setelah pembayaran dikonfirmasi.</p>
+              {cfg?.contact_wa && (
+                <a className="btn btn-sm mt-3" target="_blank" rel="noopener"
+                  href={`https://wa.me/${cfg.contact_wa}?text=${encodeURIComponent(`Halo, saya ingin membayar pesanan ${o.number} (${rp(o.total)}).`)}`}>
+                  Konfirmasi via WhatsApp
+                </a>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </AppLayout>
+  )
+}
+
+export function Join() {
+  const { token } = useParams()
+  const nav = useNavigate()
+  const { busy, error, run } = useAction()
+  return (
+    <AppLayout>
+      <div className="card mx-auto max-w-md text-center">
+        <h1 className="text-xl font-bold">Undangan menjadi co-admin</h1>
+        <p className="mt-2 text-muted">Anda akan bisa mengelola isi undangan dan daftar tamu acara ini.</p>
+        <ErrorText error={error} />
+        <button className="btn mt-4" disabled={busy}
+          onClick={() => run(async () => { const r = await api<{ space_id: string }>('/v1/join/' + token, { method: 'POST' }); nav('/app/s/' + r.space_id) })}>
+          Terima
+        </button>
+      </div>
+    </AppLayout>
+  )
+}
