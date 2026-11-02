@@ -8,6 +8,7 @@ import (
 	"html/template"
 	"net/http"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -17,6 +18,10 @@ import (
 )
 
 const deviceCookie = "dtg_dev"
+
+// ponytail: UA allowlist of link-preview crawlers; if one slips through, move open/device
+// tracking to a JS beacon on "Buka Undangan" (crawlers don't run JS).
+var previewBot = regexp.MustCompile(`(?i)whatsapp|facebookexternalhit|facebot|telegrambot|twitterbot|slackbot|discordbot|linkedinbot|googlebot|bingbot|skypeuripreview|applebot`)
 
 func (a *App) inviteRoutes(r *gin.Engine, v1 *gin.RouterGroup) {
 	r.GET("/u/:slug", a.guestView)
@@ -213,7 +218,10 @@ func (a *App) guestView(c *gin.Context) {
 			a.internal(c, err)
 			return
 		}
-		if g != nil && !preview && s.LockDevice {
+		// Link-preview crawlers fetch the guest URL when the host sends it; they must get the
+		// OG tags but must not count as an open or claim the device lock.
+		real := !preview && !previewBot.MatchString(c.Request.UserAgent())
+		if g != nil && real && s.LockDevice {
 			dev := a.deviceID(c)
 			if g.DeviceID == nil {
 				if _, err := a.db.Exec(c, `UPDATE guests SET device_id=$2 WHERE id=$1 AND device_id IS NULL`, g.ID, dev); err != nil {
@@ -224,7 +232,7 @@ func (a *App) guestView(c *gin.Context) {
 				g, d.Locked = nil, true // forwarded link: show the invitation without personal data (GV-08)
 			}
 		}
-		if g != nil && !preview && g.OpenedAt == nil {
+		if g != nil && real && g.OpenedAt == nil {
 			if _, err := a.db.Exec(c, `UPDATE guests SET opened_at=now() WHERE id=$1 AND opened_at IS NULL`, g.ID); err != nil {
 				a.internal(c, err)
 				return

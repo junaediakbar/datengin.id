@@ -428,6 +428,38 @@ func TestCheckinSyncIdempotentAndPractice(t *testing.T) {
 	}
 }
 
+// WhatsApp fetches the guest link to build its preview when the host sends it; that fetch
+// must not mark the guest as opened or bind the device lock to the crawler.
+func TestPreviewBotDoesNotOpenOrLock(t *testing.T) {
+	e := setup(t)
+	owner := e.user("o@x.id")
+	sid := owner.space("bot")
+	e.buy(owner, sid, "hadir")
+	owner.must(204, "PUT", "/v1/spaces/"+sid+"/settings", map[string]any{"title": "Acara bot", "lock_device": true})
+	owner.must(204, "POST", "/v1/spaces/"+sid+"/publish", nil)
+	g := owner.must(201, "POST", "/v1/spaces/"+sid+"/guests", map[string]any{"name": "Tamu", "pax_limit": 1})
+	path := "/u/bot?t=" + e.guestToken(g["id"].(string))
+	state := func() (opened, device bool) {
+		if err := e.db.QueryRow(context.Background(), `SELECT opened_at IS NOT NULL, device_id IS NOT NULL FROM guests WHERE id=$1`, g["id"]).Scan(&opened, &device); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	code, _, html := e.client().do("GET", path, nil, "User-Agent", "WhatsApp/2.24.1 A")
+	if code != 200 || !strings.Contains(html, `property="og:title" content="Acara bot"`) {
+		t.Fatalf("bot fetch: %d, og tags present=%v", code, strings.Contains(html, "og:title"))
+	}
+	if o, d := state(); o || d {
+		t.Errorf("after bot fetch: opened=%v device=%v, want both false", o, d)
+	}
+	guest := e.client()
+	guest.do("GET", path, nil, "User-Agent", "Mozilla/5.0 (Linux; Android 14)")
+	if o, d := state(); !o || !d {
+		t.Errorf("after real open: opened=%v device=%v, want both true", o, d)
+	}
+	guest.must(204, "POST", "/v1/invite/"+e.guestToken(g["id"].(string))+"/rsvp", map[string]any{"attending": false})
+}
+
 func TestGuestLimitOnTrial(t *testing.T) {
 	e := setup(t)
 	a := e.user("a@x.id")
