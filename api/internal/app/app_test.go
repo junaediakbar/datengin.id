@@ -241,10 +241,10 @@ func TestSlugRules(t *testing.T) {
 	e := setup(t)
 	a, b := e.user("a@x.id"), e.user("b@x.id")
 	sid := a.space("nama-acara")
-	if code, _, _ := b.do("POST", "/v1/spaces", map[string]any{"event_type": "aqiqah", "title": "X", "slug": "nama-acara"}); code != 409 {
+	if code, _, _ := b.do("POST", "/v1/spaces", map[string]any{"event_type": "aqiqah", "title": "Acara X", "slug": "nama-acara"}); code != 409 {
 		t.Errorf("duplicate slug: got %d, want 409", code)
 	}
-	if code, _, _ := b.do("POST", "/v1/spaces", map[string]any{"event_type": "aqiqah", "title": "X", "slug": "Bad Slug!"}); code != 400 {
+	if code, _, _ := b.do("POST", "/v1/spaces", map[string]any{"event_type": "aqiqah", "title": "Acara X", "slug": "Bad Slug!"}); code != 400 {
 		t.Errorf("invalid slug: got %d, want 400", code)
 	}
 	g := a.must(201, "POST", "/v1/spaces/"+sid+"/guests", map[string]any{"name": "T", "pax_limit": 1})

@@ -280,9 +280,13 @@ func (a *App) adminLogin(c *gin.Context) {
 		}
 		secret = &s
 	}
-	if req.Code == "" || !totp.Validate(req.Code, *secret) {
+	if req.Code != "" && !totp.Validate(req.Code, *secret) {
+		fail(c, http.StatusUnauthorized, "kode 2FA salah")
+		return
+	}
+	if req.Code == "" {
 		if enabled {
-			fail(c, http.StatusUnauthorized, "kode 2FA diperlukan atau salah")
+			fail(c, http.StatusUnauthorized, "kode 2FA diperlukan")
 			return
 		}
 		png, err := qrcode.Encode("otpauth://totp/datengin.id:"+req.Email+"?secret="+*secret+"&issuer=datengin.id", qrcode.Medium, 256)
