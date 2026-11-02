@@ -1,0 +1,18 @@
+{$SITE_HOST} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		-Server
+	}
+	request_body /v1/* {
+		max_size 20MB
+	}
+	reverse_proxy app:8080
+}
+
+# Plain-IP visits go to the HTTPS host (camera and offline scanner need a secure context).
+http://{$PUBLIC_IP:localhost} {
+	redir https://{$SITE_HOST}{uri} permanent
+}
