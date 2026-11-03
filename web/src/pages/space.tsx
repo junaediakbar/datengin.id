@@ -55,7 +55,7 @@ export function SpacePage() {
   if (error) return <AppLayout><ErrorText error={error} /></AppLayout>
   if (!s) return <AppLayout><Loading /></AppLayout>
   const link = ({ isActive }: { isActive: boolean }) =>
-    `inline-flex min-h-11 items-center whitespace-nowrap border-b-2 px-2 text-sm font-medium ${isActive ? 'border-brand text-ink' : 'border-transparent hover:text-brand'}`
+    `inline-flex min-h-11 items-center whitespace-nowrap border-b-2 px-2 text-sm font-medium ${isActive ? 'border-brand text-ink' : 'border-transparent hover:border-line hover:text-brand'}`
   return (
     <AppLayout>
       <div className="flex flex-wrap items-start justify-between gap-3">

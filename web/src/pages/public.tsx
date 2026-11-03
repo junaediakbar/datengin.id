@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { api, rp, EVENT_TYPES, type Pkg, type Template } from '../api'
-import { Badge, ErrorText, Loading, PublicLayout } from '../ui'
+import { Badge, Loading, PublicLayout } from '../ui'
 
 // The guest funnel is the product's own story, so the page is told in its four stages.
 const STAGES = [
@@ -104,7 +104,7 @@ export function Home() {
             </p>
             <p className="mt-6 text-sm">
               Termasuk di paket Hadir.{' '}
-              <Link to="/harga" className="font-semibold text-brand underline underline-offset-4 hover:text-brand-dark">Bandingkan paket</Link>
+              <Link to="/harga" className="font-semibold text-brand-dark underline underline-offset-4 hover:text-ink">Bandingkan paket</Link>
             </p>
           </div>
           <dl className="divide-y divide-line border-y border-line">
@@ -144,6 +144,15 @@ export function Home() {
   )
 }
 
+function LoadError({ what, retry }: { what: string; retry: () => void }) {
+  return (
+    <div role="alert" className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
+      Gagal memuat {what}. Periksa koneksi internet Anda.
+      <button onClick={retry} className="btn-ghost btn-sm">Coba lagi</button>
+    </div>
+  )
+}
+
 // Loads each template's own display font so the preview card shows the typeface the guest will see.
 function TemplateFonts({ fonts }: { fonts: string[] }) {
   if (!fonts.length) return null
@@ -154,7 +163,7 @@ function TemplateFonts({ fonts }: { fonts: string[] }) {
 
 export function Templates() {
   const [type, setType] = useState('')
-  const { data, error } = useQuery({ queryKey: ['templates', type], queryFn: () => api<Template[]>('/v1/public/templates?event_type=' + type) })
+  const { data, error, refetch } = useQuery({ queryKey: ['templates', type], queryFn: () => api<Template[]>('/v1/public/templates?event_type=' + type) })
   return (
     <PublicLayout>
       <section className="mx-auto max-w-6xl px-4 py-12">
@@ -167,7 +176,7 @@ export function Templates() {
             </button>
           ))}
         </div>
-        {error ? <ErrorText error={error} /> : !data ? <Loading /> : data.length === 0 ? (
+        {error ? <LoadError what="template" retry={refetch} /> : !data ? <Loading /> : data.length === 0 ? (
           <p className="py-10 text-muted">Belum ada template untuk jenis acara ini. Pilih "Semua" untuk melihat template lain.</p>
         ) : (
           <div className="mt-8 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
@@ -175,13 +184,17 @@ export function Templates() {
             {data.map((t) => (
               <a key={t.id} href={`/demo/${t.id}`} target="_blank" rel="noopener" className="group block">
                 <div
-                  className="grid aspect-[4/3] place-items-center rounded-lg border border-line transition-colors group-hover:border-ink"
+                  className="grid aspect-[4/3] place-items-center overflow-hidden rounded-lg border border-line transition-colors group-hover:border-ink"
                   style={{ background: t.theme.bg, color: t.theme.text }}
                 >
-                  <span style={{ fontFamily: t.theme.font, color: t.theme.primary }} className="px-4 text-center text-3xl">Rina &amp; Dimas</span>
+                  {t.theme.preview ? (
+                    <img src={t.theme.preview} alt={`Pratinjau template ${t.name}`} width={480} height={852} loading="lazy" className="size-full object-cover object-top" />
+                  ) : (
+                    <span style={{ fontFamily: t.theme.font, color: t.theme.primary }} className="px-4 text-center text-3xl">Rina &amp; Dimas</span>
+                  )}
                 </div>
                 <div className="mt-3 flex items-center justify-between gap-2">
-                  <h2 className="font-semibold group-hover:text-brand">{t.name}</h2>
+                  <h2 className="font-semibold underline-offset-4 group-hover:text-brand group-hover:underline">{t.name}</h2>
                   {t.tier === 'premium' && <Badge tone="brand">Premium</Badge>}
                 </div>
                 <p className="text-sm text-muted">{t.event_types.map((e) => EVENT_TYPES[e]).join(', ')}</p>
@@ -207,13 +220,13 @@ const FEATURE_ROWS: [string, (p: Pkg) => string][] = [
 ]
 
 export function Pricing() {
-  const { data, error } = useQuery({ queryKey: ['packages'], queryFn: () => api<Pkg[]>('/v1/public/packages') })
+  const { data, error, refetch } = useQuery({ queryKey: ['packages'], queryFn: () => api<Pkg[]>('/v1/public/packages') })
   return (
     <PublicLayout>
       <section className="mx-auto max-w-6xl px-4 py-12">
         <h1 className="text-4xl">Harga sekali bayar per acara</h1>
         <p className="mt-3 max-w-2xl text-muted">Satu invitation space = satu acara. Tanpa langganan, tanpa biaya tersembunyi untuk fitur dasar.</p>
-        {error ? <ErrorText error={error} /> : !data ? <Loading /> : data.length === 0 ? (
+        {error ? <LoadError what="daftar paket" retry={refetch} /> : !data ? <Loading /> : data.length === 0 ? (
           <p className="py-10 text-muted">Paket sedang diperbarui. Hubungi kami lewat halaman Kontak untuk harga terbaru.</p>
         ) : (
           <div className="mt-10 grid gap-4 md:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))]">
@@ -242,18 +255,18 @@ export function Pricing() {
 }
 
 export function FAQ() {
-  const { data, error } = useQuery({ queryKey: ['faqs'], queryFn: () => api<{ id: string; question: string; answer: string }[]>('/v1/public/faqs') })
+  const { data, error, refetch } = useQuery({ queryKey: ['faqs'], queryFn: () => api<{ id: string; question: string; answer: string }[]>('/v1/public/faqs') })
   return (
     <PublicLayout>
       <section className="mx-auto max-w-3xl px-4 py-12">
         <h1 className="text-4xl">Pertanyaan umum</h1>
-        {error ? <ErrorText error={error} /> : !data ? <Loading /> : data.length === 0 ? (
+        {error ? <LoadError what="pertanyaan" retry={refetch} /> : !data ? <Loading /> : data.length === 0 ? (
           <p className="py-10 text-muted">Belum ada pertanyaan yang dicatat. Tanyakan langsung lewat halaman <Link className="text-brand underline" to="/kontak">Kontak</Link>.</p>
         ) : (
           <div className="mt-8 border-b border-line">
             {data.map((f) => (
               <details key={f.id} className="group border-t border-line">
-                <summary className="flex min-h-14 items-center justify-between gap-4 py-3 font-semibold hover:text-brand [&::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-14 items-center justify-between gap-4 py-3 font-semibold underline-offset-4 hover:text-brand hover:underline [&::-webkit-details-marker]:hidden">
                   {f.question}
                   <span aria-hidden="true" className="inline-block text-xl font-normal text-muted transition-transform group-open:rotate-45">+</span>
                 </summary>

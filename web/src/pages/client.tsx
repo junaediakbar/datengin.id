@@ -25,7 +25,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
     qc.clear()
     nav('/')
   }
-  const link = ({ isActive }: { isActive: boolean }) => `inline-flex min-h-11 items-center border-b-2 px-1.5 text-sm font-medium ${isActive ? 'border-brand text-ink' : 'border-transparent hover:text-brand'}`
+  const link = ({ isActive }: { isActive: boolean }) => `inline-flex min-h-11 items-center border-b-2 px-1.5 text-sm font-medium ${isActive ? 'border-brand text-ink' : 'border-transparent hover:border-line hover:text-brand'}`
   return (
     <div className="min-h-screen">
       <header className="border-b border-stone-200 bg-white">
@@ -35,7 +35,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             <NavLink to="/app" end className={link}>Acara saya</NavLink>
             <NavLink to="/app/pesanan" className={link}>Pesanan</NavLink>
             <NavLink to="/app/profil" className={link}>Profil</NavLink>
-            <button onClick={logout} className="px-3 py-1.5 text-sm text-muted hover:text-brand">Keluar</button>
+            <button onClick={logout} className="min-h-11 px-3 text-sm text-muted underline-offset-4 hover:text-brand hover:underline">Keluar</button>
           </nav>
         </div>
       </header>

@@ -5,7 +5,7 @@ import { api } from './api'
 
 export function Logo() {
   return (
-    <Link to="/" className="flex items-center gap-2 text-lg font-bold">
+    <Link to="/" className="flex min-h-11 items-center gap-2 text-lg font-bold">
       <img src="/icon.svg" alt="" width={32} height={32} className="size-8" />
       <span>datengin<span className="text-brand">.id</span></span>
     </Link>
@@ -85,7 +85,7 @@ export function useAction() {
 export function PublicLayout({ children }: { children: ReactNode }) {
   const { data: cfg } = useQuery({ queryKey: ['config'], queryFn: () => api<{ contact_wa: string }>('/v1/public/config') })
   const nav = ({ isActive }: { isActive: boolean }) =>
-    `inline-flex min-h-11 items-center border-b-2 px-1.5 text-sm font-medium ${isActive ? 'border-brand text-ink' : 'border-transparent hover:text-brand'}`
+    `inline-flex min-h-11 items-center border-b-2 px-1.5 text-sm font-medium ${isActive ? 'border-brand text-ink' : 'border-transparent hover:border-line hover:text-brand'}`
   return (
     <div className="flex min-h-screen flex-col">
       <header className="top-0 z-10 border-b border-line bg-cream sm:sticky">
@@ -107,9 +107,9 @@ export function PublicLayout({ children }: { children: ReactNode }) {
             <p className="mt-3 max-w-xs font-display text-lg leading-snug">Tamu yang diundang, benar-benar datang.</p>
           </div>
           <nav className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
-            <Link className="inline-flex min-h-11 items-center hover:text-brand" to="/legal/syarat">Syarat</Link>
-            <Link className="inline-flex min-h-11 items-center hover:text-brand" to="/legal/privasi">Privasi</Link>
-            <Link className="inline-flex min-h-11 items-center hover:text-brand" to="/kontak">Kontak</Link>
+            <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:text-brand hover:underline" to="/legal/syarat">Syarat</Link>
+            <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:text-brand hover:underline" to="/legal/privasi">Privasi</Link>
+            <Link className="inline-flex min-h-11 items-center underline-offset-4 hover:text-brand hover:underline" to="/kontak">Kontak</Link>
           </nav>
         </div>
         <p className="mx-auto max-w-6xl px-4 pb-24 text-xs text-muted">© {new Date().getFullYear()} datengin.id</p>

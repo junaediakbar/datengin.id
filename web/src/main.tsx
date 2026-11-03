@@ -1,6 +1,6 @@
-import { lazy, StrictMode, Suspense } from 'react'
+import { lazy, StrictMode, Suspense, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Route, Routes } from 'react-router'
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import './index.css'
 import { Contact, FAQ, Home, Legal, Pricing, Templates } from './pages/public'
@@ -15,10 +15,20 @@ const Checkin = lazy(() => import('./pages/checkin').then((m) => ({ default: m.C
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } })
 
+// BrowserRouter keeps the old scroll offset, so a CTA at the bottom of one page would land at the bottom of the next.
+function ScrollToTop() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
+  return null
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={qc}>
       <BrowserRouter>
+        <ScrollToTop />
         <Suspense fallback={<Loading />}>
         <Routes>
           <Route path="/" element={<Home />} />
