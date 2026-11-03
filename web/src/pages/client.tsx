@@ -211,7 +211,7 @@ export function NewSpace() {
           <span className="label">1. Jenis acara</span>
           <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-3">
             {Object.entries(EVENT_TYPES).map(([k, v]) => (
-              <button type="button" key={k} onClick={() => { setType(k); setHosts({}); setTpl('') }} className={k === type ? 'btn' : 'btn-ghost'}>
+              <button type="button" key={k} onClick={() => { setType(k); setHosts({}); setTpl('') }} aria-pressed={k === type} className={k === type ? 'btn' : 'btn-ghost'}>
                 {v}
               </button>
             ))}
@@ -241,8 +241,8 @@ export function NewSpace() {
               <span className="label">3. Template</span>
               <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {templates?.filter((t) => t.tier === 'standard').map((t) => (
-                  <button type="button" key={t.id} onClick={() => setTpl(t.id)}
-                    className={`rounded-xl border-2 p-3 text-left ${tpl === t.id ? 'border-brand' : 'border-transparent'}`}
+                  <button type="button" key={t.id} onClick={() => setTpl(t.id)} aria-pressed={tpl === t.id}
+                    className={`min-h-14 rounded-md border-2 p-3 text-left ${tpl === t.id ? 'border-brand' : 'border-line hover:border-ink/40'}`}
                     style={{ background: t.theme.bg, color: t.theme.text }}>
                     <span style={{ color: t.theme.primary, fontFamily: t.theme.font }} className="text-lg">{t.name}</span>
                   </button>

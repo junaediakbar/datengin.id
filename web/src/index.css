@@ -20,6 +20,7 @@
   body {
     background: var(--color-cream);
     color: var(--color-ink);
+    accent-color: var(--color-brand);
   }
   h1 {
     font-family: var(--font-display);
@@ -28,6 +29,9 @@
   }
   a[href], button:not(:disabled), summary, select, label[for], [role='button'], [role='tab'], input[type='checkbox'], input[type='radio'] {
     cursor: pointer;
+  }
+  input[type='file'] {
+    max-width: 100%;
   }
   :disabled {
     cursor: not-allowed;

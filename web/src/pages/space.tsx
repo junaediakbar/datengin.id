@@ -60,7 +60,7 @@ export function SpacePage() {
     <AppLayout>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <Link to="/app" className="text-sm text-muted">← Acara saya</Link>
+          <Link to="/app" className="inline-flex min-h-11 items-center text-sm text-muted underline-offset-4 hover:underline">← Acara saya</Link>
           <h1 className="text-2xl font-bold">{s.title}</h1>
           <p className="text-sm text-muted">
             {EVENT_TYPES[s.event_type]} · Paket {s.package.name} · aktif sampai {new Date(s.active_until).toLocaleDateString('id-ID')}
@@ -231,7 +231,7 @@ function Editor({ s }: { s: Space }) {
   const hostLabel: Record<string, string> = { name1: 'Nama 1', parents1: 'Keterangan 1', name2: 'Nama 2', parents2: 'Keterangan 2', name: 'Nama', detail: 'Keterangan' }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+    <div className="grid gap-6 lg:grid-cols-[1fr_380px] [&>*]:min-w-0">
       <div className="space-y-4">
         <p className="text-sm text-muted" role="status">
           {state === 'saved' ? 'Semua perubahan tersimpan' : state === 'saving' ? 'Menyimpan…' : 'Perubahan belum tersimpan'}
