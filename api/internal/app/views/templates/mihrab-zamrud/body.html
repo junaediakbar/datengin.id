@@ -1,0 +1,278 @@
+{{/* Mihrab Zamrud. Body fragment only: shell owns head, fonts, preview notice, watermark and runtime. */}}
+<svg class="mz-sprite" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="mz-star" viewBox="0 0 24 24"><g fill="currentColor"><rect x="5" y="5" width="14" height="14"/><rect x="5" y="5" width="14" height="14" transform="rotate(45 12 12)"/></g></symbol>
+  </defs>
+</svg>
+
+<div class="geo" aria-hidden="true">
+  <svg class="geo-a" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid slice" focusable="false">
+    <defs>
+      <pattern id="mz-girih" width="150" height="150" patternUnits="userSpaceOnUse">
+        <g fill="none" stroke="currentColor" stroke-width="1.1">
+          <rect x="45" y="45" width="60" height="60"/>
+          <rect x="45" y="45" width="60" height="60" transform="rotate(45 75 75)"/>
+          <circle cx="75" cy="75" r="5.5"/>
+          <path d="M0 0l14 14M150 0l-14 14M0 150l14-14M150 150l-14-14"/>
+        </g>
+      </pattern>
+    </defs>
+    <rect width="600" height="600" fill="url(#mz-girih)"/>
+  </svg>
+  <svg class="geo-b" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid slice" focusable="false">
+    <defs>
+      <pattern id="mz-girih-b" width="120" height="120" patternUnits="userSpaceOnUse" patternTransform="rotate(22.5)">
+        <g fill="none" stroke="currentColor" stroke-width=".9">
+          <path d="M60 12 72 48 108 60 72 72 60 108 48 72 12 60 48 48Z"/>
+        </g>
+      </pattern>
+    </defs>
+    <rect width="600" height="600" fill="url(#mz-girih-b)"/>
+  </svg>
+</div>
+
+<div class="cover" id="cover">
+  {{if .C.Cover}}<img class="cover-photo" src="{{.C.Cover}}" alt="" width="900" height="1200" fetchpriority="high" decoding="async">{{end}}
+  <div class="sparks" aria-hidden="true">
+    <svg class="spark" style="left:8%;top:16%"><use href="#mz-star"/></svg>
+    <svg class="spark" style="left:86%;top:12%"><use href="#mz-star"/></svg>
+    <svg class="spark" style="left:14%;top:72%"><use href="#mz-star"/></svg>
+    <svg class="spark" style="left:90%;top:64%"><use href="#mz-star"/></svg>
+    <svg class="spark" style="left:24%;top:40%"><use href="#mz-star"/></svg>
+    <svg class="spark" style="left:76%;top:44%"><use href="#mz-star"/></svg>
+  </div>
+  <div class="mihrab">
+    <div class="arch" data-sheen>
+      <span class="sheen" aria-hidden="true"></span>
+      <p class="bism" lang="ar" dir="rtl">بسم الله الرحمن الرحيم</p>
+      <p class="kicker">{{eventLabel .EventType}}</p>
+      <h1 class="cover-title">{{.Title}}</h1>
+      {{if not .FirstStart.IsZero}}<p class="cover-date">{{idDate .FirstStart}}<br><span>{{idTime .FirstStart}}</span></p>{{end}}
+      {{if .Guest}}<p class="cover-to">Kepada Yth.<br><strong>{{.Guest.Name}}</strong></p>{{end}}
+    </div>
+    <button class="btn cover-btn" id="open" type="button">Buka Undangan</button>
+  </div>
+</div>
+
+<main id="main">
+  {{if .Locked}}<div class="notice" role="status">Tautan ini sudah dibuka di perangkat lain, jadi data pribadi tamu disembunyikan. Hubungi penyelenggara jika ini perangkat Anda.</div>{{end}}
+
+  <section class="sec sec-intro" data-reveal="rise">
+    <p class="kicker">{{eventLabel .EventType}}</p>
+    <h2 class="intro-title">{{.Title}}</h2>
+    {{if not .FirstStart.IsZero}}
+    <p class="intro-date">{{idDate .FirstStart}}</p>
+    <p class="intro-time">{{idTime .FirstStart}}</p>
+    <div class="cd" id="cd" aria-label="Hitung mundur ke hari acara">
+      <div class="cd-cell"><b id="cd-d">-</b><span>hari</span></div>
+      <div class="cd-cell"><b id="cd-h">-</b><span>jam</span></div>
+      <div class="cd-cell"><b id="cd-m">-</b><span>menit</span></div>
+    </div>
+    {{end}}
+    {{if .Guest}}<p class="intro-to">Kepada Yth.<br><strong>{{.Guest.Name}}</strong></p>{{end}}
+  </section>
+
+  {{if shown .Shown "opening"}}{{if .C.Opening}}
+  <section class="sec sec-opening" aria-label="Pembuka">
+    <div class="opening-frame" data-reveal="veil">
+      <svg class="mark" width="18" height="18" aria-hidden="true" focusable="false"><use href="#mz-star"/></svg>
+      <p class="pre opening-text">{{.C.Opening}}</p>
+    </div>
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "hosts"}}{{with .C.Hosts}}
+  <section class="sec sec-hosts">
+    <div class="sec-head" data-reveal="rise"><span class="rule" aria-hidden="true"></span><h2>Tuan Rumah</h2><span class="rule flip" aria-hidden="true"></span></div>
+    <div class="hosts" data-reveal="zoom">
+      {{if index . "name1"}}
+      <p class="host-name">{{index . "name1"}}</p>
+      {{with index . "parents1"}}<p class="host-line pre">{{.}}</p>{{end}}
+      <p class="amp" aria-hidden="true">&amp;</p>
+      <p class="host-name">{{index . "name2"}}</p>
+      {{with index . "parents2"}}<p class="host-line pre">{{.}}</p>{{end}}
+      {{else}}
+      <p class="host-name">{{index . "name"}}</p>
+      {{with index . "detail"}}<p class="host-line pre">{{.}}</p>{{end}}
+      {{end}}
+    </div>
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "sessions"}}{{if .Sessions}}
+  <section class="sec sec-sessions">
+    <div class="sec-head" data-reveal="rise"><span class="rule" aria-hidden="true"></span><h2>Waktu &amp; Tempat</h2><span class="rule flip" aria-hidden="true"></span></div>
+    <div class="timeline">
+      {{range .Sessions}}
+      <article class="session" data-reveal="right">
+        <span class="session-node" aria-hidden="true"></span>
+        <h3>{{.Name}}</h3>
+        <p class="session-when">{{idDate .StartsAt}}<br>{{idTime .StartsAt}} - {{idTime .EndsAt}}</p>
+        <p class="session-where"><strong>{{.Venue}}</strong>{{if .Address}}<br><span class="pre">{{.Address}}</span>{{end}}</p>
+        <p class="session-actions">
+          {{if .MapURL}}<a class="btn ghost sm" href="{{.MapURL}}" target="_blank" rel="noopener">Buka peta</a>{{end}}
+          <a class="btn ghost sm" href="{{calURL $.Title .}}" target="_blank" rel="noopener">Simpan ke kalender</a>
+        </p>
+      </article>
+      {{end}}
+    </div>
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "story"}}{{if .C.Story}}
+  <section class="sec sec-story">
+    <div class="sec-head" data-reveal="rise"><span class="rule" aria-hidden="true"></span><h2>Cerita Kami</h2><span class="rule flip" aria-hidden="true"></span></div>
+    <div class="story-list">
+      {{range .C.Story}}
+      <article class="story" data-reveal="left">
+        <h3>{{.Title}}</h3>
+        <p class="pre">{{.Text}}</p>
+      </article>
+      {{end}}
+    </div>
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "gallery"}}{{if .C.Gallery}}
+  <section class="sec sec-gallery">
+    <div class="sec-head" data-reveal="rise"><span class="rule" aria-hidden="true"></span><h2>Galeri</h2><span class="rule flip" aria-hidden="true"></span></div>
+    <div class="gallery">
+      {{range .C.Gallery}}<figure class="shot" data-reveal="veil"><img src="{{.}}" alt="Foto acara {{$.Title}}" loading="lazy" decoding="async" width="800" height="800"></figure>{{end}}
+    </div>
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "rsvp"}}{{if or .RSVPOpen .Guest}}
+  <section class="sec sec-rsvp" id="rsvp">
+    <div class="sec-head" data-reveal="rise"><span class="rule" aria-hidden="true"></span><h2>Konfirmasi Kehadiran</h2><span class="rule flip" aria-hidden="true"></span></div>
+    {{if .Guest}}{{with .Guest}}
+      {{if eq .RSVP "yes"}}
+      <div class="ticket" data-reveal="rise">
+        {{if .Virtual}}
+        <p>Terima kasih, Anda akan <strong>hadir secara virtual</strong>.</p>
+        {{else}}
+        <p>Terima kasih, Anda akan hadir bersama <strong>{{.RSVPPax}} orang</strong>.</p>
+        {{if .Token}}
+        <img class="ticket-qr" src="/u/{{$.Slug}}/qr.png?t={{.Token}}" alt="Tiket QR {{$.Title}}" width="240" height="240">
+        <p class="muted">Tunjukkan QR ini kepada petugas saat datang.</p>
+        {{if .Table}}<p class="table-no">Meja <strong>{{.Table}}</strong></p>{{end}}
+        <a class="btn ghost sm" href="/u/{{$.Slug}}/qr.png?t={{.Token}}" download="tiket-{{$.Slug}}.png">Simpan tiket</a>
+        {{end}}
+        {{end}}
+      </div>
+      {{else if eq .RSVP "no"}}
+      <p class="muted" data-reveal="rise">Terima kasih atas konfirmasinya. Anda tercatat tidak dapat hadir.</p>
+      {{end}}
+    {{end}}{{end}}
+    {{if .RSVPOpen}}
+    <form class="form" id="rsvp-form">
+      {{if not .Guest}}
+      <label class="field">Nama<input name="name" required maxlength="120" autocomplete="name"></label>
+      <label class="field">Nomor WhatsApp<input name="phone" required inputmode="tel" maxlength="20" autocomplete="tel"></label>
+      <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      {{end}}
+      <div class="choice" role="radiogroup" aria-label="Kehadiran">
+        <label><input type="radio" name="att" value="yes" checked> Hadir</label>
+        <label><input type="radio" name="att" value="virtual"> Hadir virtual</label>
+        <label><input type="radio" name="att" value="no"> Tidak hadir</label>
+      </div>
+      <div id="att-fields">
+        <label class="field">Jumlah orang
+          <select name="pax">{{range seq (or (and .Guest .Guest.PaxLimit) (or .C.PublicPaxLimit 1))}}<option value="{{.}}">{{.}} orang</option>{{end}}</select>
+        </label>
+        {{if gt (len .Sessions) 1}}
+        <fieldset class="sessions-pick"><legend>Sesi yang dihadiri</legend>
+          {{range .Sessions}}{{if or (not $.Guest) (not $.Guest.SessionIDs) (has $.Guest.SessionIDs .ID)}}
+          <label><input type="checkbox" name="session" value="{{.ID}}" checked> {{.Name}}</label>
+          {{end}}{{end}}
+        </fieldset>
+        {{end}}
+      </div>
+      <button class="btn" type="submit">{{if and .Guest (ne .Guest.RSVP "pending")}}Ubah jawaban{{else}}Kirim konfirmasi{{end}}</button>
+      <p class="msg" role="status"></p>
+    </form>
+    {{else if and .Guest (eq .Guest.RSVP "pending")}}
+    <p class="muted">{{if .Preview}}Formulir RSVP aktif setelah undangan terbit.{{else if .Demo}}Formulir RSVP tampil di sini pada undangan asli.{{else}}RSVP sudah ditutup.{{end}}</p>
+    {{end}}
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "gift"}}{{with .Gift}}{{if or .Accounts .QrisURL}}
+  <section class="sec sec-gift">
+    <div class="sec-head" data-reveal="rise"><span class="rule" aria-hidden="true"></span><h2>Amplop Digital</h2><span class="rule flip" aria-hidden="true"></span></div>
+    <p class="muted gift-note" data-reveal="rise">Doa restu Anda sudah sangat berarti. Jika ingin memberi tanda kasih, dapat melalui:</p>
+    {{range .Accounts}}
+    <div class="account" data-reveal="rise">
+      <p class="account-bank">{{.Bank}}</p>
+      <p class="account-num">{{.Number}}</p>
+      <p class="account-holder">a.n. {{.Holder}}</p>
+      <button class="btn ghost sm copy" type="button" data-v="{{.Number}}">Salin nomor</button>
+    </div>
+    {{end}}
+    {{if .QrisURL}}
+    <figure class="qris" data-reveal="zoom">
+      <img src="{{.QrisURL}}" alt="Kode QRIS untuk memberi hadiah" width="260" height="260" loading="lazy" decoding="async">
+      <figcaption>Pindai dengan aplikasi pembayaran.</figcaption>
+    </figure>
+    {{end}}
+    {{if and $.Guest $.Guest.Token}}
+    <form class="form" id="gift-form">
+      <p><strong>Sudah mengirim?</strong> Beri tahu penyelenggara.</p>
+      <label class="field">Metode<select name="method"><option value="transfer">Transfer bank</option><option value="qris">QRIS</option><option value="lainnya">Lainnya</option></select></label>
+      <label class="field">Nominal (opsional)<input name="amount" inputmode="numeric" pattern="[0-9]*" autocomplete="off"></label>
+      <label class="field">Catatan<input name="note" maxlength="200"></label>
+      <button class="btn" type="submit">Konfirmasi hadiah</button>
+      <p class="msg" role="status"></p>
+    </form>
+    {{end}}
+  </section>
+  {{end}}{{end}}{{end}}
+
+  {{if shown .Shown "wishes"}}
+  <section class="sec sec-wishes">
+    <div class="sec-head" data-reveal="rise"><span class="rule" aria-hidden="true"></span><h2>Ucapan &amp; Doa</h2><span class="rule flip" aria-hidden="true"></span></div>
+    {{if or .RSVPOpen (eq .Status "finished")}}{{if not .Demo}}
+    <form class="form" id="wish-form">
+      {{if not (and .Guest .Guest.Token)}}
+      <label class="field">Nama<input name="name" required maxlength="80" autocomplete="name"></label>
+      <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      {{end}}
+      <label class="field">Ucapan<textarea name="message" required minlength="2" maxlength="500" rows="3"></textarea></label>
+      <button class="btn" type="submit">Kirim ucapan</button>
+      <p class="msg" role="status"></p>
+    </form>
+    {{end}}{{end}}
+    <div class="wishes">
+      {{range .Wishes}}
+      <article class="wish" data-reveal="rise">
+        <p class="wish-text pre">{{.Message}}</p>
+        <p class="wish-who">{{.Name}}</p>
+      </article>
+      {{else}}
+      <p class="muted" data-reveal="rise">Jadilah yang pertama memberi ucapan.</p>
+      {{end}}
+    </div>
+  </section>
+  {{end}}
+
+  {{if shown .Shown "closing"}}{{if .C.Closing}}
+  <section class="sec sec-closing">
+    <div class="closing-frame" data-reveal="veil" data-sheen>
+      <span class="sheen" aria-hidden="true"></span>
+      <svg class="mark" width="20" height="20" aria-hidden="true" focusable="false"><use href="#mz-star"/></svg>
+      <p class="pre closing-text">{{.C.Closing}}</p>
+      <p class="closing-title">{{.Title}}</p>
+    </div>
+  </section>
+  {{end}}{{end}}
+
+  <footer class="foot">
+    {{if not .Demo}}<a href="#" id="report" class="foot-link">Laporkan undangan ini</a>{{end}}
+    <button class="foot-link motion" id="motion-toggle" type="button" aria-pressed="false" hidden>Hentikan animasi latar</button>
+  </footer>
+</main>
+
+{{if .C.Music}}
+<audio id="music" src="{{.C.Music}}" loop preload="none"></audio>
+<button class="music-btn" id="music-btn" type="button" aria-label="Matikan musik">♪</button>
+{{end}}

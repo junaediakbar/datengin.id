@@ -1,0 +1,266 @@
+<div class="ed-cover" id="cover">
+  <div class="cover-top">
+    <span class="kicker">Undangan</span>
+    {{if not .FirstStart.IsZero}}<span class="edition">Edisi {{idDate .FirstStart}}</span>{{end}}
+  </div>
+  <div class="cover-grid">
+    <div class="cover-lead">
+      <div class="cover-head">
+        <p class="mast">{{if eventLabel .EventType}}{{eventLabel .EventType}}{{else}}Undangan{{end}}</p>
+        <h1 class="cover-title">{{.Title}}</h1>
+        <div class="cover-line" aria-hidden="true"></div>
+      </div>
+      <dl class="cover-meta">
+        {{if not .FirstStart.IsZero}}
+        <div><dt>Hari</dt><dd>{{idDate .FirstStart}}</dd></div>
+        <div><dt>Waktu</dt><dd>{{idTime .FirstStart}}</dd></div>
+        {{end}}
+        {{if .Guest}}<div class="cover-guest"><dt>Kepada Yth.</dt><dd>{{.Guest.Name}}</dd></div>{{end}}
+      </dl>
+      <div class="cover-actions">
+        <button class="ed-btn" id="open" type="button">Buka Undangan</button>
+      </div>
+    </div>
+    <figure class="cover-media{{if .C.Cover}} has-photo{{end}}" aria-hidden="true">
+      {{if .C.Cover}}<img src="{{.C.Cover}}" alt="" width="1200" height="1500" fetchpriority="high" decoding="async">{{else}}<div class="cover-plate"><span>{{if eventLabel .EventType}}{{eventLabel .EventType}}{{else}}Undangan{{end}}</span></div>{{end}}
+    </figure>
+  </div>
+</div>
+
+<div class="ribbon">
+  <div class="ribbon-window" aria-hidden="true">
+    <div class="ribbon-track">
+      <div class="ribbon-set">
+        <span>{{.Title}}</span><span>{{if eventLabel .EventType}}{{eventLabel .EventType}}{{else}}Undangan{{end}}</span>{{if not .FirstStart.IsZero}}<span>{{idDate .FirstStart}}</span>{{end}}<span>{{.Title}}</span><span>{{if eventLabel .EventType}}{{eventLabel .EventType}}{{else}}Undangan{{end}}</span>{{if not .FirstStart.IsZero}}<span>{{idDate .FirstStart}}</span>{{end}}<span>{{.Title}}</span><span>{{if eventLabel .EventType}}{{eventLabel .EventType}}{{else}}Undangan{{end}}</span>{{if not .FirstStart.IsZero}}<span>{{idDate .FirstStart}}</span>{{end}}
+      </div>
+      <div class="ribbon-set">
+        <span>{{.Title}}</span><span>{{if eventLabel .EventType}}{{eventLabel .EventType}}{{else}}Undangan{{end}}</span>{{if not .FirstStart.IsZero}}<span>{{idDate .FirstStart}}</span>{{end}}<span>{{.Title}}</span><span>{{if eventLabel .EventType}}{{eventLabel .EventType}}{{else}}Undangan{{end}}</span>{{if not .FirstStart.IsZero}}<span>{{idDate .FirstStart}}</span>{{end}}<span>{{.Title}}</span><span>{{if eventLabel .EventType}}{{eventLabel .EventType}}{{else}}Undangan{{end}}</span>{{if not .FirstStart.IsZero}}<span>{{idDate .FirstStart}}</span>{{end}}
+      </div>
+    </div>
+  </div>
+  <button class="ribbon-toggle" id="ribbon-toggle" type="button" aria-pressed="false" aria-label="Jeda gerak pita"><span class="tg-ico" aria-hidden="true">II</span></button>
+</div>
+
+<main class="ed-main">
+  {{if .Locked}}<div class="notice"><strong>Perangkat lain</strong><p>Tautan ini sudah dibuka di perangkat lain, jadi data pribadi tamu disembunyikan. Hubungi penyelenggara jika ini perangkat Anda.</p></div>{{end}}
+
+  {{if not .FirstStart.IsZero}}
+  <div class="ledger" data-reveal="rise">
+    <p class="ledger-label">Menuju hari</p>
+    <div class="ledger-grid">
+      <div class="cd"><b id="cd-d">-</b><span>hari</span></div>
+      <div class="cd"><b id="cd-h">-</b><span>jam</span></div>
+      <div class="cd"><b id="cd-m">-</b><span>menit</span></div>
+    </div>
+  </div>
+  {{end}}
+
+  {{if shown .Shown "opening"}}{{if .C.Opening}}
+  <section class="ed-sec sec-opening">
+    <header class="sec-head"><p class="kicker">Kata Pembuka</p><h2>Pembuka</h2></header>
+    <div class="opening-grid">
+      <p class="pre opening-text" data-reveal="rise">{{.C.Opening}}</p>
+      <aside class="opening-side">
+        <p class="side-label">Acara</p>
+        <p class="side-value">{{if eventLabel .EventType}}{{eventLabel .EventType}}{{else}}Undangan{{end}}</p>
+        {{if not .FirstStart.IsZero}}<p class="side-label">Tanggal</p><p class="side-value">{{idDate .FirstStart}}</p>{{end}}
+      </aside>
+    </div>
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "hosts"}}{{with .C.Hosts}}{{if or (index . "name1") (index . "name")}}
+  <section class="ed-sec sec-hosts">
+    <header class="sec-head"><p class="kicker">Tuan Rumah</p><h2>Keluarga</h2></header>
+    <div class="hosts">
+      {{if index . "name1"}}
+      <div class="host" data-reveal="slide">
+        <p class="host-name">{{index . "name1"}}</p>
+        {{with index . "parents1"}}<p class="host-parents pre">{{.}}</p>{{end}}
+      </div>
+      <p class="amp" aria-hidden="true">&amp;</p>
+      <div class="host" data-reveal="slide">
+        <p class="host-name">{{index . "name2"}}</p>
+        {{with index . "parents2"}}<p class="host-parents pre">{{.}}</p>{{end}}
+      </div>
+      {{else}}
+      <div class="host" data-reveal="slide">
+        <p class="host-name">{{index . "name"}}</p>
+        {{with index . "detail"}}<p class="host-parents pre">{{.}}</p>{{end}}
+      </div>
+      {{end}}
+    </div>
+  </section>
+  {{end}}{{end}}{{end}}
+
+  {{if shown .Shown "sessions"}}{{if .Sessions}}
+  <section class="ed-sec sec-agenda">
+    <header class="sec-head"><p class="kicker">Waktu &amp; Tempat</p><h2>Agenda</h2></header>
+    <ol class="agenda">
+      {{range .Sessions}}
+      <li class="agenda-item" data-reveal="rise">
+        <div class="agenda-body">
+          <h3>{{.Name}}{{if .Code}}<span class="agenda-code">{{.Code}}</span>{{end}}</h3>
+          <p class="agenda-when">{{idDate .StartsAt}} · {{idTime .StartsAt}} sampai {{idTime .EndsAt}}</p>
+          <p class="agenda-where"><strong>{{.Venue}}</strong>{{with .Address}}<span class="pre">{{.}}</span>{{end}}</p>
+          <p class="agenda-links">{{if .MapURL}}<a class="ed-link" href="{{.MapURL}}" target="_blank" rel="noopener">Petunjuk arah</a>{{end}}<a class="ed-link" href="{{calURL $.Title .}}" target="_blank" rel="noopener">Simpan ke kalender</a></p>
+        </div>
+      </li>
+      {{end}}
+    </ol>
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "story"}}{{if .C.Story}}
+  <section class="ed-sec sec-story">
+    <header class="sec-head"><p class="kicker">Catatan</p><h2>Cerita</h2></header>
+    <div class="story">
+      {{range .C.Story}}
+      <article class="story-item" data-reveal="slide">
+        <h3>{{.Title}}</h3>
+        <p class="pre">{{.Text}}</p>
+      </article>
+      {{end}}
+    </div>
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "gallery"}}{{if .C.Gallery}}
+  <section class="ed-sec sec-gallery">
+    <header class="sec-head"><p class="kicker">Album</p><h2>Galeri</h2></header>
+    <div class="gallery">
+      {{range .C.Gallery}}
+      <figure class="shot" data-reveal="wipe"><img src="{{.}}" alt="Foto acara {{$.Title}}" width="900" height="1200" loading="lazy" decoding="async"></figure>
+      {{end}}
+    </div>
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "rsvp"}}
+  <section class="ed-sec sec-rsvp" id="rsvp">
+    <header class="sec-head"><p class="kicker">Konfirmasi</p><h2>Kehadiran</h2></header>
+    {{if .Guest}}{{with .Guest}}
+      {{if eq .RSVP "yes"}}
+      <div class="rsvp-state"><p><strong>{{if .Virtual}}Hadir virtual{{else}}Hadir bersama {{.RSVPPax}} orang{{end}}</strong></p>{{if .Table}}<p class="note">Meja: {{.Table}}</p>{{end}}</div>
+      {{else if eq .RSVP "no"}}
+      <div class="rsvp-state"><p><strong>Tidak dapat hadir</strong></p><p class="note">Terima kasih atas konfirmasinya.</p></div>
+      {{end}}
+    {{end}}{{end}}
+    {{if .RSVPOpen}}
+    <form class="ed-form" id="rsvp-form">
+      {{if not .Guest}}
+      <div class="field-row">
+        <label class="field">Nama<input name="name" required maxlength="120" autocomplete="name"></label>
+        <label class="field">Nomor WhatsApp<input name="phone" required inputmode="tel" maxlength="20" autocomplete="tel"></label>
+      </div>
+      <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      {{end}}
+      <fieldset class="att-set">
+        <legend>Kehadiran</legend>
+        <div class="att">
+          <label class="att-opt"><input type="radio" name="att" value="yes" checked><span>Hadir</span></label>
+          <label class="att-opt"><input type="radio" name="att" value="virtual"><span>Hadir virtual</span></label>
+          <label class="att-opt"><input type="radio" name="att" value="no"><span>Tidak hadir</span></label>
+        </div>
+      </fieldset>
+      <div id="att-fields">
+        <label class="field">Jumlah orang<select name="pax">{{range seq (or (and $.Guest $.Guest.PaxLimit) (or $.C.PublicPaxLimit 1))}}<option value="{{.}}">{{.}} orang</option>{{end}}</select></label>
+        {{if gt (len .Sessions) 1}}
+        <fieldset class="sessions">
+          <legend>Sesi yang dihadiri</legend>
+          {{range $.Sessions}}{{if or (not $.Guest) (not $.Guest.SessionIDs) (has $.Guest.SessionIDs .ID)}}<label class="check"><input type="checkbox" name="session" value="{{.ID}}" checked><span>{{.Name}}</span></label>{{end}}{{end}}
+        </fieldset>
+        {{end}}
+      </div>
+      <button class="ed-btn" type="submit">{{if and .Guest (ne .Guest.RSVP "pending")}}Ubah jawaban{{else}}Kirim konfirmasi{{end}}</button>
+      <p class="msg" role="status"></p>
+    </form>
+    {{else if or (not .Guest) (eq .Guest.RSVP "pending")}}
+    <p class="note">{{if .Preview}}Formulir konfirmasi aktif setelah undangan terbit.{{else if .Demo}}Formulir konfirmasi tampil di undangan asli.{{else}}Konfirmasi kehadiran sudah ditutup.{{end}}</p>
+    {{end}}
+  </section>
+  {{end}}
+
+  {{if shown .Shown "gift"}}{{with .Gift}}{{if or .Accounts .QrisURL}}
+  <section class="ed-sec sec-gift">
+    <header class="sec-head"><p class="kicker">Tanda Kasih</p><h2>Amplop Digital</h2></header>
+    <p class="note">Doa restu Anda sudah sangat berarti. Jika ingin memberi tanda kasih, dapat melalui:</p>
+    <div class="gift-grid">
+      {{range .Accounts}}
+      <div class="acct" data-reveal="rise">
+        <p class="acct-bank">{{.Bank}}</p>
+        <p class="acct-num">{{.Number}}</p>
+        <p class="acct-holder">a.n. {{.Holder}}</p>
+        <button class="ed-link copy" type="button" data-v="{{.Number}}">Salin nomor</button>
+      </div>
+      {{end}}
+    </div>
+    {{if .QrisURL}}<figure class="qris"><img src="{{.QrisURL}}" alt="Kode QRIS untuk tanda kasih" width="600" height="600" loading="lazy" decoding="async"></figure>{{end}}
+    {{if and $.Guest $.Guest.Token}}
+    <form class="ed-form gift-form" id="gift-form">
+      <p class="form-title"><strong>Sudah mengirim?</strong> Beri tahu penyelenggara.</p>
+      <div class="field-row">
+        <label class="field">Metode<select name="method"><option value="transfer">Transfer bank</option><option value="qris">QRIS</option><option value="lainnya">Lainnya</option></select></label>
+        <label class="field">Nominal (opsional)<input name="amount" inputmode="numeric" pattern="[0-9]*"></label>
+      </div>
+      <label class="field">Catatan<input name="note" maxlength="200"></label>
+      <button class="ed-btn" type="submit">Konfirmasi hadiah</button>
+      <p class="msg" role="status"></p>
+    </form>
+    {{end}}
+  </section>
+  {{end}}{{end}}{{end}}
+
+  {{if shown .Shown "wishes"}}{{if or .Wishes .RSVPOpen (eq .Status "finished")}}
+  <section class="ed-sec sec-wishes">
+    <header class="sec-head"><p class="kicker">Doa &amp; Restu</p><h2>Ucapan</h2></header>
+    {{if or .RSVPOpen (eq .Status "finished")}}{{if not .Demo}}
+    <form class="ed-form compact" id="wish-form">
+      {{if not (and .Guest .Guest.Token)}}
+      <label class="field">Nama<input name="name" required maxlength="80" autocomplete="name"></label>
+      <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      {{end}}
+      <label class="field">Ucapan<textarea name="message" required minlength="2" maxlength="500" rows="3"></textarea></label>
+      <button class="ed-btn" type="submit">Kirim ucapan</button>
+      <p class="msg" role="status"></p>
+    </form>
+    {{end}}{{end}}
+    <div class="wish-list">
+      {{range .Wishes}}
+      <article class="wish" data-reveal="slide">
+        <h3>{{.Name}}</h3>
+        <p class="pre">{{.Message}}</p>
+        {{if not .At.IsZero}}<time datetime="{{iso .At}}">{{idDate .At}}</time>{{end}}
+      </article>
+      {{else}}
+      <p class="note">{{if or .RSVPOpen (eq .Status "finished")}}Belum ada ucapan. Jadilah yang pertama.{{else}}Belum ada ucapan.{{end}}</p>
+      {{end}}
+    </div>
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "closing"}}{{if .C.Closing}}
+  <section class="ed-sec sec-closing">
+    <p class="kicker">Penutup</p>
+    <p class="pre closing-text" data-reveal="rise">{{.C.Closing}}</p>
+    <p class="closing-mark" data-reveal="rise">{{.Title}}</p>
+  </section>
+  {{end}}{{end}}
+</main>
+
+<div class="ribbon ribbon-dark">
+  <div class="ribbon-window" aria-hidden="true">
+    <div class="ribbon-track">
+      <div class="ribbon-set"><span>{{.Title}}</span><span>Undangan</span><span>{{.Title}}</span><span>Undangan</span><span>{{.Title}}</span><span>Undangan</span></div>
+      <div class="ribbon-set"><span>{{.Title}}</span><span>Undangan</span><span>{{.Title}}</span><span>Undangan</span><span>{{.Title}}</span><span>Undangan</span></div>
+    </div>
+  </div>
+</div>
+
+<footer class="ed-foot">
+  <p class="foot-mark">{{.Title}}</p>
+  <p class="foot-meta">{{if eventLabel .EventType}}{{eventLabel .EventType}}{{else}}Undangan{{end}}{{if not .FirstStart.IsZero}} · {{idDate .FirstStart}}{{end}}</p>
+  {{if not .Demo}}<p class="foot-links"><a class="ed-link" href="#" id="report">Laporkan undangan ini</a></p>{{end}}
+</footer>
+
+{{if .C.Music}}<audio id="music" src="{{.C.Music}}" loop preload="none"></audio><button class="ed-music" id="music-btn" type="button" aria-label="Matikan musik">♪</button>{{end}}

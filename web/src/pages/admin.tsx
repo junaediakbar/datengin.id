@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { Fragment, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, NavLink, useNavigate, useParams } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError, fmtDate, fmtDateTime, rp, EVENT_TYPES, STATUS } from '../api'
@@ -232,8 +232,10 @@ function AdminOrders() {
 }
 
 /** JsonCrud edits rows of a simple admin table as a JSON object per row. */
-function JsonCrud<T extends { id: string }>({ title, path, fields, summary, blank }: {
+function JsonCrud<T extends { id: string }>({ title, path, fields, summary, blank, rowAction, expanded }: {
   title: string; path: string; fields: (keyof T)[]; summary: (row: T) => ReactNode; blank: Partial<T>
+  rowAction?: (row: T) => ReactNode
+  expanded?: (row: T) => ReactNode
 }) {
   const qc = useQueryClient()
   const { data, error } = useQuery({ queryKey: ['admin', path], queryFn: () => api<T[]>('/v1/admin/' + path) })
@@ -262,10 +264,16 @@ function JsonCrud<T extends { id: string }>({ title, path, fields, summary, blan
           <p className="card text-muted">Belum ada data. Klik "+ Tambah" untuk membuat yang pertama.</p>
         )}
         {data?.map((row) => (
-          <div key={row.id} className="card flex items-start justify-between gap-3">
-            <div className="min-w-0">{summary(row)}</div>
-            <button className="btn-ghost btn-sm" onClick={() => open(row)}>Ubah</button>
-          </div>
+          <Fragment key={row.id}>
+            <div className="card flex items-start justify-between gap-3">
+              <div className="min-w-0">{summary(row)}</div>
+              <div className="flex shrink-0 gap-2">
+                {rowAction?.(row)}
+                <button className="btn-ghost btn-sm" onClick={() => open(row)}>Ubah</button>
+              </div>
+            </div>
+            {expanded?.(row)}
+          </Fragment>
         ))}
       </div>
     </div>
@@ -288,6 +296,7 @@ function Packages() {
 type TplRow = { id: string; name: string; event_types: string[]; tier: string; theme: Record<string, string>; status: string }
 
 function Templates() {
+  const [assetId, setAssetId] = useState<string | null>(null)
   return (
     <>
       <p className="mb-4 rounded-xl bg-stone-100 p-3 text-sm">Template draft tidak tampil ke klien. Tema: primary, bg, text (#RRGGBB) dan font (nama Google Font). Jenis acara: {Object.keys(EVENT_TYPES).join(', ')}.</p>
@@ -299,8 +308,189 @@ function Templates() {
             <div><b>{t.name}</b> <Badge tone={t.status === 'published' ? 'green' : 'stone'}>{t.status}</Badge> {t.tier === 'premium' && <Badge tone="brand">premium</Badge>}
               <p className="text-sm text-muted">{t.event_types.map((e) => EVENT_TYPES[e]).join(', ')} · <a className="text-brand" href={`/demo/${t.id}`} target="_blank" rel="noopener">pratinjau</a></p></div>
           </div>
-        )} />
+        )}
+        rowAction={(t) => (
+          <button type="button" className="btn-ghost btn-sm" aria-expanded={assetId === t.id} onClick={() => setAssetId(assetId === t.id ? null : t.id)}>Aset</button>
+        )}
+        expanded={(t) => (assetId === t.id ? <TemplateAssetsPanel template={t} onClose={() => setAssetId(null)} /> : null)} />
     </>
+  )
+}
+
+type TemplateAssetData = { html: string; css: string; js: string; updated_at: string | null }
+
+const MAX_ASSET_BYTES = 128 * 1024
+
+const assetKB = (n: number) => `${(n / 1024).toLocaleString('id-ID', { maximumFractionDigits: 1 })} KB`
+const assetEncoder = new TextEncoder()
+
+// "12,4 KB / 128 KB", plus the limit warning, so the counter alone is enough to act on.
+function assetHint(n: number) {
+  return `${assetKB(n)} / 128 KB${n > MAX_ASSET_BYTES ? ' · melebihi batas' : ''}`
+}
+
+// Example asset shipped with the editor: cover + countdown, scroll reveal, RSVP and wishes forms.
+// It matches the runtime helpers the server injects (shown, idDate, idTime, calURL, pre, seq).
+const STARTER_HTML = `<section class="t-cover" id="cover">
+  <div class="t-cover-in">
+    <p class="t-kicker">Undangan</p>
+    <h1 class="t-title">{{.Title}}</h1>
+    {{if not .FirstStart.IsZero}}<p class="t-date">{{idDate .FirstStart}}</p>
+    <div class="t-cd" id="cd" aria-label="Hitung mundur"><div><b id="cd-d">-</b>hari</div><div><b id="cd-h">-</b>jam</div><div><b id="cd-m">-</b>menit</div></div>{{end}}
+    {{if .Guest}}<p class="t-guest">Kepada Yth.<br><strong>{{.Guest.Name}}</strong></p>{{end}}
+    <button class="t-btn" id="open" type="button">Buka Undangan</button>
+  </div>
+</section>
+<main class="t-main">
+  {{if shown .Shown "opening"}}{{if .C.Opening}}<section class="t-sec reveal"><p class="pre">{{.C.Opening}}</p></section>{{end}}{{end}}
+  {{if shown .Shown "hosts"}}<section class="t-sec reveal">{{with .C.Hosts}}{{if index . "name1"}}<h2>{{index . "name1"}}</h2><p class="t-muted pre">{{index . "parents1"}}</p><p class="t-amp">&amp;</p><h2>{{index . "name2"}}</h2><p class="t-muted pre">{{index . "parents2"}}</p>{{else}}<h2>{{index . "name"}}</h2><p class="t-muted pre">{{index . "detail"}}</p>{{end}}{{end}}</section>{{end}}
+  {{if shown .Shown "sessions"}}{{if .Sessions}}<section class="t-sec reveal"><h2>Waktu &amp; Tempat</h2>{{range .Sessions}}<article class="t-card"><h3>{{.Name}}</h3><p>{{idDate .StartsAt}} · {{idTime .StartsAt}}–{{idTime .EndsAt}}</p><p><strong>{{.Venue}}</strong><br><span class="pre">{{.Address}}</span></p><p>{{if .MapURL}}<a class="t-link" href="{{.MapURL}}" target="_blank" rel="noopener">Buka peta</a>{{end}} <a class="t-link" href="{{calURL $.Title .}}" target="_blank" rel="noopener">Simpan ke kalender</a></p></article>{{end}}</section>{{end}}{{end}}
+  {{if shown .Shown "rsvp"}}<section class="t-sec reveal" id="rsvp"><h2>Konfirmasi Kehadiran</h2>
+    {{if .Guest}}{{if eq .Guest.RSVP "yes"}}<div class="t-card"><p>Terima kasih, Anda akan hadir bersama <strong>{{.Guest.RSVPPax}} orang</strong>.</p></div>{{else if eq .Guest.RSVP "no"}}<p class="t-muted">Terima kasih atas konfirmasinya. Anda tercatat tidak hadir.</p>{{end}}{{end}}
+    {{if .RSVPOpen}}<form class="t-card" id="rsvp-form">
+      {{if not .Guest}}<label>Nama<input name="name" required maxlength="120" autocomplete="name"></label><label>Nomor WhatsApp<input name="phone" required inputmode="tel" maxlength="20" autocomplete="tel"></label><input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">{{end}}
+      <div class="t-choice" role="radiogroup"><label><input type="radio" name="att" value="yes" checked> Hadir</label><label><input type="radio" name="att" value="virtual"> Hadir virtual</label><label><input type="radio" name="att" value="no"> Tidak hadir</label></div>
+      <div id="att-fields"><label>Jumlah orang<select name="pax">{{range seq (or (and .Guest .Guest.PaxLimit) (or .C.PublicPaxLimit 1))}}<option value="{{.}}">{{.}} orang</option>{{end}}</select></label></div>
+      <button class="t-btn" type="submit">Kirim konfirmasi</button><p class="msg" role="status"></p>
+    </form>{{end}}</section>{{end}}
+  {{if shown .Shown "wishes"}}<section class="t-sec reveal"><h2>Ucapan &amp; Doa</h2>
+    {{if or .RSVPOpen (eq .Status "finished")}}{{if not .Demo}}<form class="t-card" id="wish-form">{{if not (and .Guest .Guest.Token)}}<label>Nama<input name="name" required maxlength="80"></label><input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">{{end}}<label>Ucapan<textarea name="message" required minlength="2" maxlength="500" rows="3"></textarea></label><button class="t-btn" type="submit">Kirim ucapan</button><p class="msg" role="status"></p></form>{{end}}{{end}}
+    <div class="t-wishes">{{range .Wishes}}<div class="t-wish"><strong>{{.Name}}</strong><p class="pre">{{.Message}}</p></div>{{else}}<p class="t-muted">Jadilah yang pertama memberi ucapan.</p>{{end}}</div></section>{{end}}
+  {{if shown .Shown "closing"}}{{if .C.Closing}}<section class="t-sec reveal"><p class="pre">{{.C.Closing}}</p><h2>{{.Title}}</h2></section>{{end}}{{end}}
+</main>`
+
+const STARTER_CSS = `body{margin:0;background:var(--bg);color:var(--t);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+.t-cover{min-height:100svh;display:grid;place-items:center;text-align:center;padding:24px;position:relative;overflow:hidden;background:radial-gradient(120% 90% at 50% 0,color-mix(in srgb,var(--a) 22%,transparent),transparent 60%),var(--bg)}
+.t-cover-in{display:grid;gap:12px;justify-items:center;animation:t-rise .9s cubic-bezier(.2,.8,.2,1) both}
+.t-kicker{margin:0;font-size:.7rem;letter-spacing:.35em;text-transform:uppercase;color:var(--p)}
+.t-title{margin:0;font-family:var(--f);font-size:clamp(2.6rem,10vw,4.6rem);line-height:1.02;color:var(--t)}
+.t-date,.t-guest{margin:0;font-size:.95rem;color:var(--t);opacity:.8}
+.t-cd{display:flex;gap:8px;margin:4px 0}
+.t-cd div{min-width:58px;padding:8px 6px;border-radius:12px;background:var(--p);color:var(--on);font-size:.7rem}
+.t-cd b{display:block;font:600 1.25rem/1.2 system-ui}
+.t-btn{display:inline-block;min-height:44px;padding:12px 22px;border:0;border-radius:999px;background:var(--p);color:var(--on);font:600 1rem system-ui;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease}
+.t-btn:hover{transform:translateY(-2px)}
+.t-btn:focus-visible{outline:3px solid color-mix(in srgb,var(--a) 70%,transparent);outline-offset:3px}
+.t-main{max-width:640px;margin:0 auto;padding:0 16px 96px}
+.t-sec{padding:44px 0;text-align:center;border-bottom:1px solid color-mix(in srgb,var(--t) 12%,transparent)}
+.t-sec h2{margin:0 0 16px;font-family:var(--f);font-size:2rem;font-weight:400;color:var(--p)}
+.t-sec h3{margin:0 0 6px;font-family:var(--f);font-size:1.25rem;font-weight:400}
+.t-muted{color:var(--t);opacity:.7;font-size:.95rem}
+.t-amp{font-family:var(--f);font-size:2rem;margin:8px 0}
+.t-card{margin:12px 0;padding:18px;text-align:left;border:1px solid color-mix(in srgb,var(--t) 16%,transparent);border-radius:18px;background:color-mix(in srgb,var(--bg) 88%,var(--t) 4%)}
+.t-card p{margin:0 0 6px}
+.t-link{color:var(--p);font-weight:600}
+.t-card label{margin:8px 0;font-size:.9rem;font-weight:600;text-align:left}
+.t-card input,.t-card select,.t-card textarea{display:block;width:100%;padding:10px 12px;border:1px solid color-mix(in srgb,var(--t) 30%,transparent);border-radius:10px;background:var(--bg);color:var(--t);font:inherit}
+.t-choice{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.t-choice label{display:flex;align-items:center;gap:6px;margin:0;padding:10px;border:1px solid color-mix(in srgb,var(--t) 30%,transparent);border-radius:10px;font-weight:400}
+.t-choice input{width:auto;margin:0}
+.t-wishes{display:grid;gap:8px;text-align:left}
+.t-wish{padding:10px 0;border-bottom:1px dashed color-mix(in srgb,var(--t) 20%,transparent)}
+.t-wish p{margin:4px 0 0}
+.msg{min-height:1.4em;font-weight:600}
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .65s ease,transform .65s ease}
+.reveal.is-in{opacity:1;transform:none}
+@keyframes t-rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.t-cover-in{animation:none}.reveal{opacity:1;transform:none;transition:none}}`
+
+const STARTER_JS = `(function () {
+  var items = document.querySelectorAll('.reveal')
+  if (!items.length) return
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    items.forEach(function (el) { el.classList.add('is-in') })
+    return
+  }
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (!entry.isIntersecting) return
+      entry.target.classList.add('is-in')
+      io.unobserve(entry.target)
+    })
+  }, { threshold: 0.15 })
+  items.forEach(function (el) { io.observe(el) })
+})()`
+
+/** Loads a template's custom assets, then hands them to the editor as its starting values. */
+function TemplateAssetsPanel({ template, onClose }: { template: TplRow; onClose: () => void }) {
+  const { data, error } = useQuery({
+    queryKey: ['admin', 'templates', template.id, 'assets'],
+    queryFn: () => api<TemplateAssetData>(`/v1/admin/templates/${template.id}/assets`),
+  })
+  if (!data) {
+    return (
+      <div className="card">
+        {error ? <ErrorText error={error} /> : <Loading />}
+        <button type="button" className="btn-ghost btn-sm" onClick={onClose}>Tutup</button>
+      </div>
+    )
+  }
+  return <TemplateAssetsEditor template={template} loaded={data} onClose={onClose} />
+}
+
+function TemplateAssetsEditor({ template, loaded, onClose }: { template: TplRow; loaded: TemplateAssetData; onClose: () => void }) {
+  const qc = useQueryClient()
+  const act = useAction()
+  const [html, setHtml] = useState(loaded.html)
+  const [css, setCss] = useState(loaded.css)
+  const [js, setJs] = useState(loaded.js)
+  const [saved, setSaved] = useState(false)
+  const sizes = {
+    html: assetEncoder.encode(html).length,
+    css: assetEncoder.encode(css).length,
+    js: assetEncoder.encode(js).length,
+  }
+  const oversized = [
+    ...(sizes.html > MAX_ASSET_BYTES ? ['HTML'] : []),
+    ...(sizes.css > MAX_ASSET_BYTES ? ['CSS'] : []),
+    ...(sizes.js > MAX_ASSET_BYTES ? ['JS'] : []),
+  ]
+  const save = (payload: { html: string; css: string; js: string }) => {
+    setSaved(false)
+    return act.run(async () => {
+      await api(`/v1/admin/templates/${template.id}/assets`, { method: 'PUT', body: payload })
+      setSaved(true)
+      qc.invalidateQueries({ queryKey: ['admin', 'templates', template.id, 'assets'] })
+    })
+  }
+  const submit = () => { save({ html, css, js }) }
+  const loadStarter = () => {
+    if ((html || css || js) && !window.confirm('Ganti isi HTML, CSS, dan JS dengan contoh animasi? Perubahan yang belum disimpan akan hilang.')) return
+    setHtml(STARTER_HTML); setCss(STARTER_CSS); setJs(STARTER_JS); setSaved(false)
+  }
+  const clear = () => {
+    if (!window.confirm('Kosongkan HTML, CSS, dan JS template ini? Undangan kembali ke tampilan tema bawaan.')) return
+    setHtml(''); setCss(''); setJs('')
+    save({ html: '', css: '', js: '' })
+  }
+  return (
+    <div className="card space-y-4">
+      <div>
+        <h2 className="text-lg font-bold">Aset template — {template.name}</h2>
+        <p className="mt-1 max-w-prose text-sm text-muted">
+          HTML diisi isi <code>&lt;body&gt;</code> saja, tanpa <code>&lt;html&gt;</code>, <code>&lt;head&gt;</code>, atau <code>&lt;!doctype&gt;</code>. CSS dan JS diterapkan otomatis ke halaman undangan. Kosongkan HTML untuk kembali ke tampilan tema bawaan. Batas 128 KB per file.
+        </p>
+        <p className="mt-1 text-xs text-muted">{loaded.updated_at ? `Terakhir disimpan ${fmtDateTime(loaded.updated_at)}` : 'Belum pernah disimpan.'}</p>
+      </div>
+      <Field label="HTML" hint={assetHint(sizes.html)}>
+        <textarea className="input font-mono text-sm leading-relaxed" rows={14} spellCheck={false} value={html} onChange={(e) => { setHtml(e.target.value); setSaved(false) }} />
+      </Field>
+      <Field label="CSS" hint={assetHint(sizes.css)}>
+        <textarea className="input font-mono text-sm leading-relaxed" rows={10} spellCheck={false} value={css} onChange={(e) => { setCss(e.target.value); setSaved(false) }} />
+      </Field>
+      <Field label="JS" hint={assetHint(sizes.js)}>
+        <textarea className="input font-mono text-sm leading-relaxed" rows={10} spellCheck={false} value={js} onChange={(e) => { setJs(e.target.value); setSaved(false) }} />
+      </Field>
+      <ErrorText error={act.error} />
+      {oversized.length > 0 && <p className="text-sm font-semibold text-red-700">{oversized.join(' dan ')} melebihi batas 128 KB. Perkecil isinya sebelum menyimpan.</p>}
+      {saved && <p role="status" className="text-sm font-semibold text-accent">Aset tersimpan</p>}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn" disabled={act.busy || oversized.length > 0} onClick={submit}>Simpan</button>
+        <button type="button" className="btn-ghost" disabled={act.busy} onClick={onClose}>Batal</button>
+        <button type="button" className="btn-ghost" disabled={act.busy} onClick={loadStarter}>Muat contoh animasi</button>
+        <button type="button" className="btn-ghost text-red-700" disabled={act.busy} onClick={clear}>Kosongkan aset</button>
+      </div>
+    </div>
   )
 }
 

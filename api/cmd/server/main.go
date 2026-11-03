@@ -69,6 +69,9 @@ func run() error {
 	if err := app.EnsureAdmin(ctx, db, os.Getenv("ADMIN_EMAIL"), os.Getenv("ADMIN_PASSWORD")); err != nil {
 		return err
 	}
+	if err := app.EnsureTemplateViews(ctx, db); err != nil {
+		return err
+	}
 	a, err := app.New(db, app.Config{
 		Secret:       os.Getenv("APP_SECRET"),
 		BaseURL:      env("BASE_URL", "http://localhost:8080"),

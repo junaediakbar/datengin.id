@@ -1,0 +1,36 @@
+{{define "custom.html"}}<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}} · datengin.id</title>
+<meta name="description" content="{{.Description}}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{.Title}}">
+<meta property="og:description" content="{{.Description}}">
+<meta property="og:url" content="{{.PageURL}}">
+{{if .OGImage}}<meta property="og:image" content="{{.OGImage}}">{{end}}
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="{{fontURL (index .Theme "font")}}">
+<style>
+:root{--p:{{safeColor (index .Theme "primary")}};--bg:{{safeColor (index .Theme "bg")}};--t:{{safeColor (index .Theme "text")}};--a:{{safeColor (index .Theme "accent")}};--on:{{safeColor (index .Theme "on_primary")}};--f:'{{index .Theme "font"}}',Georgia,serif}
+/* Shell styles only: page layout, animations and components come from the template's own CSS. */
+*{box-sizing:border-box}
+.hide{display:none!important}
+.pre{white-space:pre-line}
+.dtg-notice{position:relative;z-index:30;padding:12px;background:#FEF3C7;color:#78350F;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center}
+.dtg-wm{padding:16px;text-align:center;font:12px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;opacity:.6}
+.dtg-wm a{color:inherit}
+.dtg-wm-full{position:sticky;bottom:0;background:var(--p);color:var(--on);opacity:1}
+</style>
+{{if .CSS}}<style>{{.CSS}}</style>{{end}}
+</head>
+<body class="st-{{index .Theme "style"}} dtg-custom" data-slug="{{.Slug}}" data-token="{{if .Guest}}{{.Guest.Token}}{{end}}" data-start="{{if not .FirstStart.IsZero}}{{iso .FirstStart}}{{end}}" data-template="{{.TemplateID}}">
+{{if .Preview}}<div class="dtg-notice">Mode pratinjau: tamu belum bisa membuka undangan ini sebelum terbit.</div>{{end}}
+{{.Body}}
+{{if .Features.watermark_full}}<div class="dtg-wm dtg-wm-full">Dibuat dengan datengin.id</div>{{else if .Features.watermark_small}}<div class="dtg-wm">Dibuat dengan <a href="/">datengin.id</a></div>{{end}}
+<script src="/static/invite.js"></script>
+{{if .JS}}<script>{{.JS}}</script>{{end}}
+</body>
+</html>{{end}}

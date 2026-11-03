@@ -1,16 +1,22 @@
 package app
 
 import (
+	"bytes"
+	"crypto/sha256"
 	"crypto/subtle"
+	_ "embed"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"html/template"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -18,6 +24,12 @@ import (
 )
 
 const deviceCookie = "dtg_dev"
+
+//go:embed views/invite.js
+var inviteJS []byte
+
+// maxTemplateAssetBytes caps each admin-editable template asset field.
+const maxTemplateAssetBytes = 128 << 10
 
 // ponytail: UA allowlist of link-preview crawlers; if one slips through, move open/device
 // tracking to a JS beacon on "Buka Undangan" (crawlers don't run JS).
@@ -35,6 +47,14 @@ func (a *App) inviteRoutes(r *gin.Engine, v1 *gin.RouterGroup) {
 	})
 	r.GET("/demo/:tid", a.demoView)
 
+	// Shared runtime for built-in and custom templates; templates only add animations.
+	r.GET("/static/invite.js", func(c *gin.Context) {
+		c.Header("Content-Type", "application/javascript; charset=utf-8")
+		c.Header("Cache-Control", "public, max-age=3600")
+		c.Status(http.StatusOK)
+		_, _ = c.Writer.Write(inviteJS)
+	})
+
 	t := v1.Group("/invite/:token", a.limit("invite", 30))
 	t.POST("/rsvp", a.rsvp)
 	t.POST("/wish", a.tokenWish)
@@ -49,14 +69,14 @@ func (a *App) inviteRoutes(r *gin.Engine, v1 *gin.RouterGroup) {
 // ---- view model ----
 
 type content struct {
-	Hosts          map[string]string `json:"hosts"`
-	Opening        string            `json:"opening"`
-	Closing        string            `json:"closing"`
-	Cover          string            `json:"cover"`
-	Gallery        []string          `json:"gallery"`
-	Music          string            `json:"music"`
-	Story          []struct{ Title, Text string } `json:"story"`
-	Sections       []struct {
+	Hosts    map[string]string              `json:"hosts"`
+	Opening  string                         `json:"opening"`
+	Closing  string                         `json:"closing"`
+	Cover    string                         `json:"cover"`
+	Gallery  []string                       `json:"gallery"`
+	Music    string                         `json:"music"`
+	Story    []struct{ Title, Text string } `json:"story"`
+	Sections []struct {
 		Key     string `json:"key"`
 		Visible bool   `json:"visible"`
 	} `json:"sections"`
@@ -92,7 +112,10 @@ type giftInfo struct {
 
 type inviteData struct {
 	ID, Slug, Title, EventType, Status string
+	TemplateID                         string
 	Theme                              map[string]string
+	Assets                             templateAssets
+	Shown                              map[string]bool
 	C                                  content
 	Sessions                           []sessionView
 	Guest                              *guestView
@@ -105,21 +128,30 @@ type inviteData struct {
 	FirstStart                         time.Time
 }
 
+// templateAssets is the per-template custom view: an HTML body fragment plus CSS and JS
+// injected by views/custom.html. Empty HTML means the template keeps the built-in layout.
+type templateAssets struct {
+	HTML, CSS, JS string
+}
+
 type spaceRow struct {
 	ID, Slug, Title, EventType, Status string
 	Paid                               bool
 	ActiveUntil                        time.Time
 	PinHash                            *string
 	LockDevice                         bool
+	TemplateID                         string
 	Content, Package, Theme, Gift      []byte
+	Assets                             templateAssets
 }
 
 func (a *App) loadSpaceBySlug(c *gin.Context, slug string) (*spaceRow, error) {
 	var s spaceRow
 	err := a.db.QueryRow(c, `SELECT s.id, s.slug, s.title, s.event_type, s.status, s.paid, s.active_until, s.pin_hash, s.lock_device,
-		s.content, s.package, coalesce((SELECT theme FROM templates t WHERE t.id=s.template_id), '{}'), s.gift
-		FROM spaces s WHERE s.slug=$1`, slug).Scan(&s.ID, &s.Slug, &s.Title, &s.EventType, &s.Status, &s.Paid, &s.ActiveUntil,
-		&s.PinHash, &s.LockDevice, &s.Content, &s.Package, &s.Theme, &s.Gift)
+		s.content, s.package, coalesce((SELECT theme FROM templates t WHERE t.id=s.template_id), '{}'), s.gift,
+		coalesce(s.template_id::text, ''), coalesce(a.html, ''), coalesce(a.css, ''), coalesce(a.js, '')
+		FROM spaces s LEFT JOIN template_assets a ON a.template_id=s.template_id WHERE s.slug=$1`, slug).Scan(&s.ID, &s.Slug, &s.Title, &s.EventType, &s.Status, &s.Paid, &s.ActiveUntil,
+		&s.PinHash, &s.LockDevice, &s.Content, &s.Package, &s.Theme, &s.Gift, &s.TemplateID, &s.Assets.HTML, &s.Assets.CSS, &s.Assets.JS)
 	return &s, err
 }
 
@@ -249,10 +281,89 @@ func (a *App) guestView(c *gin.Context) {
 func (a *App) renderInvite(c *gin.Context, d *inviteData) {
 	c.Header("Cache-Control", "private, no-store")
 	c.Header("Referrer-Policy", "no-referrer") // keep guest tokens out of Referer headers
+	if d.Assets.HTML != "" {
+		page, err := buildCustomPage(d)
+		if err == nil {
+			c.Status(http.StatusOK)
+			if err := a.views.ExecuteTemplate(c.Writer, "custom.html", page); err != nil {
+				slog.Error("custom template shell failed", "err", err, "template_id", d.TemplateID)
+			}
+			return
+		}
+		// A broken asset must not take the invitation down for guests: fall back to the built-in layout.
+		slog.Error("custom template render failed, using built-in layout", "err", err, "template_id", d.TemplateID)
+	}
 	c.Status(http.StatusOK)
 	if err := a.views.ExecuteTemplate(c.Writer, "invite.html", d); err != nil {
 		a.internal(c, err)
 	}
+}
+
+// customPage is the document shell around a template's own body fragment. Everything the
+// guest cannot safely control (title, OG tags, noindex, theme variables, watermark, the
+// shared invitation runtime) stays under the server's control.
+type customPage struct {
+	Title, Slug, EventType, Status string
+	Description, PageURL, OGImage  string
+	TemplateID                     string
+	Theme                          map[string]string
+	Guest                          *guestView
+	FirstStart                     time.Time
+	Features                       map[string]bool
+	Preview, Demo                  bool
+	Body                           template.HTML
+	CSS                            template.CSS
+	JS                             template.JS
+}
+
+func buildCustomPage(d *inviteData) (*customPage, error) {
+	body, err := executeCustomBody(d)
+	if err != nil {
+		return nil, err
+	}
+	return &customPage{
+		Title: d.Title, Slug: d.Slug, EventType: d.EventType, Status: d.Status,
+		Description: d.Description, PageURL: d.PageURL, OGImage: d.OGImage, TemplateID: d.TemplateID,
+		Theme: d.Theme, Guest: d.Guest, FirstStart: d.FirstStart, Features: d.Features,
+		Preview: d.Preview, Demo: d.Demo, Body: template.HTML(body), CSS: template.CSS(d.Assets.CSS), JS: template.JS(d.Assets.JS),
+	}, nil
+}
+
+// customBodies caches parsed body fragments by template id and content hash, so repeated
+// guest views do not re-parse the template HTML on every request.
+var customBodies sync.Map // key string → *template.Template
+
+func executeCustomBody(d *inviteData) ([]byte, error) {
+	sum := sha256.Sum256([]byte(d.Assets.HTML))
+	key := d.TemplateID + ":" + hex.EncodeToString(sum[:8])
+	var tmpl *template.Template
+	if v, ok := customBodies.Load(key); ok {
+		tmpl = v.(*template.Template)
+	} else {
+		parsed, err := template.New("custom-body").Funcs(viewFuncs).Parse(d.Assets.HTML)
+		if err != nil {
+			return nil, err
+		}
+		if v, loaded := customBodies.LoadOrStore(key, parsed); loaded {
+			parsed = v.(*template.Template)
+		}
+		tmpl = parsed
+	}
+	var buf bytes.Buffer
+	if err := tmpl.Execute(&buf, d); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+// sectionShown maps the space's section order/visibility so custom templates can respect
+// the sections a client hid. Keys missing from the map count as visible.
+func sectionShown(c content) map[string]bool {
+	m := make(map[string]bool, len(c.Sections))
+	for _, s := range c.Sections {
+		m[s.Key] = s.Visible
+	}
+	return m
 }
 
 func (a *App) buildInvite(c *gin.Context, s *spaceRow, preview bool) (*inviteData, error) {
@@ -271,6 +382,7 @@ func (a *App) buildInvite(c *gin.Context, s *spaceRow, preview bool) (*inviteDat
 		d.Theme["font"] = d.C.Font
 	}
 	normTheme(d.Theme)
+	d.TemplateID, d.Assets, d.Shown = s.TemplateID, s.Assets, sectionShown(d.C)
 	if d.Features["gift"] {
 		d.Gift = &giftInfo{}
 		if err := json.Unmarshal(s.Gift, d.Gift); err != nil {
@@ -706,12 +818,16 @@ func (a *App) demoView(c *gin.Context) {
 	var name string
 	var theme []byte
 	var types []string
-	err := a.db.QueryRow(c, `SELECT name, theme, event_types FROM templates WHERE id=$1 AND status='published'`, c.Param("tid")).Scan(&name, &theme, &types)
+	var assets templateAssets
+	err := a.db.QueryRow(c, `SELECT t.name, t.theme, t.event_types, coalesce(a.html, ''), coalesce(a.css, ''), coalesce(a.js, '')
+		FROM templates t LEFT JOIN template_assets a ON a.template_id=t.id
+		WHERE t.id=$1 AND t.status='published'`, c.Param("tid")).Scan(&name, &theme, &types, &assets.HTML, &assets.CSS, &assets.JS)
 	if err != nil {
 		a.renderMessage(c, http.StatusNotFound, "Template tidak ditemukan", "Template ini tidak tersedia.")
 		return
 	}
 	d := &inviteData{Slug: "demo", Title: "Rina & Dimas", EventType: types[0], Status: "published", Demo: true,
+		TemplateID: c.Param("tid"), Assets: assets,
 		Features: map[string]bool{"gift": true, "watermark_small": true}, RSVPOpen: false}
 	if err := json.Unmarshal(theme, &d.Theme); err != nil {
 		a.internal(c, err)
@@ -734,6 +850,7 @@ func (a *App) demoView(c *gin.Context) {
 			Visible bool   `json:"visible"`
 		}{k, true})
 	}
+	d.Shown = sectionShown(d.C)
 	start := time.Now().AddDate(0, 2, 0).Truncate(24 * time.Hour).Add(3 * time.Hour)
 	d.Sessions = []sessionView{{Name: "Akad", Venue: "Masjid Raya", Address: "Jl. Merdeka No. 1, Bandung", StartsAt: start, EndsAt: start.Add(2 * time.Hour)},
 		{Name: "Resepsi", Venue: "Gedung Serbaguna", Address: "Jl. Asia Afrika No. 8, Bandung", StartsAt: start.Add(4 * time.Hour), EndsAt: start.Add(7 * time.Hour)}}
@@ -784,11 +901,15 @@ var viewFuncs = template.FuncMap{
 		f := "20060102T150405Z"
 		return "https://calendar.google.com/calendar/render?" + url.Values{
 			"action": {"TEMPLATE"}, "text": {title + " - " + s.Name},
-			"dates":  {s.StartsAt.UTC().Format(f) + "/" + s.EndsAt.UTC().Format(f)}, "location": {s.Venue + ", " + s.Address},
+			"dates": {s.StartsAt.UTC().Format(f) + "/" + s.EndsAt.UTC().Format(f)}, "location": {s.Venue + ", " + s.Address},
 		}.Encode()
 	},
 	"has":        func(list []string, v string) bool { return slices.Contains(list, v) },
 	"eventLabel": func(t string) string { return eventLabels[t] },
+	"shown": func(m map[string]bool, key string) bool {
+		v, ok := m[key]
+		return !ok || v
+	},
 	"seq": func(n int) []int {
 		s := make([]int, n)
 		for i := range s {

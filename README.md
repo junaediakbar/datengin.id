@@ -35,6 +35,10 @@ git archive --format=tar HEAD | ssh root@165.101.18.115 "tar -x -C /opt/datengin
 
 Admin pertama dibuat dari `ADMIN_EMAIL`/`ADMIN_PASSWORD` di `.env`; 2FA (TOTP) wajib diaktifkan saat login pertama.
 
+## Template kustom
+
+Lima template bergaya (Parang Emas, Sage Botani, Mihrab Zamrud, Groovy 70, Sampul Editorial) membawa HTML/CSS/JS dan animasinya sendiri di `api/internal/app/views/templates/`, di-seed otomatis ke database saat start, dan bisa diedit lewat menu **Template → Aset** di panel admin. Template lain bisa membawa aset sendiri dengan cara yang sama. Kontrak data, helper, id runtime, dan batasnya ada di [`docs/template-assets.md`](docs/template-assets.md). Template tanpa aset tetap memakai layout bawaan.
+
 ## Belum dibangun (butuh layanan luar atau rilis berikutnya)
 
 | Fitur | Kebutuhan |

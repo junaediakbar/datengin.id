@@ -1,0 +1,622 @@
+<div class="pe-shell">
+  <section class="pe-cover" id="cover" aria-label="Sampul undangan">
+    <div class="pe-gebyok-left" aria-hidden="true"></div>
+    <div class="pe-gebyok-right" aria-hidden="true"></div>
+
+    <div class="pe-cover-scroll">
+      <article class="pe-cover-sheet">
+        <div class="pe-cover-top">
+          <span class="pe-kicker">Serat Undangan · {{if eventLabel .EventType}}{{eventLabel .EventType}}{{else}}Perayaan{{end}}</span>
+          {{if not .FirstStart.IsZero}}
+          <span class="pe-date-pill">{{idDate .FirstStart}}</span>
+          {{end}}
+        </div>
+
+        <figure class="pe-kayon-arch">
+          {{if .C.Cover}}
+          <img src="{{.C.Cover}}" alt="Sampul acara {{.Title}}" width="900" height="1200" fetchpriority="high" decoding="async">
+          {{else}}
+          <img src="/templates/parang-emas/pendopo-cover.webp" alt="Ilustrasi Pendopo Joglo kayu jati berukir dengan tirai batik Parang Emas dan lampu kuningan" width="900" height="1200" fetchpriority="high" decoding="async">
+          {{end}}
+          <div class="pe-arch-crest" aria-hidden="true">
+            <svg viewBox="0 0 64 28" width="52" height="23" fill="none">
+              <path d="M32 2L42 14L32 26L22 14L32 2Z" stroke="currentColor" stroke-width="1.6"/>
+              <circle cx="32" cy="14" r="3.2" fill="currentColor"/>
+              <path d="M4 14H20M44 14H60" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </figure>
+
+        <div class="pe-cover-body">
+          <h1 class="pe-title">{{.Title}}</h1>
+          {{if not .FirstStart.IsZero}}
+          <p class="pe-cover-time">Mulai pukul {{idTime .FirstStart}}</p>
+          {{end}}
+
+          {{if .Guest}}
+          <div class="pe-seal-card">
+            <span class="pe-seal-label">Kepada Yth. Bapak/Ibu/Saudara/i</span>
+            <strong class="pe-seal-guest">{{.Guest.Name}}</strong>
+          </div>
+          {{end}}
+
+          <div class="pe-cover-actions">
+            <button class="pe-btn pe-btn--primary pe-btn--block" id="open" type="button">Buka Serat Undangan</button>
+            <button class="pe-btn pe-btn--outline pe-btn--block" id="cover-chime" type="button" aria-pressed="false">Bunyikan Gending Pembuka</button>
+          </div>
+          {{if .C.Music}}
+          <p class="pe-cover-note">Musik pengiring berputar saat undangan dibuka.</p>
+          {{end}}
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <header class="pe-topbar" aria-label="Kontrol suasana dan gerak">
+    <div class="pe-audio-group">
+      {{if .C.Music}}
+      <audio id="music" src="{{.C.Music}}" loop preload="none"></audio>
+      <button class="pe-gong-btn" id="music-btn" type="button" aria-label="Putar musik">♪</button>
+      {{else}}
+      <button class="pe-gong-btn" id="gamelan-btn" type="button" aria-pressed="false" aria-label="Putar alunan gamelan lembut">♪</button>
+      <button class="pe-chip" id="laras-btn" type="button" aria-pressed="false" aria-label="Ganti tangga nada gamelan ke Pelog">Slendro</button>
+      {{end}}
+    </div>
+    <div class="pe-top-actions">
+      <button class="pe-chip" id="motion-toggle" type="button" aria-pressed="false">Jeda gerak</button>
+    </div>
+  </header>
+
+  <div class="pe-parang-band" aria-hidden="true">
+    <div class="pe-parang-track"></div>
+  </div>
+
+  <main class="pe-main" id="undangan" tabindex="-1">
+    {{if .Locked}}
+    <div class="pe-alert" role="status">
+      <strong>Tautan Terkunci Perangkat</strong>
+      <p>Tautan ini sudah dibuka di perangkat lain sehingga rincian pribadi tamu disembunyikan. Hubungi penyelenggara bila ini perangkat Anda.</p>
+    </div>
+    {{end}}
+
+    {{if not .FirstStart.IsZero}}
+    <section class="pe-countdown-strip" aria-label="Hitung mundur menuju acara" data-reveal>
+      <div class="pe-cd-header">
+        <span class="pe-kicker">Menghitung Hari Bahagia</span>
+        <strong class="pe-cd-date">{{idDate .FirstStart}}</strong>
+      </div>
+      <div class="pe-cd-grid" id="pe-cd">
+        <div class="pe-cd-box"><b id="cd-d">-</b><span>Hari</span></div>
+        <div class="pe-cd-box"><b id="cd-h">-</b><span>Jam</span></div>
+        <div class="pe-cd-box"><b id="cd-m">-</b><span>Menit</span></div>
+      </div>
+    </section>
+    {{end}}
+
+    {{if or (and (shown .Shown "opening") .C.Opening) (shown .Shown "hosts")}}
+    <section class="pe-sec" id="pembuka" data-nav-sec data-reveal>
+      <div class="pe-manuscript">
+        <span class="pe-corner pe-corner--tl" aria-hidden="true"></span>
+        <span class="pe-corner pe-corner--tr" aria-hidden="true"></span>
+        <span class="pe-corner pe-corner--bl" aria-hidden="true"></span>
+        <span class="pe-corner pe-corner--br" aria-hidden="true"></span>
+
+        {{if shown .Shown "opening"}}{{if .C.Opening}}
+        <p class="pe-kicker">Salam Pembuka</p>
+        <p class="pe-opening-prose pre">{{.C.Opening}}</p>
+        {{end}}{{end}}
+
+        {{if shown .Shown "hosts"}}{{with .C.Hosts}}{{if or (index . "name1") (index . "name")}}
+        <div class="pe-hosts-wrap">
+          <div class="pe-divider" aria-hidden="true"><span></span><i></i><span></span></div>
+          {{if index . "name1"}}
+          <div class="pe-couple">
+            <div class="pe-person">
+              <span class="pe-role-tag">Mempelai Pertama</span>
+              <h2 class="pe-person-name">{{index . "name1"}}</h2>
+              {{with index . "parents1"}}<p class="pe-muted pre">{{.}}</p>{{end}}
+            </div>
+            <div class="pe-kayon-mark" aria-hidden="true">
+              <svg viewBox="0 0 36 44" width="28" height="34" fill="none">
+                <path d="M18 2C25 12 32 20 32 30C32 37 25.7 42 18 42C10.3 42 4 37 4 30C4 20 11 12 18 2Z" stroke="currentColor" stroke-width="1.6"/>
+                <path d="M18 10V38M12 26L18 20L24 26" stroke="currentColor" stroke-width="1.3"/>
+              </svg>
+            </div>
+            <div class="pe-person">
+              <span class="pe-role-tag">Mempelai Kedua</span>
+              <h2 class="pe-person-name">{{index . "name2"}}</h2>
+              {{with index . "parents2"}}<p class="pe-muted pre">{{.}}</p>{{end}}
+            </div>
+          </div>
+          {{else}}
+          <div class="pe-person pe-person--single">
+            <span class="pe-role-tag">Penyelenggara Hajat</span>
+            <h2 class="pe-person-name">{{index . "name"}}</h2>
+            {{with index . "detail"}}<p class="pe-muted pre">{{.}}</p>{{end}}
+          </div>
+          {{end}}
+        </div>
+        {{end}}{{end}}{{end}}
+      </div>
+
+      <article class="pe-kayon-card" id="kayon-card">
+        <div class="pe-kayon-front" id="kayon-front">
+          <img src="/templates/parang-emas/kayon-gunungan.webp" alt="Ilustrasi Gunungan Kayon prada emas di atas kain batik tulis Parang Sogan" width="1280" height="800" loading="lazy" decoding="async">
+          <div class="pe-kayon-bar">
+            <div>
+              <span class="pe-kicker">Filosofi Keraton</span>
+              <strong class="pe-bar-title">Makna Batik Parang &amp; Kayon</strong>
+            </div>
+            <button class="pe-chip pe-chip--solid" id="kayon-open" type="button" aria-expanded="false" aria-controls="kayon-back">Baca filosofi</button>
+          </div>
+        </div>
+
+        <div class="pe-kayon-back" id="kayon-back" hidden>
+          <span class="pe-kicker">Lembar Filosofi &amp; Intisari</span>
+          <h3 class="pe-h3">Kesinambungan Doa &amp; Restu</h3>
+          <p class="pe-body-sm">Lereng diagonal <strong>Batik Parang</strong> melambangkan ombak samudra yang tak pernah putus: tekad, kesetiaan, dan jalinan kekeluargaan yang saling menopang. <strong>Gunungan Kayon</strong> menandai awal babak kehidupan baru yang teduh.</p>
+          <dl class="pe-digest">
+            <div>
+              <dt>Acara</dt>
+              <dd>{{if eventLabel .EventType}}{{eventLabel .EventType}}{{else}}Syukuran{{end}} · {{.Title}}</dd>
+            </div>
+            {{if .Sessions}}
+            <div>
+              <dt>Tempat Utama</dt>
+              <dd>{{(index .Sessions 0).Venue}}</dd>
+            </div>
+            {{end}}
+            {{if .Guest}}
+            <div>
+              <dt>Undangan Untuk</dt>
+              <dd>{{.Guest.Name}}</dd>
+            </div>
+            {{end}}
+          </dl>
+          <button class="pe-chip" id="kayon-close" type="button">Tampilkan lukisan Kayon</button>
+        </div>
+      </article>
+    </section>
+    {{end}}
+
+    {{if shown .Shown "sessions"}}{{if .Sessions}}
+    <section class="pe-sec" id="sesi" data-nav-sec data-reveal>
+      <div class="pe-sec-head">
+        <p class="pe-kicker">Pranata Acara</p>
+        <h2 class="pe-h2">Waktu &amp; Tempat</h2>
+        {{if gt (len .Sessions) 1}}
+        <div class="pe-filter-row" role="group" aria-label="Saring sesi acara">
+          <button class="pe-chip is-active" type="button" data-session-filter="all" aria-pressed="true">Semua ({{len .Sessions}})</button>
+          {{range $idx, $s := .Sessions}}
+          <button class="pe-chip" type="button" data-session-filter="s-{{$idx}}" aria-pressed="false">{{$s.Name}}</button>
+          {{end}}
+        </div>
+        {{end}}
+      </div>
+
+      <div class="pe-sessions-list">
+        {{range $idx, $s := .Sessions}}
+        <article class="pe-session-card" data-session-item="s-{{$idx}}">
+          <div class="pe-session-head">
+            <span class="pe-session-badge">{{$s.Name}}</span>
+            <span class="pe-session-hours">{{idTime $s.StartsAt}} sampai {{idTime $s.EndsAt}}</span>
+          </div>
+
+          <div class="pe-session-body">
+            <h3 class="pe-session-date">{{idDate $s.StartsAt}}</h3>
+            <p class="pe-session-place">
+              <strong>{{$s.Venue}}</strong>
+              {{with $s.Address}}<span class="pre">{{.}}</span>{{end}}
+            </p>
+
+            <div class="pe-session-actions">
+              {{if $s.MapURL}}
+              <a class="pe-btn pe-btn--primary pe-btn--sm" href="{{$s.MapURL}}" target="_blank" rel="noopener">Petunjuk Peta</a>
+              {{end}}
+              <a class="pe-btn pe-btn--outline pe-btn--sm" href="{{calURL $.Title $s}}" target="_blank" rel="noopener">Simpan Kalender</a>
+            </div>
+          </div>
+
+          <div class="pe-session-foot">
+            <span class="pe-bookmark-state" data-plan-label>Belum ditandai di agenda Anda</span>
+            <button class="pe-chip" type="button" data-plan-btn aria-pressed="false">Tandai hadir</button>
+          </div>
+        </article>
+        {{end}}
+      </div>
+    </section>
+    {{end}}{{end}}
+
+    {{if shown .Shown "story"}}{{if .C.Story}}
+    <section class="pe-sec" id="cerita" data-reveal>
+      <div class="pe-sec-head">
+        <p class="pe-kicker">Serat Perjalanan</p>
+        <h2 class="pe-h2">Kisah Kami</h2>
+      </div>
+      <ol class="pe-chapters">
+        {{range .C.Story}}
+        <li class="pe-chapter">
+          <button class="pe-chapter-btn" type="button" aria-expanded="true">
+            <span class="pe-chapter-num" aria-hidden="true"></span>
+            <span class="pe-chapter-title">{{.Title}}</span>
+            <span class="pe-chapter-toggle" aria-hidden="true">Lipat</span>
+          </button>
+          <div class="pe-chapter-body">
+            <p class="pre">{{.Text}}</p>
+          </div>
+        </li>
+        {{end}}
+      </ol>
+    </section>
+    {{end}}{{end}}
+
+    {{if shown .Shown "gallery"}}{{if or .C.Gallery .Demo}}
+    <section class="pe-sec" id="galeri" data-nav-sec data-reveal>
+      <div class="pe-sec-head">
+        <p class="pe-kicker">Bingkai Kenangan</p>
+        <h2 class="pe-h2">Galeri Suasana</h2>
+        <div class="pe-gal-toolbar" role="group" aria-label="Pengaturan tampilan galeri">
+          <button class="pe-chip is-active" type="button" data-gal-view="carousel" aria-pressed="true">Geser</button>
+          <button class="pe-chip" type="button" data-gal-view="grid" aria-pressed="false">Kisi</button>
+          <button class="pe-chip" type="button" id="sogan-tone-btn" aria-pressed="false">Nuansa Sogan</button>
+        </div>
+      </div>
+
+      {{if and .Demo (not .C.Gallery)}}
+      <p class="pe-demo-banner">Contoh ilustrasi suasana untuk pratinjau template Parang Emas. Pada undangan asli, bagian ini menampilkan foto unggahan penyelenggara. Geser atau ketuk gambar untuk melihat layar penuh.</p>
+      {{end}}
+
+      <div class="pe-gallery" id="pe-gallery" data-view="carousel">
+        {{if .C.Gallery}}
+          {{range $i, $src := .C.Gallery}}
+          <figure class="pe-frame">
+            <button class="pe-frame-btn" type="button" data-lb-src="{{$src}}" data-lb-cap="Dokumentasi acara {{$.Title}}">
+              <img src="{{$src}}" alt="Foto acara {{$.Title}}" width="800" height="1000" loading="lazy" decoding="async">
+              <span class="pe-frame-cap">Ketuk untuk perbesar</span>
+            </button>
+          </figure>
+          {{end}}
+        {{else}}
+          <figure class="pe-frame">
+            <button class="pe-frame-btn" type="button" data-lb-src="/templates/parang-emas/gebyok-pelaminan.webp" data-lb-cap="Ilustrasi pratinjau 1: Pelaminan Gebyok jati ukir &amp; ronce melati">
+              <img src="/templates/parang-emas/gebyok-pelaminan.webp" alt="Ilustrasi panggung pelaminan Gebyok kayu jati ukir dengan ronce melati dan kembar mayang" width="800" height="1000" loading="lazy" decoding="async">
+              <span class="pe-frame-cap">Pelaminan Gebyok · Perbesar</span>
+            </button>
+          </figure>
+          <figure class="pe-frame">
+            <button class="pe-frame-btn" type="button" data-lb-src="/templates/parang-emas/seserahan-batik.webp" data-lb-cap="Ilustrasi pratinjau 2: Lipatan kain Batik Parang Emas &amp; bokor melati">
+              <img src="/templates/parang-emas/seserahan-batik.webp" alt="Ilustrasi lipatan kain batik tulis Parang Emas di atas baki kayu jati dengan bokor bunga melati" width="800" height="1000" loading="lazy" decoding="async">
+              <span class="pe-frame-cap">Batik &amp; Seserahan · Perbesar</span>
+            </button>
+          </figure>
+          <figure class="pe-frame">
+            <button class="pe-frame-btn" type="button" data-lb-src="/templates/parang-emas/pendopo-cover.webp" data-lb-cap="Ilustrasi pratinjau 3: Pendopo Joglo senja &amp; lampu gantung kuningan">
+              <img src="/templates/parang-emas/pendopo-cover.webp" alt="Ilustrasi Pendopo Joglo kayu jati saat senja dengan tirai batik Parang Sogan" width="900" height="1200" loading="lazy" decoding="async">
+              <span class="pe-frame-cap">Pendopo Senja · Perbesar</span>
+            </button>
+          </figure>
+          <figure class="pe-frame">
+            <button class="pe-frame-btn" type="button" data-lb-src="/templates/parang-emas/kayon-gunungan.webp" data-lb-cap="Ilustrasi pratinjau 4: Gunungan Kayon prada emas di atas kain sogan">
+              <img src="/templates/parang-emas/kayon-gunungan.webp" alt="Ilustrasi Gunungan Kayon wayang kulit prada emas di atas kain batik Parang" width="1280" height="800" loading="lazy" decoding="async">
+              <span class="pe-frame-cap">Gunungan Kayon · Perbesar</span>
+            </button>
+          </figure>
+        {{end}}
+      </div>
+    </section>
+    {{end}}{{end}}
+
+    {{if shown .Shown "rsvp"}}
+    <section class="pe-sec" id="rsvp" data-nav-sec data-reveal>
+      <div class="pe-sec-head">
+        <p class="pe-kicker">Serat Kehadiran</p>
+        <h2 class="pe-h2">Konfirmasi Kehadiran</h2>
+      </div>
+
+      {{if .Guest}}{{with .Guest}}
+        {{if eq .RSVP "yes"}}
+        <div class="pe-card pe-ticket-card">
+          <span class="pe-session-badge">Tercatat Hadir</span>
+          {{if .Virtual}}
+          <p class="pe-ticket-lead">Terima kasih, Anda tercatat akan mengikuti acara <strong>secara virtual</strong>.</p>
+          {{else}}
+          <p class="pe-ticket-lead">Terima kasih, Anda tercatat hadir bersama <strong>{{.RSVPPax}} orang</strong>.</p>
+          {{if .Token}}
+          <img class="pe-qr-img" src="/u/{{$.Slug}}/qr.png?t={{.Token}}" alt="Tiket QR kehadiran untuk {{.Name}}" width="240" height="240" loading="lazy" decoding="async">
+          <p class="pe-muted">Tunjukkan kode QR ini kepada penerima tamu saat tiba di pendopo acara.</p>
+          {{if .Table}}<p class="pe-table-pill">Meja Tamu: <strong>{{.Table}}</strong></p>{{end}}
+          <a class="pe-btn pe-btn--outline pe-btn--block" href="/u/{{$.Slug}}/qr.png?t={{.Token}}" download="tiket-{{$.Slug}}.png">Simpan Tiket QR</a>
+          {{end}}
+          {{end}}
+        </div>
+        {{else if eq .RSVP "no"}}
+        <div class="pe-card">
+          <p class="pe-muted">Terima kasih atas konfirmasinya. Doa hangat Anda tetap sangat berarti bagi kami.</p>
+        </div>
+        {{end}}
+      {{end}}{{end}}
+
+      {{if .RSVPOpen}}
+      <form class="pe-card pe-form" id="rsvp-form">
+        {{if not .Guest}}
+        <div class="pe-fields">
+          <label class="pe-label">Nama Lengkap
+            <input class="pe-input" name="name" required maxlength="120" autocomplete="name" placeholder="Nama lengkap Anda">
+          </label>
+          <label class="pe-label">Nomor WhatsApp
+            <input class="pe-input" name="phone" required inputmode="tel" maxlength="20" autocomplete="tel" placeholder="08xxxxxxxxxx">
+          </label>
+        </div>
+        <input class="pe-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        {{end}}
+
+        <fieldset class="pe-fieldset">
+          <legend class="pe-label">Konfirmasi kehadiran Anda</legend>
+          <div class="pe-radio-list">
+            <label class="pe-radio-tile"><input type="radio" name="att" value="yes" checked> <span>Hadir langsung di lokasi</span></label>
+            <label class="pe-radio-tile"><input type="radio" name="att" value="virtual"> <span>Mengikuti secara virtual</span></label>
+            <label class="pe-radio-tile"><input type="radio" name="att" value="no"> <span>Berhalangan hadir</span></label>
+          </div>
+        </fieldset>
+
+        <div id="att-fields" class="pe-att-extra">
+          <label class="pe-label">Jumlah orang yang hadir
+            <select class="pe-input" name="pax">{{range seq (or (and $.Guest $.Guest.PaxLimit) (or $.C.PublicPaxLimit 1))}}<option value="{{.}}">{{.}} orang</option>{{end}}</select>
+          </label>
+          {{if gt (len $.Sessions) 1}}
+          <fieldset class="pe-fieldset">
+            <legend class="pe-label">Sesi acara yang dihadiri</legend>
+            <div class="pe-check-list">
+              {{range $.Sessions}}{{if or (not $.Guest) (not $.Guest.SessionIDs) (has $.Guest.SessionIDs .ID)}}
+              <label class="pe-check-tile"><input type="checkbox" name="session" value="{{.ID}}" checked> <span>{{.Name}}</span></label>
+              {{end}}{{end}}
+            </div>
+          </fieldset>
+          {{end}}
+        </div>
+
+        <div class="pe-form-actions">
+          <button class="pe-btn pe-btn--primary pe-btn--block" type="submit">{{if and .Guest (ne .Guest.RSVP "pending")}}Perbarui Konfirmasi{{else}}Kirim Konfirmasi Kehadiran{{end}}</button>
+          <p class="msg" role="status"></p>
+        </div>
+      </form>
+      {{else if .Demo}}
+      <div class="pe-demo-rsvp">
+        <p class="pe-demo-banner">Simulasi interaktif pratinjau: silakan uji pengisian kehadiran untuk melihat contoh kartu akses QR tamu. Data simulasi ini tidak dikirim ke server.</p>
+
+        <form class="pe-card pe-form" id="demo-rsvp-form">
+          <div class="pe-fields">
+            <label class="pe-label">Nama Tamu (Simulasi)
+              <input class="pe-input" name="demo_name" required maxlength="80" value="{{if .Guest}}{{.Guest.Name}}{{end}}" placeholder="Nama tamu undangan">
+            </label>
+            <label class="pe-label">Jumlah Tamu
+              <select class="pe-input" name="demo_pax">
+                <option value="1">1 orang</option>
+                <option value="2" selected>2 orang</option>
+              </select>
+            </label>
+          </div>
+
+          <fieldset class="pe-fieldset">
+            <legend class="pe-label">Pilih status kehadiran</legend>
+            <div class="pe-radio-list">
+              <label class="pe-radio-tile"><input type="radio" name="demo_att" value="yes" checked> <span>Hadir di Pendopo</span></label>
+              <label class="pe-radio-tile"><input type="radio" name="demo_att" value="virtual"> <span>Hadir virtual</span></label>
+              <label class="pe-radio-tile"><input type="radio" name="demo_att" value="no"> <span>Berhalangan hadir</span></label>
+            </div>
+          </fieldset>
+
+          <button class="pe-btn pe-btn--primary pe-btn--block" type="submit">Tampilkan Contoh Kartu QR</button>
+        </form>
+
+        <div class="pe-card pe-ticket-card" id="demo-rsvp-pass" hidden>
+          <span class="pe-session-badge">CONTOH KARTU AKSES TAMU</span>
+          <p class="pe-ticket-lead" id="demo-rsvp-text"></p>
+          <div class="pe-demo-qr" id="demo-qr-wrap">
+            <svg class="pe-qr-img" viewBox="0 0 120 120" width="176" height="176" role="img" aria-label="Skema ilustrasi QR check-in pratinjau">
+              <rect width="120" height="120" fill="#FFFFFF"/>
+              <rect x="10" y="10" width="32" height="32" fill="none" stroke="#3D2B1F" stroke-width="6"/>
+              <rect x="20" y="20" width="12" height="12" fill="#3D2B1F"/>
+              <rect x="78" y="10" width="32" height="32" fill="none" stroke="#3D2B1F" stroke-width="6"/>
+              <rect x="88" y="20" width="12" height="12" fill="#3D2B1F"/>
+              <rect x="10" y="78" width="32" height="32" fill="none" stroke="#3D2B1F" stroke-width="6"/>
+              <rect x="20" y="88" width="12" height="12" fill="#3D2B1F"/>
+              <path d="M52 14h8v10h-8zM52 30h8v14h-8zM66 20h6v14h-6zM52 54h16v8H52zM74 54h12v8H74zM94 54h16v8H94zM14 54h24v8H14zM52 70h8v16h-8zM68 74h16v8H68zM92 70h18v8H92zM54 96h14v12H54zM78 90h12v18H78zM98 96h12v12H98z" fill="#5B3A1E"/>
+            </svg>
+            <p class="pe-muted">Ilustrasi skema kartu QR. Pada undangan terbit, setiap tamu memperoleh kode QR unik untuk check-in di meja penerima tamu.</p>
+          </div>
+          <button class="pe-btn pe-btn--outline pe-btn--block" type="button" id="demo-rsvp-edit">Ubah Simulasi Kehadiran</button>
+        </div>
+      </div>
+      {{else}}
+      <div class="pe-card">
+        <p class="pe-muted">{{if .Preview}}Formulir konfirmasi kehadiran aktif otomatis setelah undangan diterbitkan.{{else}}Waktu konfirmasi kehadiran telah ditutup.{{end}}</p>
+      </div>
+      {{end}}
+    </section>
+    {{end}}
+
+    {{if shown .Shown "gift"}}{{if .Gift}}{{if or .Gift.Accounts .Gift.QrisURL}}
+    <section class="pe-sec" id="hadiah" data-reveal>
+      <div class="pe-sec-head">
+        <p class="pe-kicker">Tali Kasih</p>
+        <h2 class="pe-h2">Amplop Digital</h2>
+      </div>
+      <p class="pe-muted pe-intro">Doa restu dan kehadiran Anda merupakan karunia terindah. Apabila ingin menyampaikan tanda kasih secara nontunai, silakan membuka rincian rekening resmi di bawah ini.</p>
+
+      <button class="pe-btn pe-btn--outline pe-btn--block pe-gift-toggle" id="gift-drawer-btn" type="button" aria-expanded="true" aria-controls="gift-drawer">
+        Sembunyikan Rincian Amplop Digital
+      </button>
+
+      <div class="pe-gift-drawer" id="gift-drawer">
+        <div class="pe-accounts">
+          {{range .Gift.Accounts}}
+          <article class="pe-bank-card">
+            <div class="pe-bank-top">
+              <span class="pe-session-badge">{{.Bank}}</span>
+              <span class="pe-kicker">Transfer Rekening</span>
+            </div>
+            <p class="pe-acc-num">{{.Number}}</p>
+            <p class="pe-acc-holder">a.n. {{.Holder}}</p>
+            <button class="pe-btn pe-btn--outline pe-btn--block copy" data-v="{{.Number}}" type="button">Salin Nomor Rekening</button>
+          </article>
+          {{end}}
+        </div>
+
+        {{if .Gift.QrisURL}}
+        <div class="pe-card pe-qris-card">
+          <img src="{{.Gift.QrisURL}}" alt="Kode QRIS untuk pengiriman tanda kasih" width="260" height="260" loading="lazy" decoding="async">
+        </div>
+        {{end}}
+
+        {{if and .Guest .Guest.Token}}
+        <form class="pe-card pe-form" id="gift-form">
+          <p class="pe-form-lead"><strong>Sudah mengirimkan tanda kasih?</strong> Beri kabar kepada penyelenggara.</p>
+          <div class="pe-fields">
+            <label class="pe-label">Metode Pengiriman
+              <select class="pe-input" name="method">
+                <option value="transfer">Transfer bank</option>
+                <option value="qris">QRIS</option>
+                <option value="lainnya">Lainnya</option>
+              </select>
+            </label>
+            <label class="pe-label">Nominal (opsional)
+              <input class="pe-input" name="amount" inputmode="numeric" pattern="[0-9]*" placeholder="Contoh: 300000">
+            </label>
+          </div>
+          <label class="pe-label">Catatan Singkat
+            <input class="pe-input" name="note" maxlength="200" placeholder="Tulis pesan singkat bila perlu">
+          </label>
+          <div class="pe-form-actions">
+            <button class="pe-btn pe-btn--primary pe-btn--block" type="submit">Konfirmasi Pengiriman Hadiah</button>
+            <p class="msg" role="status"></p>
+          </div>
+        </form>
+        {{end}}
+      </div>
+    </section>
+    {{end}}{{end}}{{end}}
+
+    {{if shown .Shown "wishes"}}
+    <section class="pe-sec" id="ucapan" data-nav-sec data-reveal>
+      <div class="pe-sec-head">
+        <p class="pe-kicker">Lembar Restu</p>
+        <h2 class="pe-h2">Ucapan &amp; Doa</h2>
+      </div>
+
+      {{if or .RSVPOpen (eq .Status "finished")}}{{if not .Demo}}
+      <form class="pe-card pe-form" id="wish-form">
+        {{if not (and .Guest .Guest.Token)}}
+        <label class="pe-label">Nama Anda
+          <input class="pe-input" name="name" required maxlength="80" autocomplete="name" placeholder="Nama lengkap Anda">
+        </label>
+        <input class="pe-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        {{end}}
+        <label class="pe-label">Doa &amp; Ucapan
+          <textarea class="pe-input" name="message" required minlength="2" maxlength="500" rows="3" placeholder="Tuliskan doa terbaik untuk mempelai atau penyelenggara..."></textarea>
+        </label>
+        <div class="pe-form-actions">
+          <button class="pe-btn pe-btn--primary pe-btn--block" type="submit">Kirim Doa &amp; Ucapan</button>
+          <p class="msg" role="status"></p>
+        </div>
+      </form>
+      {{end}}{{end}}
+
+      {{if .Demo}}
+      <form class="pe-card pe-form" id="demo-wish-form">
+        <p class="pe-demo-banner pe-demo-banner--compact">Simulasi lembar doa: tulis ucapan contoh dan pilih segel restu untuk melihat tampilannya di daftar bawah.</p>
+        <div class="pe-fields">
+          <label class="pe-label">Nama Pengirim
+            <input class="pe-input" name="demo_wish_name" required maxlength="60" placeholder="Contoh: Keluarga Hendra">
+          </label>
+          <label class="pe-label">Segel Doa
+            <select class="pe-input" name="demo_seal">
+              <option value="Rahayu">Segel Rahayu</option>
+              <option value="Langgeng">Segel Langgeng</option>
+              <option value="Berkah">Segel Berkah</option>
+            </select>
+          </label>
+        </div>
+        <label class="pe-label">Isi Doa &amp; Ucapan
+          <textarea class="pe-input" name="demo_wish_msg" required minlength="2" maxlength="300" rows="2" placeholder="Tuliskan doa hangat Anda di sini..."></textarea>
+        </label>
+        <div class="pe-form-actions">
+          <button class="pe-btn pe-btn--primary pe-btn--block" type="submit">Sematkan di Lembar Doa</button>
+          <p class="msg" id="demo-wish-feedback" role="status"></p>
+        </div>
+      </form>
+      {{end}}
+
+      <div class="pe-wishes" id="wishes-wall">
+        {{range .Wishes}}
+        <article class="pe-wish-item">
+          <div class="pe-wish-top">
+            <strong class="pe-wish-author">{{.Name}}</strong>
+            <span class="pe-wish-seal">{{idDate .At}}</span>
+          </div>
+          <p class="pe-wish-body pre">{{.Message}}</p>
+        </article>
+        {{else}}
+        <p class="pe-muted" id="wishes-empty">Belum ada ucapan tertulis. Jadilah tamu pertama yang menuliskan doa restu.</p>
+        {{end}}
+      </div>
+    </section>
+    {{end}}
+
+    {{if shown .Shown "closing"}}{{if .C.Closing}}
+    <section class="pe-sec pe-sec--closing" data-reveal>
+      <div class="pe-closing-panel">
+        <span class="pe-closing-kicker">Matur Nuwun · Terima Kasih</span>
+        <p class="pe-closing-text pre">{{.C.Closing}}</p>
+        <p class="pe-closing-sign">{{.Title}}</p>
+        <button class="pe-btn pe-btn--ivory pe-btn--block" id="reopen-cover" type="button">Buka Kembali Sampul Undangan</button>
+      </div>
+    </section>
+    {{end}}{{end}}
+
+    <footer class="pe-footer">
+      <div class="pe-parang-mini" aria-hidden="true"></div>
+      {{if not .Demo}}
+      <a class="pe-report-link" href="#report" id="report">Laporkan penyalahgunaan undangan ini</a>
+      {{else}}
+      <p class="pe-muted pe-foot-note">Pratinjau resmi template Parang Emas · datengin.id</p>
+      {{end}}
+    </footer>
+  </main>
+
+  <nav class="pe-dock" aria-label="Navigasi cepat bagian undangan">
+    {{if or (and (shown .Shown "opening") .C.Opening) (shown .Shown "hosts")}}
+    <a class="pe-dock-link" href="#pembuka" data-dock-link="pembuka">Pembuka</a>
+    {{end}}
+    {{if shown .Shown "sessions"}}{{if .Sessions}}
+    <a class="pe-dock-link" href="#sesi" data-dock-link="sesi">Acara</a>
+    {{end}}{{end}}
+    {{if shown .Shown "gallery"}}{{if or .C.Gallery .Demo}}
+    <a class="pe-dock-link" href="#galeri" data-dock-link="galeri">Galeri</a>
+    {{end}}{{end}}
+    {{if shown .Shown "rsvp"}}
+    <a class="pe-dock-link" href="#rsvp" data-dock-link="rsvp">Hadir</a>
+    {{end}}
+    {{if shown .Shown "wishes"}}
+    <a class="pe-dock-link" href="#ucapan" data-dock-link="ucapan">Doa</a>
+    {{end}}
+  </nav>
+
+  <div class="pe-lightbox" id="pe-lightbox" role="dialog" aria-modal="true" aria-labelledby="pe-lb-caption" hidden>
+    <div class="pe-lb-backdrop" data-lb-close></div>
+    <div class="pe-lb-dialog">
+      <div class="pe-lb-bar">
+        <span class="pe-session-badge" id="pe-lb-counter">1 / 4</span>
+        <button class="pe-chip" type="button" id="pe-lb-close">Tutup (Esc)</button>
+      </div>
+      <img id="pe-lb-img" src="/templates/parang-emas/gebyok-pelaminan.webp" alt="" width="800" height="1000">
+      <div class="pe-lb-foot">
+        <p id="pe-lb-caption"></p>
+        <div class="pe-lb-nav">
+          <button class="pe-chip" type="button" id="pe-lb-prev">Sebelumnya</button>
+          <button class="pe-chip" type="button" id="pe-lb-next">Berikutnya</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

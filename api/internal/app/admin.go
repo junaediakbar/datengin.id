@@ -1,6 +1,7 @@
 package app
 
 import (
+	"html/template"
 	"net/http"
 	"regexp"
 	"strings"
@@ -51,6 +52,11 @@ func (a *App) adminRoutes(v1 *gin.RouterGroup) {
 	g.GET("/templates", func(c *gin.Context) { a.list(c, `SELECT * FROM templates ORDER BY created_at`) })
 	g.POST("/templates", a.adminSaveTemplate)
 	g.PUT("/templates/:id", a.adminSaveTemplate)
+	g.GET("/templates/:id/assets", func(c *gin.Context) {
+		a.one(c, `SELECT coalesce(a.html,'') AS html, coalesce(a.css,'') AS css, coalesce(a.js,'') AS js, a.updated_at
+			FROM templates t LEFT JOIN template_assets a ON a.template_id=t.id WHERE t.id=$1`, c.Param("id"))
+	})
+	g.PUT("/templates/:id/assets", a.adminSaveTemplateAssets)
 
 	g.GET("/promos", func(c *gin.Context) { a.list(c, `SELECT * FROM promos ORDER BY created_at DESC`) })
 	g.POST("/promos", a.adminSavePromo)
@@ -238,16 +244,16 @@ func (a *App) adminOrderStatus(from, to string) gin.HandlerFunc {
 // were sold with, so edits never change past purchases (ADM-04).
 func (a *App) adminSavePackage(c *gin.Context) {
 	var req struct {
-		Code         string          `json:"code" binding:"required,max=40,alphanum"`
-		Name         string          `json:"name" binding:"required,max=60"`
-		Price        int64           `json:"price" binding:"min=0"`
-		ActiveDays   int             `json:"active_days" binding:"required,min=1,max=3650"`
-		GuestLimit   *int            `json:"guest_limit" binding:"omitempty,min=1"`
-		WAQuota      int             `json:"wa_quota" binding:"min=0"`
-		GalleryLimit *int            `json:"gallery_limit" binding:"omitempty,min=0"`
-		Features     map[string]any  `json:"features"`
-		Status       string          `json:"status" binding:"required,oneof=draft active retired"`
-		Sort         int             `json:"sort"`
+		Code         string         `json:"code" binding:"required,max=40,alphanum"`
+		Name         string         `json:"name" binding:"required,max=60"`
+		Price        int64          `json:"price" binding:"min=0"`
+		ActiveDays   int            `json:"active_days" binding:"required,min=1,max=3650"`
+		GuestLimit   *int           `json:"guest_limit" binding:"omitempty,min=1"`
+		WAQuota      int            `json:"wa_quota" binding:"min=0"`
+		GalleryLimit *int           `json:"gallery_limit" binding:"omitempty,min=0"`
+		Features     map[string]any `json:"features"`
+		Status       string         `json:"status" binding:"required,oneof=draft active retired"`
+		Sort         int            `json:"sort"`
 	}
 	if !bind(c, &req) {
 		return
@@ -316,6 +322,83 @@ func (a *App) adminSaveTemplate(c *gin.Context) {
 	a.adminSave(c, "template", []any{req.Name, req.EventTypes, req.Tier, theme, req.Status},
 		`INSERT INTO templates (name, event_types, tier, theme, status) VALUES ($1,$2,$3,$4,$5) RETURNING id`,
 		`UPDATE templates SET name=$1, event_types=$2, tier=$3, theme=$4, status=$5 WHERE id=$6 RETURNING id`)
+}
+
+// documentTagRe catches a full HTML document sent as a body fragment: the shell already
+// owns doctype/html/head/body, so allowing them would duplicate or break the document.
+var documentTagRe = regexp.MustCompile(`(?i)<\s*(!doctype|html|head|body)\b`)
+
+// adminSaveTemplateAssets stores the per-template custom view. Empty html, css and js removes
+// the override, so the template falls back to the built-in layout again.
+func (a *App) adminSaveTemplateAssets(c *gin.Context) {
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 1<<20)
+	var req struct {
+		HTML string `json:"html"`
+		CSS  string `json:"css"`
+		JS   string `json:"js"`
+	}
+	if !bind(c, &req) {
+		return
+	}
+	for _, f := range []struct{ name, body string }{{"html", req.HTML}, {"css", req.CSS}, {"js", req.JS}} {
+		if len(f.body) > maxTemplateAssetBytes {
+			fail(c, http.StatusBadRequest, "isi "+f.name+" maksimal 128 KB")
+			return
+		}
+	}
+	// CSS and JS only run on a custom view; storing them without HTML would silently do nothing.
+	if req.HTML == "" && (req.CSS != "" || req.JS != "") {
+		fail(c, http.StatusBadRequest, "HTML kosong: CSS dan JS hanya dipakai bersama HTML. Kosongkan ketiganya untuk kembali ke tema bawaan")
+		return
+	}
+	if req.HTML != "" {
+		if documentTagRe.MatchString(req.HTML) {
+			fail(c, http.StatusBadRequest, "HTML diisi isi body saja, tanpa tag html/head/body")
+			return
+		}
+		if _, err := template.New("asset-check").Funcs(viewFuncs).Parse(req.HTML); err != nil {
+			fail(c, http.StatusBadRequest, "HTML template tidak valid: "+err.Error())
+			return
+		}
+	}
+	id := c.Param("id")
+	tx, err := a.db.Begin(c)
+	if err != nil {
+		a.internal(c, err)
+		return
+	}
+	defer tx.Rollback(c)
+	var exists bool
+	if err := tx.QueryRow(c, `SELECT EXISTS(SELECT 1 FROM templates WHERE id=$1)`, id).Scan(&exists); err != nil {
+		a.dbErr(c, err)
+		return
+	}
+	if !exists {
+		fail(c, http.StatusNotFound, "template tidak ditemukan")
+		return
+	}
+	action := "template.assets.save"
+	if req.HTML == "" && req.CSS == "" && req.JS == "" {
+		action = "template.assets.clear"
+		_, err = tx.Exec(c, `DELETE FROM template_assets WHERE template_id=$1`, id)
+	} else {
+		_, err = tx.Exec(c, `INSERT INTO template_assets (template_id, html, css, js) VALUES ($1,$2,$3,$4)
+			ON CONFLICT (template_id) DO UPDATE SET html=$2, css=$3, js=$4, updated_at=now()`, id, req.HTML, req.CSS, req.JS)
+	}
+	if err != nil {
+		a.dbErr(c, err)
+		return
+	}
+	meta := map[string]int{"html": len(req.HTML), "css": len(req.CSS), "js": len(req.JS)}
+	if err := a.audit(c, tx, "admin", c.GetString("admin_id"), action, "template", id, meta); err != nil {
+		a.internal(c, err)
+		return
+	}
+	if err := tx.Commit(c); err != nil {
+		a.internal(c, err)
+		return
+	}
+	c.Status(http.StatusNoContent)
 }
 
 func (a *App) adminSavePromo(c *gin.Context) {

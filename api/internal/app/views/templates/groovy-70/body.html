@@ -1,0 +1,566 @@
+<div class="g-page">
+  <section class="g-cover" id="cover" aria-label="Sampul undangan">
+    <div class="g-jacket">
+      <div class="g-cat">
+        <span>LP · STEREO 70</span>
+        <span>{{if eventLabel .EventType}}{{eventLabel .EventType}}{{else}}Undangan{{end}}</span>
+      </div>
+
+      <div class="g-sleeve-pocket">
+        <div class="g-vinyl-disc" id="cover-disc" aria-hidden="true">
+          <div class="g-vinyl-grooves"></div>
+          <div class="g-vinyl-label">
+            <span>SIDE A</span>
+            <strong>70</strong>
+          </div>
+        </div>
+        <figure class="g-art-frame">
+          {{if .C.Cover}}
+          <img src="{{.C.Cover}}" alt="Sampul acara {{.Title}}" width="960" height="960" fetchpriority="high" decoding="async">
+          {{else}}
+          <img src="/templates/groovy-70/cover-sleeve.webp" alt="Ilustrasi sampul piringan hitam untuk {{.Title}}" width="960" height="960" fetchpriority="high" decoding="async">
+          {{end}}
+          <figcaption class="g-art-stamp">EDISI KHUSUS</figcaption>
+        </figure>
+      </div>
+
+      <div class="g-sleeve-body">
+        <h1 class="g-title">{{.Title}}</h1>
+        {{if not .FirstStart.IsZero}}
+        <p class="g-date">{{idDate .FirstStart}} · {{idTime .FirstStart}}</p>
+        {{end}}
+
+        {{if not .FirstStart.IsZero}}
+        <div class="g-cd" id="cd" aria-label="Hitung mundur menuju acara">
+          <div class="g-cd-seg"><b id="cd-d">-</b><span>Hari</span></div>
+          <div class="g-cd-seg"><b id="cd-h">-</b><span>Jam</span></div>
+          <div class="g-cd-seg"><b id="cd-m">-</b><span>Menit</span></div>
+        </div>
+        {{end}}
+
+        {{if .Guest}}
+        <div class="g-pass">
+          <span class="g-pass-label">Kepada Yth.</span>
+          <strong class="g-pass-name">{{.Guest.Name}}</strong>
+        </div>
+        {{end}}
+      </div>
+
+      <div class="g-cover-actions">
+        <button class="g-btn g-btn--open" id="open" type="button">Tarik Piringan &amp; Buka</button>
+        <button class="g-btn g-btn--ghost" id="cover-spin" type="button" aria-pressed="false">Putar Piringan</button>
+      </div>
+    </div>
+  </section>
+
+  <header class="g-deckbar" aria-label="Kontrol piringan dan navigasi bagian">
+    <div class="g-deckbar-top">
+      <div class="g-turntable">
+        {{if .C.Music}}
+        <audio id="music" src="{{.C.Music}}" loop preload="none"></audio>
+        <button class="g-disc-btn" id="music-btn" type="button" aria-label="Matikan musik">♪</button>
+        {{else}}
+        <button class="g-disc-btn" id="synth-btn" type="button" aria-pressed="false" aria-label="Putar nada organ retro">♪</button>
+        {{end}}
+        <button class="g-chip" id="rpm-btn" type="button" aria-pressed="false" aria-label="Ubah kecepatan putaran ke 45 RPM">33 RPM</button>
+      </div>
+      <button class="g-chip" id="motion-toggle" type="button" aria-pressed="false">Jeda gerak</button>
+    </div>
+
+    <nav class="g-nav" aria-label="Bagian undangan">
+      {{if shown .Shown "sessions"}}{{if .Sessions}}<a href="#jadwal">Jadwal</a>{{end}}{{end}}
+      {{if shown .Shown "gallery"}}{{if or .C.Gallery .Demo}}<a href="#galeri">Galeri</a>{{end}}{{end}}
+      {{if shown .Shown "rsvp"}}<a href="#rsvp">RSVP</a>{{end}}
+      {{if shown .Shown "gift"}}{{if .Gift}}{{if or .Gift.Accounts .Gift.QrisURL}}<a href="#amplop">Amplop</a>{{end}}{{end}}{{end}}
+      {{if shown .Shown "wishes"}}<a href="#ucapan">Ucapan</a>{{end}}
+    </nav>
+  </header>
+
+  <div class="g-marquee" aria-hidden="true">
+    <div class="g-marquee-track">
+      <span>★ {{.Title}} ★ {{if eventLabel .EventType}}{{eventLabel .EventType}}{{else}}Undangan{{end}} {{if not .FirstStart.IsZero}}★ {{idDate .FirstStart}} {{end}}★ Siapkan kehadirannya ★&nbsp;</span>
+      <span>★ {{.Title}} ★ {{if eventLabel .EventType}}{{eventLabel .EventType}}{{else}}Undangan{{end}} {{if not .FirstStart.IsZero}}★ {{idDate .FirstStart}} {{end}}★ Siapkan kehadirannya ★&nbsp;</span>
+    </div>
+  </div>
+
+  <main class="g-main" id="isi-undangan" tabindex="-1">
+    {{if .Locked}}
+    <div class="g-notice" role="status">
+      <strong>Perangkat Terkunci</strong>
+      <p>Tautan ini sudah dibuka di perangkat lain, jadi data pribadi tamu disembunyikan. Hubungi penyelenggara jika ini perangkat Anda.</p>
+    </div>
+    {{end}}
+
+    {{if or (and (shown .Shown "opening") .C.Opening) (shown .Shown "hosts")}}
+    <section class="g-sec g-spread" data-reveal="up">
+      <div class="g-liner-card">
+        <div class="g-cat">
+          <span>SIDE A · CATATAN SAMPUL</span>
+          <span>{{if eventLabel .EventType}}{{eventLabel .EventType}}{{else}}Acara{{end}}</span>
+        </div>
+
+        {{if shown .Shown "opening"}}{{if .C.Opening}}
+        <blockquote class="g-opening-quote pre">{{.C.Opening}}</blockquote>
+        {{end}}{{end}}
+
+        {{if shown .Shown "hosts"}}{{with .C.Hosts}}{{if or (index . "name1") (index . "name")}}
+        <div class="g-hosts">
+          <p class="g-sec-kicker">Tuan Rumah</p>
+          {{if index . "name1"}}
+          <div class="g-hosts-pair">
+            <div class="g-host">
+              <h2 class="g-name">{{index . "name1"}}</h2>
+              {{with index . "parents1"}}<p class="g-muted pre">{{.}}</p>{{end}}
+            </div>
+            <span class="g-amp" aria-hidden="true">&amp;</span>
+            <div class="g-host">
+              <h2 class="g-name">{{index . "name2"}}</h2>
+              {{with index . "parents2"}}<p class="g-muted pre">{{.}}</p>{{end}}
+            </div>
+          </div>
+          {{else}}
+          <div class="g-host">
+            <h2 class="g-name">{{index . "name"}}</h2>
+            {{with index . "detail"}}<p class="g-muted pre">{{.}}</p>{{end}}
+          </div>
+          {{end}}
+        </div>
+        {{end}}{{end}}{{end}}
+      </div>
+
+      <div class="g-sleeve-flip" id="liner-flip-card">
+        <div class="g-flip-face g-flip-front">
+          <img src="/templates/groovy-70/venue-stage.webp" alt="Ilustrasi suasana panggung dan taman perayaan bergaya 1970-an" width="1280" height="800" loading="lazy" decoding="async">
+          <div class="g-flip-bar">
+            <span>Poster Suasana Acara</span>
+            <button class="g-chip g-chip--cream" id="flip-liner" type="button" aria-expanded="false" aria-controls="liner-back">Balik kartu info</button>
+          </div>
+        </div>
+        <div class="g-flip-face g-flip-back" id="liner-back" hidden>
+          <p class="g-sec-kicker">Ringkasan Cepat</p>
+          <h3 class="g-back-title">{{.Title}}</h3>
+          <dl class="g-facts">
+            <div>
+              <dt>Jenis Acara</dt>
+              <dd>{{if eventLabel .EventType}}{{eventLabel .EventType}}{{else}}Undangan{{end}}</dd>
+            </div>
+            {{if not .FirstStart.IsZero}}
+            <div>
+              <dt>Mulai</dt>
+              <dd>{{idDate .FirstStart}} · {{idTime .FirstStart}}</dd>
+            </div>
+            {{end}}
+            {{if .Sessions}}
+            <div>
+              <dt>Lokasi Utama</dt>
+              <dd>{{(index .Sessions 0).Venue}}</dd>
+            </div>
+            {{end}}
+            {{if .Guest}}
+            <div>
+              <dt>Tamu</dt>
+              <dd>{{.Guest.Name}}</dd>
+            </div>
+            {{end}}
+          </dl>
+          <button class="g-chip" id="unflip-liner" type="button">Lihat poster lagi</button>
+        </div>
+      </div>
+    </section>
+    {{end}}
+
+    {{if shown .Shown "sessions"}}{{if .Sessions}}
+    <section class="g-sec" id="jadwal" data-reveal="up">
+      <div class="g-sec-head">
+        <p class="g-sec-kicker">Tiket Masuk &amp; Lokasi</p>
+        <h2 class="g-h2">Waktu &amp; Tempat</h2>
+      </div>
+
+      <div class="g-tickets">
+        {{range .Sessions}}
+        <article class="g-ticket" data-ticket>
+          <div class="g-ticket-main">
+            <div class="g-ticket-meta">
+              <span class="g-ticket-badge">{{.Name}}</span>
+              <span class="g-ticket-clock">{{idTime .StartsAt}} sampai {{idTime .EndsAt}}</span>
+            </div>
+            <h3 class="g-ticket-day">{{idDate .StartsAt}}</h3>
+            <p class="g-ticket-venue">
+              <strong>{{.Venue}}</strong>
+              {{with .Address}}<span class="pre">{{.}}</span>{{end}}
+            </p>
+            <div class="g-ticket-actions">
+              {{if .MapURL}}<a class="g-btn g-btn--sm" href="{{.MapURL}}" target="_blank" rel="noopener">Buka Google Maps</a>{{end}}
+              <a class="g-btn g-btn--ghost g-btn--sm" href="{{calURL $.Title .}}" target="_blank" rel="noopener">Simpan ke Kalender</a>
+            </div>
+          </div>
+
+          <div class="g-ticket-perf" aria-hidden="true"></div>
+
+          <div class="g-ticket-stub">
+            <div class="g-stub-copy">
+              <span class="g-stub-code">ADMIT ONE</span>
+              <strong class="g-stub-status" data-stub-label>Potongan Utuh</strong>
+            </div>
+            <button class="g-chip" type="button" data-tear-btn aria-pressed="false">Sobek tiket</button>
+          </div>
+        </article>
+        {{end}}
+      </div>
+    </section>
+    {{end}}{{end}}
+
+    {{if shown .Shown "story"}}{{if .C.Story}}
+    <section class="g-sec" id="cerita" data-reveal="up">
+      <div class="g-sec-head">
+        <p class="g-sec-kicker">Daftar Lagu · Liner Notes</p>
+        <h2 class="g-h2">Cerita Perjalanan</h2>
+      </div>
+      <ol class="g-tracklist">
+        {{range .C.Story}}
+        <li class="g-track">
+          <button class="g-track-btn" type="button" aria-expanded="true">
+            <span class="g-track-no" aria-hidden="true"></span>
+            <span class="g-track-title">{{.Title}}</span>
+            <span class="g-track-toggle" aria-hidden="true">Tutup kisah</span>
+          </button>
+          <div class="g-track-body">
+            <p class="pre">{{.Text}}</p>
+          </div>
+        </li>
+        {{end}}
+      </ol>
+    </section>
+    {{end}}{{end}}
+
+    {{if shown .Shown "gallery"}}{{if or .C.Gallery .Demo}}
+    <section class="g-sec" id="galeri" data-reveal="up">
+      <div class="g-sec-head">
+        <p class="g-sec-kicker">Cetakan Polaroid</p>
+        <h2 class="g-h2">Galeri Momen</h2>
+        <div class="g-gal-controls" role="group" aria-label="Tampilan galeri">
+          <button class="g-chip is-active" type="button" data-gal-mode="grid" aria-pressed="true">Album</button>
+          <button class="g-chip" type="button" data-gal-mode="deck" aria-pressed="false">Tumpukan</button>
+          <button class="g-chip" type="button" id="gal-shuffle">Acak urutan</button>
+          <button class="g-chip" type="button" id="gal-filter" aria-pressed="false">Film '77</button>
+        </div>
+      </div>
+
+      {{if and .Demo (not .C.Gallery)}}
+      <p class="g-honest-note">Contoh cetakan ilustrasi untuk pratinjau template. Pada undangan asli, bagian ini memuat foto pilihan penyelenggara. Ketuk foto untuk memperbesar.</p>
+      {{end}}
+
+      <div class="g-gallery" id="gal-stage" data-mode="grid">
+        {{if .C.Gallery}}
+          {{range $i, $src := .C.Gallery}}
+          <figure class="g-polaroid" data-polaroid>
+            <button class="g-polaroid-btn" type="button" data-lightbox-src="{{$src}}" data-lightbox-cap="Momen {{$.Title}}">
+              <img src="{{$src}}" alt="Foto galeri {{$.Title}}" width="800" height="1000" loading="lazy" decoding="async">
+              <span class="g-polaroid-cap">Ketuk untuk perbesar</span>
+            </button>
+          </figure>
+          {{end}}
+        {{else}}
+          <figure class="g-polaroid" data-polaroid>
+            <button class="g-polaroid-btn" type="button" data-lightbox-src="/templates/groovy-70/party-table.webp" data-lightbox-cap="Ilustrasi contoh 1: Meja perayaan dan kamera instan">
+              <img src="/templates/groovy-70/party-table.webp" alt="Ilustrasi meja perayaan dengan kue bertingkat dan kamera instan retro" width="800" height="1000" loading="lazy" decoding="async">
+              <span class="g-polaroid-cap">Meja Perayaan · Perbesar</span>
+            </button>
+          </figure>
+          <figure class="g-polaroid" data-polaroid>
+            <button class="g-polaroid-btn" type="button" data-lightbox-src="/templates/groovy-70/vinyl-crate.webp" data-lightbox-cap="Ilustrasi contoh 2: Koleksi piringan hitam dan kaset pita">
+              <img src="/templates/groovy-70/vinyl-crate.webp" alt="Ilustrasi kotak kayu piringan hitam dan kaset analog" width="800" height="1000" loading="lazy" decoding="async">
+              <span class="g-polaroid-cap">Koleksi Vinyl</span>
+            </button>
+          </figure>
+          <figure class="g-polaroid" data-polaroid>
+            <button class="g-polaroid-btn" type="button" data-lightbox-src="/templates/groovy-70/venue-stage.webp" data-lightbox-cap="Ilustrasi contoh 3: Suasana teras lampu gantung malam hari">
+              <img src="/templates/groovy-70/venue-stage.webp" alt="Ilustrasi teras taman dengan lampu gantung hangat dan speaker klasik" width="1280" height="800" loading="lazy" decoding="async">
+              <span class="g-polaroid-cap">Suasana Teras</span>
+            </button>
+          </figure>
+        {{end}}
+      </div>
+    </section>
+    {{end}}{{end}}
+
+    {{if shown .Shown "rsvp"}}
+    <section class="g-sec" id="rsvp" data-reveal="up">
+      <div class="g-sec-head">
+        <p class="g-sec-kicker">Daftar Hadir</p>
+        <h2 class="g-h2">Konfirmasi Kehadiran</h2>
+      </div>
+
+      {{if .Guest}}{{with .Guest}}
+        {{if eq .RSVP "yes"}}
+        <div class="g-card g-qr-pass">
+          {{if .Virtual}}
+          <p class="g-pass-headline">Terima kasih, Anda tercatat <strong>hadir secara virtual</strong>.</p>
+          {{else}}
+          <p class="g-pass-headline">Terima kasih, Anda tercatat hadir bersama <strong>{{.RSVPPax}} orang</strong>.</p>
+          {{if .Token}}
+          <img class="g-qr" src="/u/{{$.Slug}}/qr.png?t={{.Token}}" alt="Kode QR check-in untuk {{.Name}}" width="240" height="240" loading="lazy">
+          <p class="g-muted">Tunjukkan kode QR ini kepada petugas penerima tamu di pintu masuk.</p>
+          {{if .Table}}<p class="g-table-tag">Meja: <strong>{{.Table}}</strong></p>{{end}}
+          <a class="g-btn g-btn--ghost g-btn--block" href="/u/{{$.Slug}}/qr.png?t={{.Token}}" download="tiket-{{$.Slug}}.png">Unduh Tiket QR</a>
+          {{end}}
+          {{end}}
+        </div>
+        {{else if eq .RSVP "no"}}
+        <div class="g-card">
+          <p class="g-muted">Terima kasih atas kabarnya. Anda tercatat berhalangan hadir.</p>
+        </div>
+        {{end}}
+      {{end}}{{end}}
+
+      {{if .RSVPOpen}}
+      <form class="g-card g-form" id="rsvp-form">
+        {{if not .Guest}}
+        <div class="g-field-stack">
+          <label class="g-label">Nama Lengkap
+            <input class="g-input" name="name" required maxlength="120" autocomplete="name" placeholder="Nama lengkap Anda">
+          </label>
+          <label class="g-label">Nomor WhatsApp
+            <input class="g-input" name="phone" required inputmode="tel" maxlength="20" autocomplete="tel" placeholder="08xxxxxxxxxx">
+          </label>
+        </div>
+        <input name="website" tabindex="-1" autocomplete="off" class="g-hp" aria-hidden="true">
+        {{end}}
+
+        <fieldset class="g-choice">
+          <legend class="g-label">Pilih status kehadiran</legend>
+          <div class="g-choice-stack">
+            <label class="g-radio-card"><input type="radio" name="att" value="yes" checked> <span>Hadir di lokasi</span></label>
+            <label class="g-radio-card"><input type="radio" name="att" value="virtual"> <span>Hadir virtual</span></label>
+            <label class="g-radio-card"><input type="radio" name="att" value="no"> <span>Berhalangan</span></label>
+          </div>
+        </fieldset>
+
+        <div id="att-fields" class="g-att-extra">
+          <label class="g-label">Jumlah orang yang hadir
+            <select class="g-input" name="pax">{{range seq (or (and .Guest .Guest.PaxLimit) (or .C.PublicPaxLimit 1))}}<option value="{{.}}">{{.}} orang</option>{{end}}</select>
+          </label>
+          {{if gt (len .Sessions) 1}}
+          <fieldset class="g-sessions-pick">
+            <legend class="g-label">Sesi acara yang diikuti</legend>
+            {{range .Sessions}}{{if or (not $.Guest) (not $.Guest.SessionIDs) (has $.Guest.SessionIDs .ID)}}
+            <label class="g-check"><input type="checkbox" name="session" value="{{.ID}}" checked> <span>{{.Name}}</span></label>
+            {{end}}{{end}}
+          </fieldset>
+          {{end}}
+        </div>
+
+        <div class="g-form-foot">
+          <button class="g-btn g-btn--block" type="submit">{{if and .Guest (ne .Guest.RSVP "pending")}}Perbarui Konfirmasi{{else}}Kirim Konfirmasi{{end}}</button>
+          <p class="msg" role="status"></p>
+        </div>
+      </form>
+      {{else if .Demo}}
+      <div class="g-demo-box">
+        <p class="g-honest-note">Mode simulasi pratinjau: cobalah mengisi formulir di bawah untuk melihat tampilan pass QR tamu. Data simulasi tidak disimpan ke server.</p>
+        <form class="g-card g-form" id="demo-rsvp-form">
+          <div class="g-field-stack">
+            <label class="g-label">Nama Tamu (Simulasi)
+              <input class="g-input" name="demo_name" required maxlength="80" value="{{if .Guest}}{{.Guest.Name}}{{end}}" placeholder="Nama tamu">
+            </label>
+            <label class="g-label">Jumlah Tamu
+              <select class="g-input" name="demo_pax">
+                <option value="1">1 orang</option>
+                <option value="2" selected>2 orang</option>
+              </select>
+            </label>
+          </div>
+          <fieldset class="g-choice">
+            <legend class="g-label">Status kehadiran</legend>
+            <div class="g-choice-stack">
+              <label class="g-radio-card"><input type="radio" name="demo_att" value="yes" checked> <span>Hadir di lokasi</span></label>
+              <label class="g-radio-card"><input type="radio" name="demo_att" value="virtual"> <span>Hadir virtual</span></label>
+              <label class="g-radio-card"><input type="radio" name="demo_att" value="no"> <span>Berhalangan</span></label>
+            </div>
+          </fieldset>
+          <div class="g-form-foot">
+            <button class="g-btn g-btn--block" type="submit">Uji Konfirmasi &amp; Lihat Pass QR</button>
+          </div>
+        </form>
+
+        <div class="g-card g-qr-pass" id="demo-rsvp-result" hidden>
+          <span class="g-ticket-badge">CONTOH PASS TAMU</span>
+          <p class="g-pass-headline" id="demo-rsvp-summary"></p>
+          <div class="g-demo-qr-wrap" id="demo-qr-box">
+            <svg class="g-qr" viewBox="0 0 120 120" width="180" height="180" role="img" aria-label="Contoh skema QR check-in bukan kode aktif">
+              <rect width="120" height="120" fill="#FFFFFF"/>
+              <rect x="10" y="10" width="32" height="32" fill="none" stroke="#3A1C0B" stroke-width="6"/>
+              <rect x="20" y="20" width="12" height="12" fill="#3A1C0B"/>
+              <rect x="78" y="10" width="32" height="32" fill="none" stroke="#3A1C0B" stroke-width="6"/>
+              <rect x="88" y="20" width="12" height="12" fill="#3A1C0B"/>
+              <rect x="10" y="78" width="32" height="32" fill="none" stroke="#3A1C0B" stroke-width="6"/>
+              <rect x="20" y="88" width="12" height="12" fill="#3A1C0B"/>
+              <path d="M52 14h8v8h-8zM52 30h8v16h-8zM66 22h6v12h-6zM52 54h16v8H52zM74 54h12v8H74zM94 54h16v8H94zM14 54h24v8H14zM52 70h8v16h-8zM68 74h16v8H68zM92 70h18v8H92zM54 96h14v12H54zM78 90h12v18H78zM98 96h12v12H98z" fill="#B9351C"/>
+            </svg>
+            <p class="g-muted">Contoh ilustrasi pass check-in. Pada undangan asli, sistem menerbitkan QR unik per tamu.</p>
+          </div>
+          <button class="g-btn g-btn--ghost g-btn--block" type="button" id="demo-rsvp-reset">Ubah Jawaban Simulasi</button>
+        </div>
+      </div>
+      {{else}}
+      <div class="g-card">
+        <p class="g-muted">{{if .Preview}}Formulir RSVP akan aktif otomatis begitu undangan diterbitkan.{{else}}Batas waktu konfirmasi kehadiran sudah ditutup.{{end}}</p>
+      </div>
+      {{end}}
+    </section>
+    {{end}}
+
+    {{if shown .Shown "gift"}}{{if .Gift}}{{if or .Gift.Accounts .Gift.QrisURL}}
+    <section class="g-sec" id="amplop" data-reveal="up">
+      <div class="g-sec-head">
+        <p class="g-sec-kicker">Tanda Kasih</p>
+        <h2 class="g-h2">Amplop Digital</h2>
+      </div>
+      <p class="g-muted g-sec-intro">Kehadiran dan doa Anda adalah hadiah utama. Apabila ingin mengirimkan tanda kasih, silakan gunakan rekening atau QRIS resmi penyelenggara di bawah ini.</p>
+
+      <div class="g-vouchers">
+        {{range .Gift.Accounts}}
+        <div class="g-voucher">
+          <div class="g-voucher-info">
+            <span class="g-ticket-badge">{{.Bank}}</span>
+            <strong class="g-account">{{.Number}}</strong>
+            <span class="g-muted">a.n. {{.Holder}}</span>
+          </div>
+          <button class="g-btn g-btn--ghost g-btn--block copy" type="button" data-v="{{.Number}}">Salin Nomor Rekening</button>
+        </div>
+        {{end}}
+      </div>
+
+      {{if .Gift.QrisURL}}
+      <div class="g-card g-qris-box">
+        <img class="g-qris" src="{{.Gift.QrisURL}}" alt="Kode QRIS penyelenggara" width="260" height="260" loading="lazy">
+      </div>
+      {{end}}
+
+      {{if and .Guest .Guest.Token}}
+      <form class="g-card g-form" id="gift-form">
+        <p class="g-form-title"><strong>Sudah mengirim tanda kasih?</strong> Beri catatan singkat untuk penyelenggara.</p>
+        <div class="g-field-stack">
+          <label class="g-label">Metode Pengiriman
+            <select class="g-input" name="method">
+              <option value="transfer">Transfer bank</option>
+              <option value="qris">QRIS</option>
+              <option value="lainnya">Lainnya</option>
+            </select>
+          </label>
+          <label class="g-label">Nominal (opsional)
+            <input class="g-input" name="amount" inputmode="numeric" pattern="[0-9]*" placeholder="Contoh: 250000">
+          </label>
+        </div>
+        <label class="g-label">Catatan Singkat
+          <input class="g-input" name="note" maxlength="200" placeholder="Tulis pesan singkat bila perlu">
+        </label>
+        <div class="g-form-foot">
+          <button class="g-btn g-btn--block" type="submit">Kirim Konfirmasi Hadiah</button>
+          <p class="msg" role="status"></p>
+        </div>
+      </form>
+      {{end}}
+    </section>
+    {{end}}{{end}}{{end}}
+
+    {{if shown .Shown "wishes"}}
+    <section class="g-sec" id="ucapan" data-reveal="up">
+      <div class="g-sec-head">
+        <p class="g-sec-kicker">Kartu Pos Tamu</p>
+        <h2 class="g-h2">Ucapan &amp; Doa</h2>
+      </div>
+
+      {{if or .RSVPOpen (eq .Status "finished")}}{{if not .Demo}}
+      <form class="g-card g-form" id="wish-form">
+        {{if not (and .Guest .Guest.Token)}}
+        <label class="g-label">Nama Pengirim
+          <input class="g-input" name="name" required maxlength="80" placeholder="Nama Anda">
+        </label>
+        <input name="website" tabindex="-1" autocomplete="off" class="g-hp" aria-hidden="true">
+        {{end}}
+        <label class="g-label">Pesan &amp; Doa
+          <textarea class="g-input" name="message" required minlength="2" maxlength="500" rows="3" placeholder="Tuliskan ucapan hangat untuk penyelenggara..."></textarea>
+        </label>
+        <div class="g-form-foot">
+          <button class="g-btn g-btn--block" type="submit">Kirim Kartu Ucapan</button>
+          <p class="msg" role="status"></p>
+        </div>
+      </form>
+      {{end}}{{end}}
+
+      {{if .Demo}}
+      <form class="g-card g-form" id="demo-wish-form">
+        <p class="g-honest-note g-honest-note--inline">Simulasi buku tamu: tempelkan kartu ucapan contoh langsung di layar Anda.</p>
+        <div class="g-field-stack">
+          <label class="g-label">Nama Pengirim
+            <input class="g-input" name="demo_wish_name" required maxlength="60" placeholder="Contoh: Budi Santoso">
+          </label>
+          <label class="g-label">Stempel Kartu
+            <select class="g-input" name="demo_stamp">
+              <option value="LP 70">Stempel Piringan</option>
+              <option value="PESTA">Stempel Perayaan</option>
+              <option value="KASET">Stempel Kaset</option>
+            </select>
+          </label>
+        </div>
+        <label class="g-label">Isi Ucapan
+          <textarea class="g-input" name="demo_wish_msg" required minlength="2" maxlength="300" rows="2" placeholder="Tuliskan ucapan selamat Anda di sini..."></textarea>
+        </label>
+        <div class="g-form-foot">
+          <button class="g-btn g-btn--block" type="submit">Tempel Kartu Ucapan</button>
+          <p class="msg" id="demo-wish-status" role="status"></p>
+        </div>
+      </form>
+      {{end}}
+
+      <div class="g-wishes" id="wishes-wall">
+        {{range .Wishes}}
+        <article class="g-wish">
+          <div class="g-wish-head">
+            <strong>{{.Name}}</strong>
+            <span class="g-wish-stamp">POS 70</span>
+          </div>
+          <p class="pre">{{.Message}}</p>
+        </article>
+        {{else}}
+        <p class="g-muted" id="wishes-empty">Belum ada kartu ucapan. Kirimkan ucapan pertama untuk acara ini.</p>
+        {{end}}
+      </div>
+    </section>
+    {{end}}
+
+    {{if shown .Shown "closing"}}{{if .C.Closing}}
+    <section class="g-sec g-closing" data-reveal="up">
+      <div class="g-closing-box">
+        <p class="g-closing-kicker">Sampai Jumpa di Acara</p>
+        <h2 class="g-closing-title">{{.Title}}</h2>
+        <p class="g-closing-lead pre">{{.C.Closing}}</p>
+        <button class="g-btn g-btn--cream g-btn--block" id="reopen-cover" type="button">Lihat Sampul Piringan Lagi</button>
+      </div>
+    </section>
+    {{end}}{{end}}
+
+    {{if not .Demo}}
+    <p class="g-report"><a href="#report" id="report">Laporkan penyalahgunaan undangan ini</a></p>
+    {{end}}
+  </main>
+
+  <div class="g-lightbox" id="g-lightbox" role="dialog" aria-modal="true" aria-labelledby="g-lightbox-cap" hidden>
+    <div class="g-lightbox-backdrop" data-lightbox-close></div>
+    <div class="g-lightbox-card">
+      <div class="g-lightbox-top">
+        <span class="g-ticket-badge">CETAKAN BESAR</span>
+        <button class="g-chip" type="button" id="g-lightbox-close">Tutup (Esc)</button>
+      </div>
+      <img id="g-lightbox-img" src="/templates/groovy-70/party-table.webp" alt="" width="800" height="1000">
+      <div class="g-lightbox-foot">
+        <p id="g-lightbox-cap"></p>
+        <div class="g-lightbox-nav">
+          <button class="g-chip" type="button" id="g-lightbox-prev" aria-label="Foto sebelumnya">Sebelumnya</button>
+          <button class="g-chip" type="button" id="g-lightbox-next" aria-label="Foto berikutnya">Berikutnya</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

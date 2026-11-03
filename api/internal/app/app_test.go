@@ -42,7 +42,7 @@ func setup(t *testing.T) *env {
 	}
 	t.Cleanup(db.Close)
 	var up []byte
-	for _, name := range []string{"0001_init.up.sql", "0002_styled_templates.up.sql"} {
+	for _, name := range []string{"0001_init.up.sql", "0002_styled_templates.up.sql", "0003_template_assets.up.sql", "0004_template_view_seeds.up.sql"} {
 		b, err := migrations.FS.ReadFile(name)
 		if err != nil {
 			t.Fatal(err)
@@ -516,5 +516,158 @@ func TestGuestLimitOnTrial(t *testing.T) {
 	}
 	if code, _, _ := a.do("POST", "/v1/spaces/"+sid+"/publish", nil); code != 402 {
 		t.Errorf("publish unpaid: got %d, want 402", code)
+	}
+}
+
+// assetMissingID is a valid uuid that never matches a template row.
+const assetMissingID = "00000000-0000-4000-8000-000000000000"
+
+// The admin stores a template's custom view, guests see it, and clearing it restores the
+// built-in layout.
+func TestAdminTemplateAssetsCustomView(t *testing.T) {
+	e := setup(t)
+	adm := e.admin()
+	theme := map[string]string{"primary": "#123456", "bg": "#FFFFFF", "text": "#000000", "font": "Lora"}
+	tid := adm.must(200, "POST", "/v1/admin/templates", map[string]any{"name": "Aset Kustom", "event_types": []string{"pernikahan"},
+		"tier": "standard", "theme": theme, "status": "published"})["id"].(string)
+	path := "/v1/admin/templates/" + tid + "/assets"
+
+	m := adm.must(200, "GET", path, nil)
+	if m["html"] != "" || m["css"] != "" || m["js"] != "" || m["updated_at"] != nil {
+		t.Fatalf("fresh assets = %v, want empty fields and null updated_at", m)
+	}
+	if code, _, _ := adm.do("GET", "/v1/admin/templates/"+assetMissingID+"/assets", nil); code != 404 {
+		t.Errorf("GET assets of unknown template: got %d, want 404", code)
+	}
+
+	html := `<h1 class="custom-mark">{{.Title}}</h1><p>{{.C.Opening}}</p>`
+	css := `.custom-mark{color:rgb(1,2,3)}`
+	js := `window.dtgAsset = "asset-js";`
+	adm.must(204, "PUT", path, map[string]any{"html": html, "css": css, "js": js})
+	m = adm.must(200, "GET", path, nil)
+	if m["html"] != html || m["css"] != css || m["js"] != js || m["updated_at"] == nil {
+		t.Fatalf("stored assets = %v", m)
+	}
+
+	// A published space on that template renders the custom body, CSS and JS for guests.
+	owner := e.user("owner@x.id")
+	sid := owner.must(201, "POST", "/v1/spaces", map[string]any{"event_type": "pernikahan", "title": "Acara aset", "slug": "aset-undangan",
+		"hosts": map[string]string{"name1": "A", "name2": "B"}, "template_id": tid})["id"].(string)
+	e.buy(owner, sid, "akrab")
+	owner.must(204, "POST", "/v1/spaces/"+sid+"/publish", nil)
+	guest := e.client()
+	code, _, page := guest.do("GET", "/u/aset-undangan", nil)
+	if code != 200 {
+		t.Fatalf("guest view: got %d", code)
+	}
+	for _, want := range []string{`<h1 class="custom-mark">Acara aset</h1>`, css, js, "dtg-custom"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("custom guest view missing %q", want)
+		}
+	}
+
+	adm.must(204, "PUT", path, map[string]any{"html": "", "css": "", "js": ""})
+	m = adm.must(200, "GET", path, nil)
+	if m["html"] != "" || m["css"] != "" || m["js"] != "" || m["updated_at"] != nil {
+		t.Fatalf("cleared assets = %v, want empty fields and null updated_at", m)
+	}
+	code, _, page = guest.do("GET", "/u/aset-undangan", nil)
+	if code != 200 {
+		t.Fatalf("guest view after clear: got %d", code)
+	}
+	for _, gone := range []string{"custom-mark", "asset-js", "color:rgb(1,2,3)"} {
+		if strings.Contains(page, gone) {
+			t.Errorf("built-in layout still carries %q after clear", gone)
+		}
+	}
+	if !strings.Contains(page, "Buka Undangan") {
+		t.Error("built-in layout missing after clearing assets")
+	}
+
+	// Both writes are audited with per-field byte counts.
+	rows, err := e.db.Query(context.Background(), `SELECT action, meta ? 'html' AND meta ? 'css' AND meta ? 'js'
+		FROM audit_logs WHERE target_type='template' AND target_id=$1 AND action LIKE 'template.assets.%' ORDER BY id`, tid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var actions []string
+	for rows.Next() {
+		var action string
+		var sized bool
+		if err := rows.Scan(&action, &sized); err != nil {
+			t.Fatal(err)
+		}
+		if !sized {
+			t.Errorf("%s audit meta lacks per-field sizes", action)
+		}
+		actions = append(actions, action)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(actions, ",") != "template.assets.save,template.assets.clear" {
+		t.Errorf("template asset audit actions = %v", actions)
+	}
+}
+
+func TestAdminTemplateAssetsValidation(t *testing.T) {
+	e := setup(t)
+	adm := e.admin()
+	theme := map[string]string{"primary": "#123456", "bg": "#FFFFFF", "text": "#000000", "font": "Lora"}
+	tid := adm.must(200, "POST", "/v1/admin/templates", map[string]any{"name": "Aset Validasi", "event_types": []string{"pernikahan"},
+		"tier": "standard", "theme": theme, "status": "published"})["id"].(string)
+	path := "/v1/admin/templates/" + tid + "/assets"
+
+	for _, tc := range []struct {
+		name string
+		body map[string]any
+	}{
+		{"broken template action", map[string]any{"html": `<p>{{.Title</p>`}},
+		{"complete document", map[string]any{"html": `<html><body><p>x</p></body></html>`}},
+		{"doctype", map[string]any{"html": `<!DOCTYPE html><p>x</p>`}},
+		{"head tag", map[string]any{"html": `<head><title>x</title></head>`}},
+		{"uppercase body tag", map[string]any{"html": `<BODY>x</BODY>`}},
+		{"html over 128 KiB", map[string]any{"html": strings.Repeat("a", maxTemplateAssetBytes+1)}},
+		{"css over 128 KiB", map[string]any{"css": strings.Repeat("a", maxTemplateAssetBytes+1)}},
+		{"js over 128 KiB", map[string]any{"js": strings.Repeat("a", maxTemplateAssetBytes+1)}},
+		{"request body over 1 MiB", map[string]any{"html": strings.Repeat("a", (1<<20)+1)}},
+		{"css without html", map[string]any{"css": "p{color:red}"}},
+		{"js without html", map[string]any{"js": "window.x=1"}},
+	} {
+		if code, _, _ := adm.do("PUT", path, tc.body); code != 400 {
+			t.Errorf("%s: got %d, want 400", tc.name, code)
+		}
+	}
+	if code, _, _ := adm.do("PUT", "/v1/admin/templates/"+assetMissingID+"/assets", map[string]any{"html": "<p>x</p>"}); code != 404 {
+		t.Errorf("PUT assets of unknown template: got %d, want 404", code)
+	}
+
+	var n int
+	if err := e.db.QueryRow(context.Background(), `SELECT count(*) FROM template_assets WHERE template_id=$1`, tid).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	if n != 0 {
+		t.Errorf("rejected payloads stored %d asset rows", n)
+	}
+}
+
+func TestAdminTemplateAssetsRequiresAdmin(t *testing.T) {
+	e := setup(t)
+	owner := e.user("owner@x.id")
+	path := "/v1/admin/templates/" + assetMissingID + "/assets"
+	for _, tc := range []struct {
+		method string
+		body   any
+		c      *client
+	}{
+		{"GET", nil, owner},
+		{"PUT", map[string]any{"html": "<p>x</p>"}, owner},
+		{"GET", nil, e.client()},
+		{"PUT", map[string]any{"html": "<p>x</p>"}, e.client()},
+	} {
+		if code, _, _ := tc.c.do(tc.method, path, tc.body); code != 401 {
+			t.Errorf("non-admin %s %s: got %d, want 401", tc.method, path, code)
+		}
 	}
 }
