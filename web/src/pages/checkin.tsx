@@ -221,18 +221,18 @@ function Scanner({ store, setStore, online, storageError }: { store: Store; setS
             {realCount}/{pack.guests.length} tamu hadir · {online ? 'online' : 'OFFLINE'} · {store.queue.length} belum terkirim
           </p>
         </div>
-        <label className={`flex items-center gap-2 rounded-full px-3 py-1.5 text-sm ${store.practice ? 'bg-amber-500 text-ink' : 'bg-white/10'}`}>
+        <label className={`flex items-center gap-2 rounded-md px-3 py-1.5 text-sm ${store.practice ? 'bg-amber-500 text-ink' : 'bg-white/10'}`}>
           <input type="checkbox" checked={store.practice} onChange={(e) => setStore((s) => ({ ...s, practice: e.target.checked }))} />
           Mode latihan
         </label>
       </header>
-      {store.practice && <p className="bg-amber-500 px-4 py-1 text-center text-sm font-semibold text-ink">LATIHAN — data tidak masuk laporan</p>}
+      {store.practice && <p className="bg-amber-500 px-4 py-1 text-center text-sm font-semibold text-ink">LATIHAN: data tidak masuk laporan</p>}
       {storageError && <p className="bg-red-600 px-4 py-2 text-sm">{storageError}</p>}
       <p className="px-4 text-xs opacity-60">Data siap offline · diperbarui {new Date(pack.at).toLocaleTimeString('id-ID')}</p>
 
-      <nav className="mx-4 mt-3 grid grid-cols-3 gap-1 rounded-full bg-white/10 p-1 text-sm">
+      <nav className="mx-4 mt-3 grid grid-cols-3 gap-1 rounded-md bg-white/10 p-1 text-sm">
         {([['scan', 'Pindai'], ['search', 'Cari nama'], ['walkin', 'Daftar di tempat']] as const).map(([m, l]) => (
-          <button key={m} onClick={() => { setMode(m); setResult(null) }} className={`rounded-full py-2 ${mode === m ? 'bg-brand font-semibold' : ''}`}>{l}</button>
+          <button key={m} onClick={() => { setMode(m); setResult(null) }} className={`rounded py-2 ${mode === m ? 'bg-brand font-semibold' : ''}`}>{l}</button>
         ))}
       </nav>
 

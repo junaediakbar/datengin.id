@@ -55,7 +55,7 @@ export function SpacePage() {
   if (error) return <AppLayout><ErrorText error={error} /></AppLayout>
   if (!s) return <AppLayout><Loading /></AppLayout>
   const link = ({ isActive }: { isActive: boolean }) =>
-    `whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium ${isActive ? 'bg-brand text-white' : 'hover:text-brand'}`
+    `inline-flex min-h-11 items-center whitespace-nowrap border-b-2 px-2 text-sm font-medium ${isActive ? 'border-brand text-ink' : 'border-transparent hover:text-brand'}`
   return (
     <AppLayout>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -553,13 +553,13 @@ function Guests({ s }: { s: Space }) {
               {data.map((g) => (
                 <tr key={g.id}>
                   <td><input type="checkbox" aria-label={`Pilih ${g.name}`} checked={selected.has(g.id)} onChange={() => { const n = new Set(selected); n.has(g.id) ? n.delete(g.id) : n.add(g.id); setSelected(n) }} /></td>
-                  <td><b>{g.name}</b> {g.vip && <Badge tone="brand">VIP</Badge>}<br /><span className="text-xs text-muted">{g.phone || '—'}{g.table_name ? ` · meja ${g.table_name}` : ''}</span></td>
+                  <td><b>{g.name}</b> {g.vip && <Badge tone="brand">VIP</Badge>}<br /><span className="text-xs text-muted">{g.phone || '-'}{g.table_name ? ` · meja ${g.table_name}` : ''}</span></td>
                   <td>{g.grp}</td>
                   <td>{g.pax_limit}</td>
                   <td className="text-xs">
                     {g.checked_in ? <Badge tone="green">Hadir</Badge> : g.opened_at ? <Badge>Dibuka</Badge> : g.sent_at ? <Badge>Terkirim</Badge> : <span className="text-muted">Belum dikirim</span>}
                   </td>
-                  <td>{g.rsvp_status === 'yes' ? <Badge tone="green">{g.rsvp_virtual ? 'Virtual' : `${g.rsvp_pax} org`}</Badge> : g.rsvp_status === 'no' ? <Badge tone="red">Tidak</Badge> : <span className="text-muted">—</span>}</td>
+                  <td>{g.rsvp_status === 'yes' ? <Badge tone="green">{g.rsvp_virtual ? 'Virtual' : `${g.rsvp_pax} org`}</Badge> : g.rsvp_status === 'no' ? <Badge tone="red">Tidak</Badge> : <span className="text-muted">-</span>}</td>
                   <td className="whitespace-nowrap">
                     <button className="text-sm text-brand" onClick={() => setEdit({ id: g.id, name: g.name, phone: g.phone, grp: g.grp, category: g.category, vip: g.vip, pax_limit: g.pax_limit, session_ids: g.session_ids, table_name: g.table_name })}>Ubah</button>
                     {' · '}

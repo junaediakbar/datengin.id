@@ -25,7 +25,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
     qc.clear()
     nav('/')
   }
-  const link = ({ isActive }: { isActive: boolean }) => `rounded-full px-3 py-1.5 text-sm font-medium ${isActive ? 'bg-brand-soft text-brand-dark' : 'hover:text-brand'}`
+  const link = ({ isActive }: { isActive: boolean }) => `inline-flex min-h-11 items-center border-b-2 px-1.5 text-sm font-medium ${isActive ? 'border-brand text-ink' : 'border-transparent hover:text-brand'}`
   return (
     <div className="min-h-screen">
       <header className="border-b border-stone-200 bg-white">
@@ -363,7 +363,7 @@ export function Invoice() {
           </div>
           <table className="table mt-6">
             <tbody>
-              <tr><td>Paket {o.package.name} ({o.kind === 'upgrade' ? 'naik paket' : `${o.package.active_days} hari`}) — {o.space_title}</td><td className="text-right">{rp(o.subtotal)}</td></tr>
+              <tr><td>Paket {o.package.name} ({o.kind === 'upgrade' ? 'naik paket' : `${o.package.active_days} hari`}): {o.space_title}</td><td className="text-right">{rp(o.subtotal)}</td></tr>
               {o.discount > 0 && <tr><td>Diskon {o.promo_code}</td><td className="text-right">−{rp(o.discount)}</td></tr>}
               <tr><td className="font-bold">Total</td><td className="text-right font-bold">{rp(o.total)}</td></tr>
             </tbody>

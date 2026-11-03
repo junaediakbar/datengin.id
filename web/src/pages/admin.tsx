@@ -135,7 +135,7 @@ function Clients() {
       <h1 className="text-2xl font-bold">Klien</h1>
       <input className="input max-w-sm" placeholder="Cari email atau nama" value={q} onChange={(e) => setQ(e.target.value)} />
       <ErrorText error={act.error} />
-      {pw && <p className="rounded-xl bg-teal-50 p-3 text-sm">Kata sandi sementara: <code className="font-bold">{pw}</code> — sampaikan ke klien dan minta segera menggantinya.</p>}
+      {pw && <p className="rounded-xl bg-teal-50 p-3 text-sm">Kata sandi sementara: <code className="font-bold">{pw}</code>. Sampaikan ke klien dan minta segera menggantinya.</p>}
       <div className="card overflow-x-auto p-0">
         <table className="table">
           <thead><tr><th>Klien</th><th>Space</th><th>Belanja</th><th>Daftar</th><th>Status</th><th /></tr></thead>

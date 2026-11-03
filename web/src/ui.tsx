@@ -6,8 +6,8 @@ import { api } from './api'
 export function Logo() {
   return (
     <Link to="/" className="flex items-center gap-2 text-lg font-bold">
-      <img src="/icon.svg" alt="" className="size-8" />
-      datengin<span className="text-brand">.id</span>
+      <img src="/icon.svg" alt="" width={32} height={32} className="size-8" />
+      <span>datengin<span className="text-brand">.id</span></span>
     </Link>
   )
 }
@@ -43,7 +43,7 @@ export function Badge({ children, tone = 'stone' }: { children: ReactNode; tone?
     red: 'bg-red-50 text-red-700',
     brand: 'bg-brand-soft text-brand-dark',
   }
-  return <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${tones[tone]}`}>{children}</span>
+  return <span className={`inline-block rounded px-2 py-0.5 text-xs font-semibold ${tones[tone]}`}>{children}</span>
 }
 
 export function statusTone(s: string) {
@@ -84,37 +84,43 @@ export function useAction() {
 
 export function PublicLayout({ children }: { children: ReactNode }) {
   const { data: cfg } = useQuery({ queryKey: ['config'], queryFn: () => api<{ contact_wa: string }>('/v1/public/config') })
-  const nav = 'rounded-full px-3 py-1.5 text-sm font-medium hover:text-brand'
+  const nav = ({ isActive }: { isActive: boolean }) =>
+    `inline-flex min-h-11 items-center border-b-2 px-1.5 text-sm font-medium ${isActive ? 'border-brand text-ink' : 'border-transparent hover:text-brand'}`
   return (
-    <div className="min-h-screen">
-      <header className="sticky top-0 z-10 border-b border-stone-200 bg-cream/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3">
+    <div className="flex min-h-screen flex-col">
+      <header className="top-0 z-10 border-b border-line bg-cream sm:sticky">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2">
           <Logo />
-          <nav className="flex flex-wrap items-center gap-1">
+          <nav className="flex items-center gap-1 sm:gap-3">
             <NavLink to="/template" className={nav}>Template</NavLink>
             <NavLink to="/harga" className={nav}>Harga</NavLink>
             <NavLink to="/faq" className={nav}>FAQ</NavLink>
-            <Link to="/app" className="btn btn-sm">Masuk</Link>
+            <Link to="/app" className="btn-ghost btn-sm ml-1">Masuk</Link>
           </nav>
         </div>
       </header>
-      <main>{children}</main>
-      <footer className="mt-16 border-t border-stone-200 py-10 text-sm text-muted">
-        <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-4 px-4">
-          <p>© {new Date().getFullYear()} datengin.id — tamu yang diundang, benar-benar datang.</p>
-          <nav className="flex flex-wrap gap-4">
-            <Link to="/legal/syarat">Syarat</Link>
-            <Link to="/legal/privasi">Privasi</Link>
-            <Link to="/kontak">Kontak</Link>
+      <main className="flex-1">{children}</main>
+      <footer className="mt-20 border-t border-line">
+        <div className="mx-auto grid max-w-6xl gap-6 px-4 py-10 sm:grid-cols-[1fr_auto] sm:items-end">
+          <div>
+            <Logo />
+            <p className="mt-3 max-w-xs font-display text-lg leading-snug">Tamu yang diundang, benar-benar datang.</p>
+          </div>
+          <nav className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+            <Link className="inline-flex min-h-11 items-center hover:text-brand" to="/legal/syarat">Syarat</Link>
+            <Link className="inline-flex min-h-11 items-center hover:text-brand" to="/legal/privasi">Privasi</Link>
+            <Link className="inline-flex min-h-11 items-center hover:text-brand" to="/kontak">Kontak</Link>
           </nav>
         </div>
+        <p className="mx-auto max-w-6xl px-4 pb-24 text-xs text-muted">© {new Date().getFullYear()} datengin.id</p>
       </footer>
       {cfg?.contact_wa && (
+        // Only shadowed element on public pages: it floats over content, so it needs elevation.
         <a
           href={`https://wa.me/${cfg.contact_wa}`}
           target="_blank"
           rel="noopener"
-          className="fixed right-4 bottom-4 rounded-full bg-accent px-4 py-3 font-semibold text-white shadow-lg"
+          className="fixed right-4 bottom-4 inline-flex min-h-11 items-center rounded-md bg-accent px-4 font-semibold text-white shadow-lg hover:bg-teal-800"
         >
           Chat WhatsApp
         </a>
