@@ -41,9 +41,13 @@ func setup(t *testing.T) *env {
 		t.Fatal(err)
 	}
 	t.Cleanup(db.Close)
-	up, err := migrations.FS.ReadFile("0001_init.up.sql")
-	if err != nil {
-		t.Fatal(err)
+	var up []byte
+	for _, name := range []string{"0001_init.up.sql", "0002_styled_templates.up.sql"} {
+		b, err := migrations.FS.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		up = append(append(up, b...), '\n')
 	}
 	conn, err := db.Acquire(ctx)
 	if err != nil {
@@ -458,6 +462,46 @@ func TestPreviewBotDoesNotOpenOrLock(t *testing.T) {
 		t.Errorf("after real open: opened=%v device=%v, want both true", o, d)
 	}
 	guest.must(204, "POST", "/v1/invite/"+e.guestToken(g["id"].(string))+"/rsvp", map[string]any{"attending": false})
+}
+
+// Every published template, including the styled ones, must render its demo page.
+func TestTemplateDemosRender(t *testing.T) {
+	e := setup(t)
+	rows, err := e.db.Query(context.Background(), `SELECT id::text, coalesce(theme->>'style','') FROM templates WHERE status='published'`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for rows.Next() {
+		var id, style string
+		if err := rows.Scan(&id, &style); err != nil {
+			t.Fatal(err)
+		}
+		n++
+		code, _, html := e.client().do("GET", "/demo/"+id, nil)
+		if code != 200 || !strings.Contains(html, `class="st-`+style+`"`) || !strings.Contains(html, "Buka Undangan") {
+			t.Errorf("template %s (style %q): status %d", id, style, code)
+		}
+	}
+	if n < 11 {
+		t.Errorf("published templates = %d, want at least 11", n)
+	}
+}
+
+func TestAdminTemplateStyleValidation(t *testing.T) {
+	e := setup(t)
+	adm := e.admin()
+	theme := map[string]string{"primary": "#123456", "bg": "#FFFFFF", "text": "#000000", "font": "Lora", "style": "retro", "accent": "#ABCDEF", "preview": "/templates/retro.jpg"}
+	body := map[string]any{"name": "Uji", "event_types": []string{"wisuda"}, "tier": "standard", "theme": theme, "status": "draft"}
+	adm.must(200, "POST", "/v1/admin/templates", body)
+	theme["style"] = "<script>"
+	if code, _, _ := adm.do("POST", "/v1/admin/templates", body); code != 400 {
+		t.Errorf("bad style: got %d, want 400", code)
+	}
+	theme["style"], theme["preview"] = "retro", "javascript:alert(1)"
+	if code, _, _ := adm.do("POST", "/v1/admin/templates", body); code != 400 {
+		t.Errorf("bad preview: got %d, want 400", code)
+	}
 }
 
 func TestGuestLimitOnTrial(t *testing.T) {

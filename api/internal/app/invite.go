@@ -270,6 +270,7 @@ func (a *App) buildInvite(c *gin.Context, s *spaceRow, preview bool) (*inviteDat
 	if d.C.Font != "" {
 		d.Theme["font"] = d.C.Font
 	}
+	normTheme(d.Theme)
 	if d.Features["gift"] {
 		d.Gift = &giftInfo{}
 		if err := json.Unmarshal(s.Gift, d.Gift); err != nil {
@@ -691,6 +692,15 @@ func (a *App) reportAbuse(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
+// demoHosts is sample content per event type: title, host name, detail.
+var demoHosts = map[string][3]string{
+	"aqiqah":      {"Aqiqah Aisyah", "Aisyah Nur Zahra", "Putri dari Bapak Fajar & Ibu Laila"},
+	"khitanan":    {"Khitanan Arka", "Arka Pratama", "Putra dari Bapak Hadi & Ibu Sari"},
+	"ulang_tahun": {"Raka's 30th!", "Raka Aditya", "Ayo datang & berpesta!"},
+	"wisuda":      {"Syukuran Wisuda Nadia", "Nadia Putri, S.Ds.", "Desain Komunikasi Visual — ITB"},
+	"gathering":   {"Gathering Tim 2027", "PT Maju Bersama", "Malam keakraban seluruh karyawan"},
+}
+
 // demoView renders a template with sample content for the public gallery (WEB-02).
 func (a *App) demoView(c *gin.Context) {
 	var name string
@@ -707,14 +717,15 @@ func (a *App) demoView(c *gin.Context) {
 		a.internal(c, err)
 		return
 	}
+	normTheme(d.Theme)
 	d.C = content{
 		Hosts:   map[string]string{"name1": "Rina Lestari", "name2": "Dimas Pratama", "parents1": "Putri dari Bpk. Hadi & Ibu Sari", "parents2": "Putra dari Bpk. Agus & Ibu Wati"},
 		Opening: "Dengan memohon rahmat Tuhan Yang Maha Esa, kami bermaksud menyelenggarakan pernikahan kami.",
 		Closing: "Merupakan kehormatan bagi kami apabila Anda berkenan hadir. Template: " + name,
 	}
-	if types[0] != "pernikahan" {
-		d.Title = "Syukuran Keluarga Pratama"
-		d.C.Hosts = map[string]string{"name": "Keluarga Pratama", "detail": "Mengundang Anda dalam acara kami"}
+	if demo, ok := demoHosts[types[0]]; ok {
+		d.Title = demo[0]
+		d.C.Hosts = map[string]string{"name": demo[1], "detail": demo[2]}
 		d.C.Opening = "Dengan penuh syukur, kami mengundang Bapak/Ibu/Saudara/i untuk hadir di acara kami."
 	}
 	for _, k := range []string{"opening", "hosts", "sessions", "rsvp", "gift", "wishes", "closing"} {
@@ -726,6 +737,11 @@ func (a *App) demoView(c *gin.Context) {
 	start := time.Now().AddDate(0, 2, 0).Truncate(24 * time.Hour).Add(3 * time.Hour)
 	d.Sessions = []sessionView{{Name: "Akad", Venue: "Masjid Raya", Address: "Jl. Merdeka No. 1, Bandung", StartsAt: start, EndsAt: start.Add(2 * time.Hour)},
 		{Name: "Resepsi", Venue: "Gedung Serbaguna", Address: "Jl. Asia Afrika No. 8, Bandung", StartsAt: start.Add(4 * time.Hour), EndsAt: start.Add(7 * time.Hour)}}
+	if types[0] != "pernikahan" { // akad/resepsi only make sense for weddings
+		d.Sessions = d.Sessions[1:]
+		d.Sessions[0].Name = "Acara"
+		start = d.Sessions[0].StartsAt
+	}
 	d.FirstStart = start
 	d.Gift = &giftInfo{Accounts: []struct{ Bank, Number, Holder string }{{"BCA", "1234567890", "Rina Lestari"}}}
 	d.Wishes = []wishView{{"Sinta", "Selamat ya, semoga bahagia selalu!", time.Now()}}
@@ -734,6 +750,25 @@ func (a *App) demoView(c *gin.Context) {
 }
 
 // ---- template helpers ----
+
+// templateStyles are the layouts invite.html knows; "" is the plain classic layout.
+var templateStyles = map[string]bool{"": true, "batik": true, "botanical": true, "islami": true, "retro": true, "editorial": true}
+
+// normTheme fills optional theme keys so older templates keep rendering as before.
+func normTheme(t map[string]string) {
+	if t["accent"] == "" {
+		t["accent"] = t["primary"]
+	}
+	if t["on_primary"] == "" {
+		t["on_primary"] = "#FFFFFF"
+	}
+	if !templateStyles[t["style"]] {
+		t["style"] = ""
+	}
+}
+
+var eventLabels = map[string]string{"pernikahan": "Pernikahan", "aqiqah": "Aqiqah", "khitanan": "Khitanan",
+	"ulang_tahun": "Ulang Tahun", "wisuda": "Wisuda", "gathering": "Gathering"}
 
 var idDays = []string{"Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"}
 var idMonths = []string{"", "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"}
@@ -752,7 +787,8 @@ var viewFuncs = template.FuncMap{
 			"dates":  {s.StartsAt.UTC().Format(f) + "/" + s.EndsAt.UTC().Format(f)}, "location": {s.Venue + ", " + s.Address},
 		}.Encode()
 	},
-	"has": func(list []string, v string) bool { return slices.Contains(list, v) },
+	"has":        func(list []string, v string) bool { return slices.Contains(list, v) },
+	"eventLabel": func(t string) string { return eventLabels[t] },
 	"seq": func(n int) []int {
 		s := make([]int, n)
 		for i := range s {
@@ -761,7 +797,8 @@ var viewFuncs = template.FuncMap{
 		return s
 	},
 	"fontURL": func(f string) template.URL {
-		return template.URL("https://fonts.googleapis.com/css2?family=" + url.QueryEscape(f) + ":wght@400;600&display=swap")
+		// Regular weight only: script and display faces (Great Vibes, Shrikhand) have no bold.
+		return template.URL("https://fonts.googleapis.com/css2?family=" + url.QueryEscape(f) + "&display=swap")
 	},
 	"safeColor": func(s string) template.CSS {
 		if hexColor.MatchString(s) {

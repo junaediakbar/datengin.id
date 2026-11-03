@@ -2,6 +2,7 @@ package app
 
 import (
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 
@@ -262,7 +263,10 @@ func (a *App) adminSavePackage(c *gin.Context) {
 		 status=$9, sort=$10, version=version+1, updated_at=now() WHERE id=$11 RETURNING id`)
 }
 
-var hexColorKeys = []string{"primary", "bg", "text"}
+var (
+	hexColorKeys = []string{"primary", "bg", "text"}
+	previewPath  = regexp.MustCompile(`^/(templates|uploads)/[A-Za-z0-9/_-]+\.(jpg|png|webp)$`)
+)
 
 func (a *App) adminSaveTemplate(c *gin.Context) {
 	var req struct {
@@ -286,6 +290,29 @@ func (a *App) adminSaveTemplate(c *gin.Context) {
 		return
 	}
 	theme := map[string]string{"primary": req.Theme["primary"], "bg": req.Theme["bg"], "text": req.Theme["text"], "font": req.Theme["font"]}
+	for _, k := range []string{"accent", "on_primary"} {
+		if v := req.Theme[k]; v != "" {
+			if !hexColor.MatchString(v) {
+				fail(c, http.StatusBadRequest, "warna "+k+" harus format #RRGGBB")
+				return
+			}
+			theme[k] = v
+		}
+	}
+	if s := req.Theme["style"]; s != "" {
+		if !templateStyles[s] {
+			fail(c, http.StatusBadRequest, "style harus salah satu: batik, botanical, islami, retro, editorial")
+			return
+		}
+		theme["style"] = s
+	}
+	if p := req.Theme["preview"]; p != "" {
+		if !previewPath.MatchString(p) {
+			fail(c, http.StatusBadRequest, "preview harus path gambar di situs, mis. /templates/batik.jpg")
+			return
+		}
+		theme["preview"] = p
+	}
 	a.adminSave(c, "template", []any{req.Name, req.EventTypes, req.Tier, theme, req.Status},
 		`INSERT INTO templates (name, event_types, tier, theme, status) VALUES ($1,$2,$3,$4,$5) RETURNING id`,
 		`UPDATE templates SET name=$1, event_types=$2, tier=$3, theme=$4, status=$5 WHERE id=$6 RETURNING id`)
