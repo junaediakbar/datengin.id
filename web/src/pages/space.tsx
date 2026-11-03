@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, NavLink, useParams, useSearchParams } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, fmtDateTime, rp, uploadFile, uploadImage, EVENT_TYPES, STATUS, type Pkg, type Template } from '../api'
-import { Badge, ErrorText, Field, Loading, Stat, statusTone, useAction } from '../ui'
+import { Badge, ErrorText, Field, Loading, statusTone, useAction } from '../ui'
 import { AppLayout } from './client'
 
 type Section = { key: string; visible: boolean }
@@ -103,7 +103,7 @@ type Report = {
 
 function Overview({ s }: { s: Space }) {
   const qc = useQueryClient()
-  const { data: r } = useQuery({ queryKey: ['report', s.id], queryFn: () => api<Report>(`/v1/spaces/${s.id}/report`), refetchInterval: 15000 })
+  const { data: r, error: rErr } = useQuery({ queryKey: ['report', s.id], queryFn: () => api<Report>(`/v1/spaces/${s.id}/report`), refetchInterval: 15000 })
   const act = useAction()
   const toggle = (path: string) =>
     act.run(() => api(`/v1/spaces/${s.id}/${path}`, { method: 'POST' })).then((ok) => { if (ok) qc.invalidateQueries({ queryKey: ['space', s.id] }) })
@@ -133,27 +133,46 @@ function Overview({ s }: { s: Space }) {
         {s.status === 'finished' && <p>Acara selesai. RSVP ditutup; ucapan dan laporan tetap tersedia.</p>}
         <ErrorText error={act.error} />
       </div>
-      {!f ? <Loading /> : (
+      {rErr ? <ErrorText error={rErr} /> : !f ? <Loading /> : f.guests === 0 ? (
+        <div className="card text-center">
+          <h2 className="font-semibold">Belum ada tamu</h2>
+          <p className="mx-auto mt-1 max-w-md text-sm text-muted">Angka terkirim, dibuka, RSVP, dan hadir muncul di sini setelah Anda menambahkan tamu dan mengirim undangan.</p>
+          <Link className="btn mt-4" to={`/app/s/${s.id}/tamu`}>Tambah tamu</Link>
+        </div>
+      ) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Stat label="Tamu" value={f.guests} />
-            <Stat label="Terkirim" value={f.sent} sub={`${pct(f.sent)}% dari tamu`} />
-            <Stat label="Dibuka" value={f.opened} sub={`${pct(f.opened)}%`} />
-            <Stat label="RSVP hadir" value={f.rsvp_yes} sub={`${f.pax_yes} orang · ${f.rsvp_no} tidak hadir`} />
-            <Stat label="Sudah datang" value={f.attended} sub={`${f.attended_pax} orang tercatat`} />
-            <Stat label="Belum menjawab" value={f.guests - f.rsvp_yes - f.rsvp_no} />
-            <Stat label="Ucapan" value={r.wishes} />
-            <Stat label="Konfirmasi hadiah" value={r.gifts.count} sub={r.gifts.amount ? rp(r.gifts.amount) : undefined} />
-          </div>
-          <div className="card">
-            <h2 className="mb-3 font-semibold">Funnel tamu</h2>
-            {([['Terkirim', f.sent], ['Dibuka', f.opened], ['Menjawab RSVP', f.rsvp_yes + f.rsvp_no], ['Hadir', f.attended]] as const).map(([l, n]) => (
-              <div key={l} className="mb-3">
-                <div className="flex justify-between text-sm"><span>{l}</span><b>{n} / {f.guests}</b></div>
-                <div className="mt-1 h-2.5 rounded-full bg-stone-100"><div className="h-2.5 rounded-full bg-brand" style={{ width: `${pct(n)}%` }} /></div>
-              </div>
-            ))}
-          </div>
+          {/* One row per funnel stage, in the order a guest moves through it; the last stage is the goal. */}
+          <ol className="card grid gap-x-6 gap-y-6 p-6 sm:grid-cols-2 lg:grid-cols-4">
+            {([
+              ['Terkirim', f.sent, f.guests - f.sent ? `${f.guests - f.sent} tamu belum dikirimi` : 'Semua tamu sudah dikirimi', f.guests - f.sent ? 'kirim' : null],
+              ['Dibuka', f.opened, `${Math.max(0, f.sent - f.opened)} belum membuka`, null],
+              ['RSVP', f.rsvp_yes + f.rsvp_no, `${f.pax_yes} orang hadir · ${f.rsvp_no} tidak · ${f.guests - f.rsvp_yes - f.rsvp_no} belum menjawab`, null],
+              ['Hadir', f.attended, `${f.attended_pax} orang tercatat di pintu masuk`, null],
+            ] as const).map(([label, n, note, tab], i, all) => {
+              const last = i === all.length - 1
+              return (
+                <li key={label} className={`border-t-2 pt-3 ${last ? 'border-brand' : 'border-line'}`}>
+                  <h2 className={`text-sm font-semibold ${last ? 'text-brand' : ''}`}>{label}</h2>
+                  <p className="mt-1 font-display text-4xl font-semibold">
+                    {n}<span className="ml-1 font-sans text-sm font-normal text-muted">dari {f.guests} tamu</span>
+                  </p>
+                  <div className="mt-2 h-1.5 bg-sand" aria-hidden="true"><div className={`h-1.5 ${last ? 'bg-brand' : 'bg-ink/70'}`} style={{ width: `${pct(n)}%` }} /></div>
+                  <p className="mt-2 text-sm text-muted">{note}</p>
+                  {tab && <Link className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-brand-dark underline underline-offset-4" to={`/app/s/${s.id}/${tab}`}>Kirim sekarang</Link>}
+                </li>
+              )
+            })}
+          </ol>
+          <dl className="grid gap-x-8 sm:grid-cols-2">
+            <div className="flex items-center justify-between gap-3 border-t border-line">
+              <dt className="text-muted">Ucapan masuk</dt>
+              <dd><Link className="inline-flex min-h-11 items-center font-semibold underline-offset-4 hover:underline" to={`/app/s/${s.id}/ucapan`}>{r.wishes}</Link></dd>
+            </div>
+            <div className="flex items-center justify-between gap-3 border-t border-line">
+              <dt className="text-muted">Konfirmasi hadiah</dt>
+              <dd><Link className="inline-flex min-h-11 items-center font-semibold underline-offset-4 hover:underline" to={`/app/s/${s.id}/hadiah`}>{r.gifts.count}{r.gifts.amount ? ` · ${rp(r.gifts.amount)}` : ''}</Link></dd>
+            </div>
+          </dl>
           {r.sessions.length > 0 && (
             <div className="card overflow-x-auto p-0">
               <table className="table">

@@ -4,6 +4,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError, fmtDate, fmtDateTime, rp, EVENT_TYPES, STATUS } from '../api'
 import { Badge, ErrorText, Field, Loading, Logo, Stat, statusTone, useAction } from '../ui'
 
+// Loading, error and empty rows for admin tables, so an empty list never reads as a broken page.
+function TableState({ data, error, cols, empty }: { data: unknown[] | undefined; error: unknown; cols: number; empty: string }) {
+  if (data?.length) return null
+  const msg = error ? 'Gagal memuat data. Muat ulang halaman untuk mencoba lagi.' : !data ? 'Memuat…' : empty
+  return <tr><td colSpan={cols} className={`py-10 text-center ${error ? 'text-red-700' : 'text-muted'}`}>{msg}</td></tr>
+}
+
 function useAdmin() {
   return useQuery({
     queryKey: ['admin-me'],
@@ -125,7 +132,7 @@ function Clients() {
   const [open, setOpen] = useState<string | null>(null)
   const [pw, setPw] = useState('')
   const act = useAction()
-  const { data } = useQuery({ queryKey: ['admin-clients', q], queryFn: () => api<{ id: string; email: string; name: string; disabled_at: string | null; created_at: string; spaces: number; spent: number }[]>('/v1/admin/clients?q=' + encodeURIComponent(q)) })
+  const { data, error } = useQuery({ queryKey: ['admin-clients', q], queryFn: () => api<{ id: string; email: string; name: string; disabled_at: string | null; created_at: string; spaces: number; spent: number }[]>('/v1/admin/clients?q=' + encodeURIComponent(q)) })
   const { data: detail } = useQuery({
     queryKey: ['admin-client', open], enabled: !!open,
     queryFn: () => api<{ spaces: { id: string; slug: string; title: string; status: string; package_code: string }[]; orders: { id: string; number: string; total: number; status: string }[] }>('/v1/admin/clients/' + open),
@@ -140,6 +147,7 @@ function Clients() {
         <table className="table">
           <thead><tr><th>Klien</th><th>Space</th><th>Belanja</th><th>Daftar</th><th>Status</th><th /></tr></thead>
           <tbody>
+            <TableState data={data} error={error} cols={6} empty={q ? `Tidak ada klien yang cocok dengan "${q}".` : 'Belum ada klien yang mendaftar.'} />
             {data?.map((u) => (
               <tr key={u.id}>
                 <td><button className="text-left" onClick={() => setOpen(open === u.id ? null : u.id)}><b>{u.name}</b><br /><span className="text-xs text-muted">{u.email}</span></button>
@@ -174,7 +182,7 @@ function AdminOrders() {
   const [status, setStatus] = useState('pending')
   const [q, setQ] = useState('')
   const act = useAction()
-  const { data } = useQuery({ queryKey: ['admin-orders', status, q], queryFn: () => api<AdminOrder[]>(`/v1/admin/orders?status=${status}&q=${encodeURIComponent(q)}`) })
+  const { data, error } = useQuery({ queryKey: ['admin-orders', status, q], queryFn: () => api<AdminOrder[]>(`/v1/admin/orders?status=${status}&q=${encodeURIComponent(q)}`) })
   const done = () => qc.invalidateQueries({ queryKey: ['admin-orders'] })
   const confirmPay = (o: AdminOrder) => {
     const ref = prompt(`Konfirmasi pembayaran ${o.number} sebesar ${rp(o.total)}.\nReferensi transfer (opsional):`)
@@ -195,6 +203,10 @@ function AdminOrders() {
         <table className="table">
           <thead><tr><th>Nomor</th><th>Klien</th><th>Paket</th><th>Total</th><th>Status</th><th>Dibuat</th><th /></tr></thead>
           <tbody>
+            <TableState data={data} error={error} cols={7} empty={
+              q ? 'Tidak ada pesanan yang cocok dengan pencarian.'
+                : status === 'pending' ? 'Tidak ada pesanan yang menunggu konfirmasi pembayaran.'
+                : status ? `Tidak ada pesanan berstatus ${STATUS[status].toLowerCase()}.` : 'Belum ada pesanan.'} />
             {data?.map((o) => (
               <tr key={o.id}>
                 <td className="font-mono text-xs">{o.number}</td>
@@ -224,7 +236,7 @@ function JsonCrud<T extends { id: string }>({ title, path, fields, summary, blan
   title: string; path: string; fields: (keyof T)[]; summary: (row: T) => ReactNode; blank: Partial<T>
 }) {
   const qc = useQueryClient()
-  const { data } = useQuery({ queryKey: ['admin', path], queryFn: () => api<T[]>('/v1/admin/' + path) })
+  const { data, error } = useQuery({ queryKey: ['admin', path], queryFn: () => api<T[]>('/v1/admin/' + path) })
   const [edit, setEdit] = useState<{ id?: string; json: string } | null>(null)
   const act = useAction()
   const open = (row?: T) => setEdit({ id: row?.id, json: JSON.stringify(Object.fromEntries(fields.map((f) => [f, (row ?? blank)[f] ?? null])), null, 2) })
@@ -246,6 +258,9 @@ function JsonCrud<T extends { id: string }>({ title, path, fields, summary, blan
         </div>
       )}
       <div className="space-y-2">
+        {error ? <ErrorText error={error} /> : !data ? <Loading /> : data.length === 0 && (
+          <p className="card text-muted">Belum ada data. Klik "+ Tambah" untuk membuat yang pertama.</p>
+        )}
         {data?.map((row) => (
           <div key={row.id} className="card flex items-start justify-between gap-3">
             <div className="min-w-0">{summary(row)}</div>
@@ -338,7 +353,7 @@ function Moderation() {
   const [q, setQ] = useState('')
   const act = useAction()
   const { data: reports } = useQuery({ queryKey: ['admin-reports'], queryFn: () => api<{ id: string; reason: string; created_at: string; resolved_at: string | null; space_id: string; slug: string; title: string; status: string }[]>('/v1/admin/reports') })
-  const { data: spaces } = useQuery({ queryKey: ['admin-spaces', q], queryFn: () => api<{ id: string; slug: string; title: string; status: string; package_code: string; email: string; open_reports: number; suspended_reason: string | null }[]>('/v1/admin/spaces?q=' + encodeURIComponent(q)) })
+  const { data: spaces, error: spacesError } = useQuery({ queryKey: ['admin-spaces', q], queryFn: () => api<{ id: string; slug: string; title: string; status: string; package_code: string; email: string; open_reports: number; suspended_reason: string | null }[]>('/v1/admin/spaces?q=' + encodeURIComponent(q)) })
   const refresh = () => { qc.invalidateQueries({ queryKey: ['admin-spaces'] }); qc.invalidateQueries({ queryKey: ['admin-reports'] }) }
   const suspend = (id: string) => { const reason = prompt('Alasan penangguhan:'); if (reason) act.run(() => api(`/v1/admin/spaces/${id}/suspend`, { body: { reason } })).then(refresh) }
   return (
@@ -365,6 +380,7 @@ function Moderation() {
           <table className="table">
             <thead><tr><th>Space</th><th>Pemilik</th><th>Paket</th><th>Status</th><th /></tr></thead>
             <tbody>
+              <TableState data={spaces} error={spacesError} cols={5} empty={q ? 'Tidak ada space yang cocok dengan pencarian.' : 'Belum ada space.'} />
               {spaces?.map((s) => (
                 <tr key={s.id}>
                   <td><b>{s.title}</b><br /><a className="text-xs text-brand" href={`/u/${s.slug}`} target="_blank" rel="noopener">/u/{s.slug}</a>{s.open_reports > 0 && <Badge tone="red">{s.open_reports} laporan</Badge>}</td>
@@ -384,7 +400,7 @@ function Moderation() {
 }
 
 function AuditLog() {
-  const { data } = useQuery({ queryKey: ['admin-audit'], queryFn: () => api<{ id: number; actor_type: string; actor_email: string | null; action: string; target_type: string; target_id: string; meta: unknown; created_at: string }[]>('/v1/admin/audit') })
+  const { data, error } = useQuery({ queryKey: ['admin-audit'], queryFn: () => api<{ id: number; actor_type: string; actor_email: string | null; action: string; target_type: string; target_id: string; meta: unknown; created_at: string }[]>('/v1/admin/audit') })
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">Log audit</h1>
@@ -393,6 +409,7 @@ function AuditLog() {
         <table className="table">
           <thead><tr><th>Waktu</th><th>Aktor</th><th>Aksi</th><th>Target</th><th>Detail</th></tr></thead>
           <tbody>
+            <TableState data={data} error={error} cols={5} empty="Belum ada aktivitas tercatat." />
             {data?.map((l) => (
               <tr key={l.id}>
                 <td className="whitespace-nowrap">{fmtDateTime(l.created_at)}</td>
