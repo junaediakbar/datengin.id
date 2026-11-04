@@ -30,20 +30,22 @@ export function AdminPage() {
   const nav = useNavigate()
   if (isLoading) return <Loading />
   if (!me) return <Navigate to="/admin/masuk" replace />
-  const link = ({ isActive }: { isActive: boolean }) => `block rounded-lg px-3 py-2 text-sm ${isActive ? 'bg-brand text-white' : 'hover:bg-stone-100'}`
+  // Active item is ink on sand: the terracotta accent stays for actions, not for "you are here".
+  const link = ({ isActive }: { isActive: boolean }) =>
+    `flex min-h-11 shrink-0 items-center rounded-md px-3 text-sm transition-colors md:min-h-10 ${isActive ? 'bg-sand font-semibold text-ink' : 'text-muted hover:bg-sand/60 hover:text-ink'}`
   const pages: Record<string, ReactNode> = {
     '': <Dashboard />, klien: <Clients />, pesanan: <AdminOrders />, paket: <Packages />, template: <Templates />,
     promo: <Promos />, konten: <ContentAdmin />, moderasi: <Moderation />, log: <AuditLog />,
   }
   return (
     <div className="min-h-screen md:grid md:grid-cols-[220px_1fr]">
-      <aside className="border-b border-stone-200 bg-white p-4 md:min-h-screen md:border-r md:border-b-0">
+      <aside className="border-b border-line bg-cream p-4 md:min-h-screen md:border-r md:border-b-0">
         <Logo />
         <p className="mt-1 mb-4 text-xs text-muted">Admin · {me.email}</p>
         <nav className="flex gap-1 overflow-x-auto md:block md:space-y-1">
           {NAV.map(([p, l]) => <NavLink key={p} end to={`/admin${p ? '/' + p : ''}`} className={link}>{l}</NavLink>)}
         </nav>
-        <button className="mt-4 text-sm text-muted" onClick={async () => { await api('/v1/admin/auth/logout', { method: 'POST' }); qc.clear(); nav('/admin/masuk') }}>Keluar</button>
+        <button className="mt-4 min-h-11 px-3 text-sm text-muted underline-offset-4 hover:text-brand hover:underline" onClick={async () => { await api('/v1/admin/auth/logout', { method: 'POST' }); qc.clear(); nav('/admin/masuk') }}>Keluar</button>
       </aside>
       <main className="min-w-0 p-4 md:p-6">{pages[page] ?? <p>Halaman tidak ditemukan.</p>}</main>
     </div>
@@ -72,13 +74,13 @@ export function AdminLogin() {
   }
   return (
     <div className="grid min-h-screen place-items-center px-4">
-      <form onSubmit={submit} className="card w-full max-w-sm">
+      <form onSubmit={submit} className="card enter w-full max-w-sm">
         <div className="mb-4"><Logo /></div>
-        <h1 className="mb-4 text-xl font-bold">Masuk admin</h1>
+        <h1 className="mb-4 text-2xl">Masuk admin</h1>
         <Field label="Email"><input className="input" name="email" type="email" required autoComplete="username" /></Field>
         <Field label="Kata sandi"><input className="input" name="password" type="password" required autoComplete="current-password" /></Field>
         {enroll && (
-          <div className="mb-4 rounded-xl bg-brand-soft p-3 text-sm">
+          <div className="enter mb-4 rounded-lg bg-brand-soft p-3 text-sm">
             <p className="font-semibold">Aktifkan 2FA</p>
             <p>Pindai dengan Google Authenticator atau aplikasi sejenis, lalu masukkan kode 6 angka.</p>
             <img src={enroll.qr} alt="QR 2FA" className="mx-auto my-2 size-48" />
@@ -102,8 +104,30 @@ function Dashboard() {
   if (!d) return <Loading />
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Dashboard</h1>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <h1 className="text-2xl sm:text-3xl">Dashboard</h1>
+      {/* The two queues an admin must clear come first; the totals below are context, not tasks. */}
+      {d.pending_orders > 0 || d.open_reports > 0 ? (
+        <section className="card enter" aria-labelledby="todo">
+          <h2 id="todo" className="h-section">Perlu tindakan</h2>
+          <ul className="mt-2">
+            {d.pending_orders > 0 && (
+              <li className="flex flex-wrap items-center justify-between gap-3 border-t border-line/60 py-3 first:border-t-0">
+                <span><b className="tabular-nums">{d.pending_orders}</b> pesanan menunggu konfirmasi pembayaran</span>
+                <Link className="btn btn-sm" to="/admin/pesanan">Konfirmasi pembayaran</Link>
+              </li>
+            )}
+            {d.open_reports > 0 && (
+              <li className="flex flex-wrap items-center justify-between gap-3 border-t border-line/60 py-3 first:border-t-0">
+                <span><b className="tabular-nums">{d.open_reports}</b> laporan penyalahgunaan belum ditangani</span>
+                <Link className="btn-ghost btn-sm" to="/admin/moderasi">Tinjau laporan</Link>
+              </li>
+            )}
+          </ul>
+        </section>
+      ) : (
+        <p className="enter text-muted">Tidak ada pesanan atau laporan yang menunggu tindakan.</p>
+      )}
+      <div className="stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Pendapatan" value={rp(d.revenue)} sub={`${rp(d.revenue_30d)} dalam 30 hari`} />
         <Stat label="Pesanan lunas" value={d.paid_orders} sub={`${d.pending_orders} menunggu konfirmasi`} />
         <Stat label="Space terbit" value={d.active_spaces} sub={`${d.total_spaces} total space`} />
@@ -111,14 +135,14 @@ function Dashboard() {
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="card">
-          <h2 className="mb-2 font-semibold">Space berbayar per paket</h2>
-          {Object.entries(d.by_package ?? {}).map(([k, v]) => <p key={k} className="flex justify-between border-b border-stone-100 py-1"><span>{k}</span><b>{v}</b></p>)}
+          <h2 className="h-section mb-2">Space berbayar per paket</h2>
+          {Object.entries(d.by_package ?? {}).map(([k, v]) => <p key={k} className="flex justify-between border-b border-line/60 py-1"><span>{k}</span><b>{v}</b></p>)}
           {!d.by_package && <p className="text-muted">Belum ada.</p>}
           <p className="mt-3 text-xs text-muted">Kuota WhatsApp tampil setelah WhatsApp Cloud API dihubungkan.</p>
         </div>
         <div className="card">
-          <h2 className="mb-2 font-semibold">Acara 14 hari ke depan</h2>
-          {d.upcoming.map((u, i) => <p key={i} className="border-b border-stone-100 py-1 text-sm"><b>{u.title}</b> · {u.name} · {fmtDateTime(u.starts_at)}</p>)}
+          <h2 className="h-section mb-2">Acara 14 hari ke depan</h2>
+          {d.upcoming.map((u, i) => <p key={i} className="border-b border-line/60 py-1 text-sm"><b>{u.title}</b> · {u.name} · {fmtDateTime(u.starts_at)}</p>)}
           {d.upcoming.length === 0 && <p className="text-muted">Tidak ada.</p>}
         </div>
       </div>
@@ -139,10 +163,10 @@ function Clients() {
   })
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Klien</h1>
+      <h1 className="text-2xl sm:text-3xl">Klien</h1>
       <input className="input max-w-sm" placeholder="Cari email atau nama" value={q} onChange={(e) => setQ(e.target.value)} />
       <ErrorText error={act.error} />
-      {pw && <p className="rounded-xl bg-teal-50 p-3 text-sm">Kata sandi sementara: <code className="font-bold">{pw}</code>. Sampaikan ke klien dan minta segera menggantinya.</p>}
+      {pw && <p role="status" className="enter rounded-lg bg-teal-50 p-3 text-sm">Kata sandi sementara: <code className="font-bold">{pw}</code>. Sampaikan ke klien dan minta segera menggantinya.</p>}
       <div className="card overflow-x-auto p-0">
         <table className="table">
           <thead><tr><th>Klien</th><th>Space</th><th>Belanja</th><th>Daftar</th><th>Status</th><th /></tr></thead>
@@ -152,7 +176,7 @@ function Clients() {
               <tr key={u.id}>
                 <td><button className="text-left" onClick={() => setOpen(open === u.id ? null : u.id)}><b>{u.name}</b><br /><span className="text-xs text-muted">{u.email}</span></button>
                   {open === u.id && detail && (
-                    <div className="mt-2 text-xs">
+                    <div className="enter mt-2 text-xs">
                       {detail.spaces.map((s) => <p key={s.id}>• {s.title} (/{s.slug}) · {s.package_code} · {STATUS[s.status]}</p>)}
                       {detail.orders.map((o) => <p key={o.id}>• {o.number} · {rp(o.total)} · {STATUS[o.status]}</p>)}
                     </div>
@@ -191,7 +215,7 @@ function AdminOrders() {
   }
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Pesanan</h1>
+      <h1 className="text-2xl sm:text-3xl">Pesanan</h1>
       <div className="flex flex-wrap gap-2">
         {['pending', 'paid', 'cancelled', 'refunded', ''].map((s) => (
           <button key={s} onClick={() => setStatus(s)} className={status === s ? 'btn btn-sm' : 'btn-ghost btn-sm'}>{s ? STATUS[s] : 'Semua'}</button>
@@ -251,9 +275,9 @@ function JsonCrud<T extends { id: string }>({ title, path, fields, summary, blan
   })
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between"><h1 className="text-2xl font-bold">{title}</h1><button className="btn" onClick={() => open()}>+ Tambah</button></div>
+      <div className="flex items-center justify-between"><h1 className="text-2xl sm:text-3xl">{title}</h1><button className="btn" onClick={() => open()}>+ Tambah</button></div>
       {edit && (
-        <div className="card">
+        <div className="card enter">
           <textarea className="input font-mono text-sm" rows={14} value={edit.json} onChange={(e) => setEdit({ ...edit, json: e.target.value })} />
           <ErrorText error={act.error} />
           <div className="mt-2 flex gap-2"><button className="btn" disabled={act.busy} onClick={save}>Simpan</button><button className="btn-ghost" onClick={() => setEdit(null)}>Batal</button></div>
@@ -285,7 +309,7 @@ type PkgRow = { id: string; code: string; name: string; price: number; active_da
 function Packages() {
   return (
     <>
-      <p className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Perubahan paket menaikkan versi dan tidak mengubah pesanan atau space yang sudah dibeli. Fitur: coadmin, gift, pin, checkin, reminder, premium, tables; watermark: full/small/none.</p>
+      <p className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Perubahan paket menaikkan versi dan tidak mengubah pesanan atau space yang sudah dibeli. Fitur: coadmin, gift, pin, checkin, reminder, premium, tables; watermark: full/small/none.</p>
       <JsonCrud<PkgRow> title="Paket" path="packages" blank={{ status: 'draft', features: {}, wa_quota: 0, active_days: 365 }}
         fields={['code', 'name', 'price', 'active_days', 'guest_limit', 'wa_quota', 'gallery_limit', 'features', 'status', 'sort']}
         summary={(p) => <><b>{p.name}</b> <Badge tone={p.status === 'active' ? 'green' : 'stone'}>{p.status}</Badge><p className="text-sm text-muted">{p.code} · {rp(p.price)} · {p.active_days} hari · v{p.version}</p></>} />
@@ -299,7 +323,7 @@ function Templates() {
   const [assetId, setAssetId] = useState<string | null>(null)
   return (
     <>
-      <p className="mb-4 rounded-xl bg-stone-100 p-3 text-sm">Template draft tidak tampil ke klien. Tema: primary, bg, text (#RRGGBB) dan font (nama Google Font). Jenis acara: {Object.keys(EVENT_TYPES).join(', ')}.</p>
+      <p className="mb-4 rounded-lg bg-sand p-3 text-sm">Template draft tidak tampil ke klien. Tema: primary, bg, text (#RRGGBB) dan font (nama Google Font). Jenis acara: {Object.keys(EVENT_TYPES).join(', ')}.</p>
       <JsonCrud<TplRow> title="Template" path="templates" blank={{ status: 'draft', tier: 'standard', event_types: ['pernikahan'], theme: { primary: '#C2410C', bg: '#FFF8F1', text: '#3B2A1A', font: 'Lora' } }}
         fields={['name', 'event_types', 'tier', 'theme', 'status']}
         summary={(t) => (
@@ -419,7 +443,7 @@ function TemplateAssetsPanel({ template, onClose }: { template: TplRow; onClose:
   })
   if (!data) {
     return (
-      <div className="card">
+      <div className="card enter">
         {error ? <ErrorText error={error} /> : <Loading />}
         <button type="button" className="btn-ghost btn-sm" onClick={onClose}>Tutup</button>
       </div>
@@ -464,9 +488,9 @@ function TemplateAssetsEditor({ template, loaded, onClose }: { template: TplRow;
     save({ html: '', css: '', js: '' })
   }
   return (
-    <div className="card space-y-4">
+    <div className="card enter space-y-4">
       <div>
-        <h2 className="text-lg font-bold">Aset template — {template.name}</h2>
+        <h2 className="h-section">Aset template — {template.name}</h2>
         <p className="mt-1 max-w-prose text-sm text-muted">
           HTML diisi isi <code>&lt;body&gt;</code> saja, tanpa <code>&lt;html&gt;</code>, <code>&lt;head&gt;</code>, atau <code>&lt;!doctype&gt;</code>. CSS dan JS diterapkan otomatis ke halaman undangan. Kosongkan HTML untuk kembali ke tampilan tema bawaan. Batas 128 KB per file.
         </p>
@@ -517,9 +541,9 @@ function ContentAdmin() {
       <JsonCrud<FaqRow> title="FAQ" path="faqs" blank={{ published: true, sort: 10 }} fields={['question', 'answer', 'sort', 'published']}
         summary={(f) => <><b>{f.question}</b> {!f.published && <Badge>draft</Badge>}<p className="line-clamp-2 text-sm text-muted">{f.answer}</p></>} />
       <div>
-        <h2 className="mb-3 text-xl font-bold">Halaman legal</h2>
+        <h2 className="h-section mb-3 text-xl">Halaman legal</h2>
         <ErrorText error={act.error} />
-        {saved && <p className="mb-2 text-sm text-accent">{saved}</p>}
+        {saved && <p role="status" className="enter mb-2 text-sm font-semibold text-accent">{saved}</p>}
         {pages?.map((p) => (
           <form key={p.slug} className="card mb-3" onSubmit={(e) => {
             e.preventDefault()
@@ -548,12 +572,12 @@ function Moderation() {
   const suspend = (id: string) => { const reason = prompt('Alasan penangguhan:'); if (reason) act.run(() => api(`/v1/admin/spaces/${id}/suspend`, { body: { reason } })).then(refresh) }
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Moderasi</h1>
+      <h1 className="text-2xl sm:text-3xl">Moderasi</h1>
       <ErrorText error={act.error} />
       <div className="card p-0">
-        <h2 className="border-b border-stone-200 p-4 font-semibold">Laporan penyalahgunaan</h2>
+        <h2 className="h-section border-b border-line p-4">Laporan penyalahgunaan</h2>
         {reports?.map((r) => (
-          <div key={r.id} className={`flex flex-wrap items-start justify-between gap-2 border-b border-stone-100 p-4 ${r.resolved_at ? 'opacity-50' : ''}`}>
+          <div key={r.id} className={`flex flex-wrap items-start justify-between gap-2 border-b border-line/60 p-4 ${r.resolved_at ? 'opacity-50' : ''}`}>
             <div><b>{r.title}</b> <a className="text-sm text-brand" href={`/u/${r.slug}`} target="_blank" rel="noopener">/u/{r.slug}</a> <Badge tone={statusTone(r.status)}>{STATUS[r.status]}</Badge>
               <p className="text-sm">{r.reason}</p><p className="text-xs text-muted">{fmtDateTime(r.created_at)}</p></div>
             {!r.resolved_at && <div className="flex gap-2">
@@ -593,7 +617,7 @@ function AuditLog() {
   const { data, error } = useQuery({ queryKey: ['admin-audit'], queryFn: () => api<{ id: number; actor_type: string; actor_email: string | null; action: string; target_type: string; target_id: string; meta: unknown; created_at: string }[]>('/v1/admin/audit') })
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Log audit</h1>
+      <h1 className="text-2xl sm:text-3xl">Log audit</h1>
       <p className="text-sm text-muted">Log hanya bisa ditambah; database menolak perubahan dan penghapusan.</p>
       <div className="card overflow-x-auto p-0">
         <table className="table">

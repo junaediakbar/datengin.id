@@ -25,19 +25,19 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 export function ErrorText({ error }: { error: unknown }) {
   if (!error) return null
   return (
-    <p role="alert" className="my-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+    <p role="alert" className="enter my-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
       {error instanceof Error ? error.message : String(error)}
     </p>
   )
 }
 
 export function Loading() {
-  return <p className="py-10 text-center text-muted">Memuat…</p>
+  return <p role="status" className="loading py-10 text-center text-muted">Memuat…</p>
 }
 
 export function Badge({ children, tone = 'stone' }: { children: ReactNode; tone?: 'stone' | 'green' | 'amber' | 'red' | 'brand' }) {
   const tones = {
-    stone: 'bg-stone-100 text-stone-700',
+    stone: 'bg-sand text-ink/80',
     green: 'bg-teal-50 text-accent',
     amber: 'bg-amber-50 text-amber-800',
     red: 'bg-red-50 text-red-700',
@@ -56,9 +56,24 @@ export function Stat({ label, value, sub }: { label: string; value: ReactNode; s
   return (
     <div className="card">
       <p className="text-sm text-muted">{label}</p>
-      <p className="mt-1 text-2xl font-bold">{value}</p>
+      <p className="mt-1 font-display text-3xl font-semibold tabular-nums">{value}</p>
       {sub && <p className="text-xs text-muted">{sub}</p>}
     </div>
+  )
+}
+
+/** CopyButton confirms the copy in its own label, so a silent click never leaves the user guessing. */
+export function CopyButton({ text, className = 'btn-ghost btn-sm' }: { text: string; className?: string }) {
+  const [state, setState] = useState<'idle' | 'ok' | 'fail'>('idle')
+  const copy = () => {
+    // Clipboard is refused on insecure origins or without permission; say so instead of failing silently.
+    const p = navigator.clipboard?.writeText(text) ?? Promise.reject(new Error('clipboard unavailable'))
+    p.then(() => setState('ok'), () => setState('fail')).finally(() => setTimeout(() => setState('idle'), 2000))
+  }
+  return (
+    <button type="button" className={className} onClick={copy} aria-live="polite">
+      {state === 'ok' ? 'Tersalin' : state === 'fail' ? 'Gagal menyalin, salin manual' : 'Salin tautan'}
+    </button>
   )
 }
 

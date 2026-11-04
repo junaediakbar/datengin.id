@@ -14,18 +14,35 @@
   --color-sand: #f3ebe1;
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  /* Strong curves: built-in ease-out is too soft for UI that should feel instant. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 @layer base {
+  /* Movement lives in these vars so reduced motion can zero it and keep the opacity fades. */
+  :root {
+    --enter-y: 6px;
+    --press: 0.97;
+  }
   body {
     background: var(--color-cream);
     color: var(--color-ink);
     accent-color: var(--color-brand);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
   h1 {
     font-family: var(--font-display);
     font-weight: 600;
     letter-spacing: -0.01em;
+    line-height: 1.15;
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  p, li, dd {
+    text-wrap: pretty;
   }
   a[href], button:not(:disabled), summary, select, label[for], [role='button'], [role='tab'], input[type='checkbox'], input[type='radio'] {
     cursor: pointer;
@@ -41,9 +58,17 @@
     outline-offset: 2px;
   }
   @media (prefers-reduced-motion: reduce) {
+    :root {
+      --enter-y: 0px;
+      --press: 1;
+    }
     *, ::before, ::after {
       transition-duration: 0.01ms !important;
       animation-duration: 0.01ms !important;
+    }
+    /* Class specificity beats the * rule: these keep a short fade, with the movement zeroed above. */
+    .enter, .enter-fade, .stagger > *, .loading, .scan-result {
+      animation-duration: 160ms !important;
     }
   }
 }
@@ -52,12 +77,20 @@
 @layer components {
 .input {
   @apply w-full rounded-md border border-line bg-white px-3 py-2.5 text-base outline-none focus:border-brand focus:ring-2 focus:ring-brand/20;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+/* Press feedback scales from the button's center; colour changes stay on plain ease. */
+.btn, .btn-ghost, .press {
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 160ms var(--ease-out);
+}
+.btn:active:not(:disabled), .btn-ghost:active:not(:disabled), .press:active:not(:disabled) {
+  transform: scale(var(--press));
 }
 .btn {
-  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-brand px-5 py-2.5 font-semibold text-white transition-colors hover:bg-brand-dark active:translate-y-px disabled:opacity-50;
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-brand px-5 py-2.5 font-semibold text-white hover:bg-brand-dark disabled:opacity-50;
 }
 .btn-ghost {
-  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-ink/25 bg-transparent px-5 py-2.5 font-semibold text-ink transition-colors hover:border-ink hover:bg-white active:translate-y-px disabled:opacity-50;
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-ink/25 bg-transparent px-5 py-2.5 font-semibold text-ink hover:border-ink hover:bg-white disabled:opacity-50;
 }
 .btn-sm {
   @apply min-h-11 px-3 py-1.5 text-sm sm:min-h-9;
@@ -68,8 +101,13 @@
 .label {
   @apply mb-1 block text-sm font-semibold;
 }
+/* Section title inside a card or panel: same serif as the page title, one step down. */
+.h-section {
+  @apply font-display text-lg leading-snug font-semibold;
+}
 .table {
   @apply w-full text-left text-sm;
+  font-variant-numeric: tabular-nums;
 }
 .table th {
   @apply border-b border-line px-3 py-2 font-semibold text-muted;
@@ -102,4 +140,62 @@
 .stub::after {
   right: -11px;
 }
+}
+
+/* ---- Motion ----
+   Dashboard personality: crisp and short. Each class names the moment it serves.
+   .enter       content that arrives once its data is ready (page body, notices, panels that open)
+   .enter-fade  tab switches: frequent, so opacity only and quick
+   .stagger     a group arriving together (event cards, funnel stages); 40ms apart, capped at 8
+   .loading     the loading line waits 300ms, so fast responses never flash it
+   .bar         funnel progress: grows from zero on first paint, then retargets on refetch */
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--enter-y));
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+.enter {
+  animation: enter 220ms var(--ease-out) backwards;
+}
+.enter-fade {
+  animation: fade 120ms var(--ease-out) backwards;
+}
+.stagger > * {
+  animation: enter 260ms var(--ease-out) backwards;
+}
+.stagger > :nth-child(2) { animation-delay: 40ms; }
+.stagger > :nth-child(3) { animation-delay: 80ms; }
+.stagger > :nth-child(4) { animation-delay: 120ms; }
+.stagger > :nth-child(5) { animation-delay: 160ms; }
+.stagger > :nth-child(6) { animation-delay: 200ms; }
+.stagger > :nth-child(7) { animation-delay: 240ms; }
+.stagger > :nth-child(n + 8) { animation-delay: 280ms; }
+.loading {
+  animation: fade 200ms var(--ease-out) 300ms backwards;
+}
+/* Check-in result: re-keyed per scan, so even two identical results in a row visibly land. */
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(var(--press));
+  }
+}
+.scan-result {
+  animation: pop 180ms var(--ease-out) backwards;
+}
+.bar {
+  transform-origin: left;
+  transform: scaleX(var(--fill, 0));
+  transition: transform 600ms var(--ease-out);
+}
+@starting-style {
+  .bar {
+    transform: scaleX(0);
+  }
 }

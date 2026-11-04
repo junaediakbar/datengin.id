@@ -147,7 +147,7 @@ function PinLogin({ checkinKey, onLogin, hadQueue }: { checkinKey: string; onLog
         <p className="mt-1 text-sm opacity-75">Masukkan PIN petugas dari penyelenggara.</p>
         {hadQueue && <p className="mt-3 rounded-lg bg-amber-500/20 p-2 text-sm">Ada pindaian yang belum terkirim. Masuk lagi untuk mengirimnya.</p>}
         <input name="pin" required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} aria-label="PIN petugas" autoFocus
-          className="mt-6 w-full rounded-xl bg-white/10 p-4 text-center text-3xl tracking-[.4em] outline-none focus:ring-2 focus:ring-brand" />
+          className="mt-6 w-full rounded-lg bg-white/10 p-4 text-center text-3xl tracking-[.4em] outline-none focus:ring-2 focus:ring-brand" />
         {error && <p role="alert" className="mt-3 text-red-300">{error}</p>}
         <button className="btn mt-4 w-full" disabled={busy}>Masuk</button>
       </form>
@@ -159,7 +159,9 @@ function Scanner({ store, setStore, online, storageError }: { store: Store; setS
   const pack = store.pack!
   const video = useRef<HTMLVideoElement>(null)
   const [mode, setMode] = useState<'scan' | 'search' | 'walkin'>('scan')
-  const [result, setResult] = useState<Result | null>(null)
+  // Stamped per scan so two identical results in a row still re-enter: staff must see that the new scan registered.
+  const [result, setResultRaw] = useState<(Result & { at: number }) | null>(null)
+  const setResult = (r: Result | null) => setResultRaw(r && { ...r, at: performance.now() })
   const [camError, setCamError] = useState('')
   const [q, setQ] = useState('')
   const last = useRef({ text: '', at: 0 })
@@ -237,7 +239,7 @@ function Scanner({ store, setStore, online, storageError }: { store: Store; setS
       </nav>
 
       {result && (
-        <div className={`mx-4 mt-4 rounded-2xl p-5 ${tones[result.tone]}`} role="status" aria-live="assertive">
+        <div key={result.at} className={`scan-result mx-4 mt-4 rounded-lg p-5 ${tones[result.tone]}`} role="status" aria-live="assertive">
           <p className="text-2xl font-extrabold">{result.title}</p>
           {result.detail && <p className="mt-1">{result.detail}</p>}
         </div>
@@ -246,7 +248,7 @@ function Scanner({ store, setStore, online, storageError }: { store: Store; setS
       <div className="p-4">
         {mode === 'scan' && (
           <>
-            <video ref={video} className="aspect-square w-full rounded-2xl bg-black object-cover" muted playsInline />
+            <video ref={video} className="aspect-square w-full rounded-lg bg-black object-cover" muted playsInline />
             <ErrorText error={camError || null} />
           </>
         )}
@@ -255,7 +257,7 @@ function Scanner({ store, setStore, online, storageError }: { store: Store; setS
             <input className="input text-ink" placeholder="Ketik minimal 2 huruf" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
             <ul className="mt-3 space-y-2">
               {matches.map((g) => (
-                <li key={g.id} className="flex items-center justify-between rounded-xl bg-white/10 p-3">
+                <li key={g.id} className="flex items-center justify-between rounded-lg bg-white/10 p-3">
                   <span><b>{g.name}</b>{g.vip && ' · VIP'}<br /><span className="text-xs opacity-75">{g.grp} {g.table && '· meja ' + g.table} · {g.rsvp === 'yes' ? `RSVP ${g.rsvp_pax} org` : 'belum RSVP'}</span></span>
                   {checkedSet.has(g.id) ? <span className="text-sm text-amber-300">Sudah hadir</span> : <button className="btn btn-sm" onClick={() => record(g)}>Check-in</button>}
                 </li>

@@ -28,7 +28,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const link = ({ isActive }: { isActive: boolean }) => `inline-flex min-h-11 items-center border-b-2 px-1.5 text-sm font-medium ${isActive ? 'border-brand text-ink' : 'border-transparent hover:border-line hover:text-brand'}`
   return (
     <div className="min-h-screen">
-      <header className="border-b border-stone-200 bg-white">
+      <header className="border-b border-line bg-cream">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3">
           <Logo />
           <nav className="flex flex-wrap items-center gap-1">
@@ -47,10 +47,10 @@ export function AppLayout({ children }: { children: ReactNode }) {
 function AuthCard({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="grid min-h-screen place-items-center px-4">
-      <div className="w-full max-w-sm">
+      <div className="enter w-full max-w-sm">
         <div className="mb-6 flex justify-center"><Logo /></div>
         <div className="card">
-          <h1 className="mb-4 text-xl font-bold">{title}</h1>
+          <h1 className="mb-4 text-2xl">{title}</h1>
           {children}
         </div>
       </div>
@@ -125,24 +125,24 @@ export function SpaceList() {
   return (
     <AppLayout>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Acara saya</h1>
+        <h1 className="text-2xl sm:text-3xl">Acara saya</h1>
         <Link to="/app/baru" className="btn">+ Buat acara</Link>
       </div>
       {!data ? <Loading /> : data.length === 0 ? (
-        <div className="card mt-6 text-center">
-          <p className="text-lg font-semibold">Belum ada acara</p>
-          <p className="mt-1 text-muted">Coba gratis 7 hari: buat undangan, atur tamu, dan lihat pratinjaunya.</p>
+        <div className="card enter mt-6 text-center">
+          <h2 className="h-section">Belum ada acara</h2>
+          <p className="mx-auto mt-1 max-w-md text-muted">Coba gratis 7 hari: buat undangan, atur tamu, dan lihat pratinjaunya sebelum memilih paket.</p>
           <Link to="/app/baru" className="btn mt-4">Buat acara pertama</Link>
         </div>
       ) : (
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="stagger mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {data.map((s) => (
-            <Link key={s.id} to={`/app/s/${s.id}`} className="card block transition hover:border-brand">
+            <Link key={s.id} to={`/app/s/${s.id}`} className="card press block hover:border-brand">
               <div className="flex items-center justify-between gap-2">
                 <Badge tone={statusTone(s.status)}>{STATUS[s.status]}</Badge>
                 <span className="text-xs text-muted">{s.package_name}{s.role === 'coadmin' ? ' · co-admin' : ''}</span>
               </div>
-              <h2 className="mt-3 text-lg font-semibold">{s.title}</h2>
+              <h2 className="h-section mt-3">{s.title}</h2>
               <p className="text-sm text-muted">{EVENT_TYPES[s.event_type]} · {s.starts_at ? fmtDate(s.starts_at) : 'Tanggal belum diatur'}</p>
             </Link>
           ))}
@@ -160,6 +160,14 @@ const HOST_FIELDS: Record<string, [string, string][]> = {
   ulang_tahun: [['name', 'Nama yang berulang tahun'], ['detail', 'Keterangan, mis. ulang tahun ke-17']],
   wisuda: [['name', 'Nama wisudawan'], ['detail', 'Program studi dan kampus']],
   gathering: [['name', 'Nama organisasi atau acara'], ['detail', 'Keterangan singkat']],
+}
+
+function StepTitle({ n, children }: { n: number; children: ReactNode }) {
+  return (
+    <h2 className="h-section mb-3 flex items-baseline gap-2">
+      <span className="font-sans text-sm font-semibold text-muted tabular-nums">{n}</span>{children}
+    </h2>
+  )
 }
 
 const slugify = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40)
@@ -207,10 +215,10 @@ export function NewSpace() {
   return (
     <AppLayout>
       <div className="mx-auto max-w-2xl">
-        <h1 className="text-2xl font-bold">Buat acara</h1>
+        <h1 className="text-2xl sm:text-3xl">Buat acara</h1>
         <p className="text-muted">Gratis 7 hari dalam mode draf. Terbitkan setelah memilih paket.</p>
-        <form onSubmit={submit} className="card mt-6">
-          <span className="label">1. Jenis acara</span>
+        <form onSubmit={submit} className="card enter mt-6">
+          <StepTitle n={1}>Jenis acara</StepTitle>
           <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-3">
             {Object.entries(EVENT_TYPES).map(([k, v]) => (
               <button type="button" key={k} onClick={() => { setType(k); setHosts({}); setTpl('') }} aria-pressed={k === type} className={k === type ? 'btn' : 'btn-ghost'}>
@@ -219,8 +227,9 @@ export function NewSpace() {
             ))}
           </div>
           {type && (
-            <>
-              <span className="label">2. Data acara</span>
+            // Keyed by type: the fields change with the event type, so they re-enter instead of swapping in place.
+            <div key={type} className="enter">
+              <StepTitle n={2}>Data acara</StepTitle>
               {HOST_FIELDS[type].map(([k, label]) => (
                 <Field key={k} label={label}>
                   <input className="input" value={hosts[k] ?? ''} required={!label.includes('opsional')} maxLength={200}
@@ -235,16 +244,16 @@ export function NewSpace() {
                     onChange={(e) => { setSlugTouched(true); setSlug(e.target.value.toLowerCase()) }} />
                 </div>
                 {slugState && (
-                  <span className={`mt-1 block text-xs ${slugState.valid && slugState.available ? 'text-accent' : 'text-red-700'}`}>
+                  <span key={String(slugState.valid && slugState.available)} className={`enter mt-1 block text-xs ${slugState.valid && slugState.available ? 'text-accent' : 'text-red-700'}`}>
                     {!slugState.valid ? 'Format alamat tidak valid' : slugState.available ? 'Alamat tersedia' : 'Alamat sudah dipakai'}
                   </span>
                 )}
               </Field>
-              <span className="label">3. Template</span>
+              <StepTitle n={3}>Template</StepTitle>
               <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {templates?.filter((t) => t.tier === 'standard').map((t) => (
                   <button type="button" key={t.id} onClick={() => setTpl(t.id)} aria-pressed={tpl === t.id}
-                    className={`min-h-14 rounded-md border-2 p-3 text-left ${tpl === t.id ? 'border-brand' : 'border-line hover:border-ink/40'}`}
+                    className={`press min-h-14 rounded-md border-2 p-3 text-left ${tpl === t.id ? 'border-brand' : 'border-line hover:border-ink/40'}`}
                     style={{ background: t.theme.bg, color: t.theme.text }}>
                     <span style={{ color: t.theme.primary, fontFamily: t.theme.font }} className="text-lg">{t.name}</span>
                   </button>
@@ -252,7 +261,7 @@ export function NewSpace() {
               </div>
               <ErrorText error={error} />
               <button className="btn w-full" disabled={busy || (slugState !== null && !(slugState.valid && slugState.available))}>Buat acara</button>
-            </>
+            </div>
           )}
         </form>
       </div>
@@ -269,7 +278,7 @@ export function Profile() {
   if (!me) return <AppLayout><Loading /></AppLayout>
   return (
     <AppLayout>
-      <div className="mx-auto grid max-w-3xl gap-6 md:grid-cols-2">
+      <div className="stagger mx-auto grid max-w-3xl gap-6 md:grid-cols-2">
         <form className="card" onSubmit={(e) => {
           e.preventDefault()
           const f = new FormData(e.currentTarget)
@@ -277,12 +286,12 @@ export function Profile() {
             if (ok) { qc.invalidateQueries({ queryKey: ['me'] }); setSaved('Profil disimpan') }
           })
         }}>
-          <h2 className="mb-4 text-lg font-bold">Profil</h2>
-          <Field label="Email"><input className="input bg-stone-50" value={me.email} disabled /></Field>
+          <h2 className="h-section mb-4">Profil</h2>
+          <Field label="Email"><input className="input bg-sand/60" value={me.email} disabled /></Field>
           <Field label="Nama"><input className="input" name="name" defaultValue={me.name} required minLength={2} /></Field>
           <Field label="Nomor WhatsApp"><input className="input" name="phone" defaultValue={me.phone} inputMode="tel" /></Field>
           <ErrorText error={profile.error} />
-          {saved && <p className="mb-2 text-sm text-accent">{saved}</p>}
+          {saved && <p key={saved} role="status" className="enter mb-2 text-sm font-semibold text-accent">{saved}</p>}
           <button className="btn" disabled={profile.busy}>Simpan</button>
         </form>
         <form className="card" onSubmit={(e) => {
@@ -293,7 +302,7 @@ export function Profile() {
             if (ok) { form.reset(); setSaved('Kata sandi diganti') }
           })
         }}>
-          <h2 className="mb-4 text-lg font-bold">Kata sandi</h2>
+          <h2 className="h-section mb-4">Kata sandi</h2>
           <Field label="Kata sandi lama"><input className="input" name="old" type="password" required autoComplete="current-password" /></Field>
           <Field label="Kata sandi baru"><input className="input" name="new" type="password" required minLength={8} autoComplete="new-password" /></Field>
           <ErrorText error={pw.error} />
@@ -310,9 +319,15 @@ export function Orders() {
   const { data } = useQuery({ queryKey: ['my-orders'], queryFn: () => api<Order[]>('/v1/me/orders') })
   return (
     <AppLayout>
-      <h1 className="text-2xl font-bold">Pesanan</h1>
-      {!data ? <Loading /> : data.length === 0 ? <p className="mt-4 text-muted">Belum ada pesanan.</p> : (
-        <div className="card mt-6 overflow-x-auto p-0">
+      <h1 className="text-2xl sm:text-3xl">Pesanan</h1>
+      {!data ? <Loading /> : data.length === 0 ? (
+        <div className="card enter mt-6">
+          <h2 className="h-section">Belum ada pesanan</h2>
+          <p className="mt-1 max-w-prose text-muted">Pesanan dan invoice muncul di sini setelah Anda memilih paket untuk salah satu acara. Selama masa coba, acara tetap bisa diatur tanpa membayar.</p>
+          <Link to="/app" className="btn-ghost btn-sm mt-4">Ke acara saya</Link>
+        </div>
+      ) : (
+        <div className="card enter mt-6 overflow-x-auto p-0">
           <table className="table">
             <thead><tr><th>Nomor</th><th>Acara</th><th>Paket</th><th>Total</th><th>Status</th><th>Tanggal</th><th /></tr></thead>
             <tbody>
@@ -346,7 +361,7 @@ export function Invoice() {
   if (!o) return <AppLayout><Loading /></AppLayout>
   return (
     <AppLayout>
-      <div className="mx-auto max-w-2xl">
+      <div className="enter mx-auto max-w-2xl">
         <div className="mb-4 flex justify-end gap-2 print:hidden">
           <button className="btn-ghost btn-sm" onClick={() => window.print()}>Unduh PDF</button>
         </div>
@@ -354,7 +369,7 @@ export function Invoice() {
           <div className="flex items-start justify-between">
             <Logo />
             <div className="text-right">
-              <p className="text-xl font-bold">INVOICE</p>
+              <p className="font-display text-2xl font-semibold">Invoice</p>
               <p className="font-mono text-sm">{o.number}</p>
               <Badge tone={statusTone(o.status)}>{STATUS[o.status]}</Badge>
             </div>
@@ -371,7 +386,7 @@ export function Invoice() {
             </tbody>
           </table>
           {o.status === 'pending' && (
-            <div className="mt-6 rounded-xl bg-amber-50 p-4 text-sm text-amber-900 print:hidden">
+            <div className="mt-6 rounded-lg bg-amber-50 p-4 text-sm text-amber-900 print:hidden">
               <p className="font-semibold">Menunggu pembayaran</p>
               <p className="mt-1">Pembayaran online sedang disiapkan. Untuk sekarang, hubungi kami untuk instruksi transfer dan sebutkan nomor pesanan <b>{o.number}</b>. Space aktif otomatis setelah pembayaran dikonfirmasi.</p>
               {cfg?.contact_wa && (
@@ -394,8 +409,8 @@ export function Join() {
   const { busy, error, run } = useAction()
   return (
     <AppLayout>
-      <div className="card mx-auto max-w-md text-center">
-        <h1 className="text-xl font-bold">Undangan menjadi co-admin</h1>
+      <div className="card enter mx-auto max-w-md text-center">
+        <h1 className="text-2xl">Undangan menjadi co-admin</h1>
         <p className="mt-2 text-muted">Anda akan bisa mengelola isi undangan dan daftar tamu acara ini.</p>
         <ErrorText error={error} />
         <button className="btn mt-4" disabled={busy}

@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { Link, NavLink, useParams, useSearchParams } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, fmtDateTime, rp, uploadFile, uploadImage, EVENT_TYPES, STATUS, type Pkg, type Template } from '../api'
-import { Badge, ErrorText, Field, Loading, statusTone, useAction } from '../ui'
+import { Badge, CopyButton, ErrorText, Field, Loading, statusTone, useAction } from '../ui'
 import { AppLayout } from './client'
 
 type Section = { key: string; visible: boolean }
@@ -58,10 +58,10 @@ export function SpacePage() {
     `inline-flex min-h-11 items-center whitespace-nowrap border-b-2 px-2 text-sm font-medium ${isActive ? 'border-brand text-ink' : 'border-transparent hover:border-line hover:text-brand'}`
   return (
     <AppLayout>
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="enter flex flex-wrap items-start justify-between gap-3">
         <div>
           <Link to="/app" className="inline-flex min-h-11 items-center text-sm text-muted underline-offset-4 hover:underline">← Acara saya</Link>
-          <h1 className="text-2xl font-bold">{s.title}</h1>
+          <h1 className="text-2xl sm:text-3xl">{s.title}</h1>
           <p className="text-sm text-muted">
             {EVENT_TYPES[s.event_type]} · Paket {s.package.name} · aktif sampai {new Date(s.active_until).toLocaleDateString('id-ID')}
           </p>
@@ -71,13 +71,14 @@ export function SpacePage() {
           <a className="btn-ghost btn-sm" href={`/u/${s.slug}?preview=1`} target="_blank" rel="noopener">Pratinjau</a>
         </div>
       </div>
-      {s.status === 'suspended' && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">Ditangguhkan admin: {s.suspended_reason}</p>}
+      {s.status === 'suspended' && <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">Ditangguhkan admin: {s.suspended_reason}</p>}
       <nav className="-mx-4 mt-4 flex gap-1 overflow-x-auto px-4 pb-2">
         {TABS.map(([path, label]) => (
           <NavLink key={path} to={`/app/s/${id}${path ? '/' + path : ''}`} end className={link}>{label}</NavLink>
         ))}
       </nav>
-      <div className="mt-4">
+      {/* Tabs are switched often: keyed so each one fades in, opacity only and short. */}
+      <div key={tab} className="enter-fade mt-4">
         {tab === '' && <Overview s={s} />}
         {tab === 'editor' && <Editor s={s} />}
         {tab === 'sesi' && <Sessions s={s} />}
@@ -135,14 +136,14 @@ function Overview({ s }: { s: Space }) {
       </div>
       {rErr ? <ErrorText error={rErr} /> : !f ? <Loading /> : f.guests === 0 ? (
         <div className="card text-center">
-          <h2 className="font-semibold">Belum ada tamu</h2>
+          <h2 className="h-section">Belum ada tamu</h2>
           <p className="mx-auto mt-1 max-w-md text-sm text-muted">Angka terkirim, dibuka, RSVP, dan hadir muncul di sini setelah Anda menambahkan tamu dan mengirim undangan.</p>
           <Link className="btn mt-4" to={`/app/s/${s.id}/tamu`}>Tambah tamu</Link>
         </div>
       ) : (
         <>
           {/* One row per funnel stage, in the order a guest moves through it; the last stage is the goal. */}
-          <ol className="card grid gap-x-6 gap-y-6 p-6 sm:grid-cols-2 lg:grid-cols-4">
+          <ol className="card stagger grid gap-x-6 gap-y-6 p-6 sm:grid-cols-2 lg:grid-cols-4">
             {([
               ['Terkirim', f.sent, f.guests - f.sent ? `${f.guests - f.sent} tamu belum dikirimi` : 'Semua tamu sudah dikirimi', f.guests - f.sent ? 'kirim' : null],
               ['Dibuka', f.opened, `${Math.max(0, f.sent - f.opened)} belum membuka`, null],
@@ -153,10 +154,13 @@ function Overview({ s }: { s: Space }) {
               return (
                 <li key={label} className={`border-t-2 pt-3 ${last ? 'border-brand' : 'border-line'}`}>
                   <h2 className={`text-sm font-semibold ${last ? 'text-brand' : ''}`}>{label}</h2>
-                  <p className="mt-1 font-display text-4xl font-semibold">
+                  <p className="mt-1 font-display text-4xl font-semibold tabular-nums">
                     {n}<span className="ml-1 font-sans text-sm font-normal text-muted">dari {f.guests} tamu</span>
                   </p>
-                  <div className="mt-2 h-1.5 bg-sand" aria-hidden="true"><div className={`h-1.5 ${last ? 'bg-brand' : 'bg-ink/70'}`} style={{ width: `${pct(n)}%` }} /></div>
+                  {/* Grows from zero on first paint, then glides to the new value when the report refetches. */}
+                  <div className="mt-2 h-1.5 overflow-hidden bg-sand" aria-hidden="true">
+                    <div className={`bar h-1.5 ${last ? 'bg-brand' : 'bg-ink/70'}`} style={{ '--fill': pct(n) / 100 } as CSSProperties} />
+                  </div>
                   <p className="mt-2 text-sm text-muted">{note}</p>
                   {tab && <Link className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-brand-dark underline underline-offset-4" to={`/app/s/${s.id}/${tab}`}>Kirim sekarang</Link>}
                 </li>
@@ -258,11 +262,12 @@ function Editor({ s }: { s: Space }) {
         </p>
         <ErrorText error={error} />
         <div className="card">
-          <h2 className="mb-3 font-semibold">Template dan tampilan</h2>
+          <h2 className="h-section mb-3">Template dan tampilan</h2>
           <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
             {templates?.map((t) => (
               <button key={t.id} type="button" onClick={() => setTpl(t.id)}
-                className={`rounded-xl border-2 p-3 text-left ${tpl === t.id ? 'border-brand' : 'border-transparent'}`}
+                aria-pressed={tpl === t.id}
+                className={`press rounded-lg border-2 p-3 text-left ${tpl === t.id ? 'border-brand' : 'border-transparent'}`}
                 style={{ background: t.theme.bg, color: t.theme.text }}>
                 <span style={{ color: t.theme.primary, fontFamily: t.theme.font }}>{t.name}</span>
                 {t.tier === 'premium' && <span className="block text-xs">Premium</span>}
@@ -282,7 +287,7 @@ function Editor({ s }: { s: Space }) {
           </div>
         </div>
         <div className="card">
-          <h2 className="mb-3 font-semibold">Teks</h2>
+          <h2 className="h-section mb-3">Teks</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             {hostKeys.map((k) => (
               <Field key={k} label={hostLabel[k]}>
@@ -294,7 +299,7 @@ function Editor({ s }: { s: Space }) {
           <Field label="Kalimat penutup"><textarea className="input" rows={2} maxLength={1000} value={c.closing} onChange={(e) => set('closing', e.target.value)} /></Field>
         </div>
         <div className="card">
-          <h2 className="mb-3 font-semibold">Foto dan musik</h2>
+          <h2 className="h-section mb-3">Foto dan musik</h2>
           <Field label="Foto sampul">
             {c.cover && <img src={c.cover} alt="" className="mb-2 h-32 rounded-lg object-cover" />}
             <input type="file" accept="image/*" onChange={(e) => upload(e.target.files, ([u]) => set('cover', u))} />
@@ -330,9 +335,9 @@ function Editor({ s }: { s: Space }) {
           </Field>
         </div>
         <div className="card">
-          <h2 className="mb-3 font-semibold">Cerita</h2>
+          <h2 className="h-section mb-3">Cerita</h2>
           {c.story?.map((st, i) => (
-            <div key={i} className="mb-3 rounded-xl border border-stone-200 p-3">
+            <div key={i} className="mb-3 rounded-lg border border-line p-3">
               <input className="input mb-2" placeholder="Judul" value={st.Title} onChange={(e) => set('story', c.story.map((x, j) => (j === i ? { ...x, Title: e.target.value } : x)))} />
               <textarea className="input" rows={2} placeholder="Isi cerita" value={st.Text} onChange={(e) => set('story', c.story.map((x, j) => (j === i ? { ...x, Text: e.target.value } : x)))} />
               <button type="button" className="mt-1 text-sm text-red-700" onClick={() => set('story', c.story.filter((_, j) => j !== i))}>Hapus</button>
@@ -341,9 +346,9 @@ function Editor({ s }: { s: Space }) {
           <button type="button" className="btn-ghost btn-sm" onClick={() => set('story', [...(c.story ?? []), { Title: '', Text: '' }])}>+ Tambah cerita</button>
         </div>
         <div className="card">
-          <h2 className="mb-3 font-semibold">Urutan bagian</h2>
+          <h2 className="h-section mb-3">Urutan bagian</h2>
           {c.sections.map((sec, i) => (
-            <div key={sec.key} className="flex items-center gap-2 border-b border-stone-100 py-2">
+            <div key={sec.key} className="flex items-center gap-2 border-b border-line/60 py-2">
               <label className="flex flex-1 items-center gap-2">
                 <input type="checkbox" checked={sec.visible} onChange={(e) => set('sections', c.sections.map((x, j) => (j === i ? { ...x, visible: e.target.checked } : x)))} />
                 {SECTION_LABEL[sec.key] ?? sec.key}
@@ -393,13 +398,13 @@ function Sessions({ s }: { s: Space }) {
     act.run(() => api(`/v1/spaces/${s.id}/sessions/${id}`, { method: 'DELETE' })).then(() => qc.invalidateQueries({ queryKey: ['sessions', s.id] }))
   return (
     <div className="space-y-4">
-      {params.get('baru') && <p className="rounded-xl bg-brand-soft p-3 text-sm">Acara dibuat. Tambahkan sesi pertama (mis. akad, resepsi) dengan waktu dan lokasinya.</p>}
+      {params.get('baru') && <p className="enter rounded-lg bg-brand-soft p-3 text-sm">Acara dibuat. Tambahkan sesi pertama (mis. akad, resepsi) dengan waktu dan lokasinya.</p>}
       <div className="flex justify-between">
         <p className="text-muted">Setiap sesi punya tautan sendiri dan kuota opsional.</p>
         <button className="btn" onClick={() => setEdit({})}>+ Tambah sesi</button>
       </div>
       {edit && (
-        <form className="card" onSubmit={save}>
+        <form className="card enter" onSubmit={save}>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Nama sesi"><input className="input" name="name" required maxLength={100} defaultValue={edit.name} placeholder="Resepsi" /></Field>
             <Field label="Kuota orang (opsional)"><input className="input" name="capacity" type="number" min={1} defaultValue={edit.capacity ?? ''} /></Field>
@@ -482,7 +487,7 @@ function Guests({ s }: { s: Space }) {
       </div>
 
       {importFile && (
-        <div className="card">
+        <div className="card enter">
           <p className="font-semibold">Impor {importFile.name}</p>
           <p className="text-sm text-muted">Baris pertama berisi judul kolom: nama, nomor, grup, kategori, vip, pax, sesi, meja.</p>
           {importRes && (
@@ -504,7 +509,7 @@ function Guests({ s }: { s: Space }) {
       )}
 
       {edit && (
-        <form className="card" onSubmit={save}>
+        <form className="card enter" onSubmit={save}>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Nama"><input className="input" required maxLength={120} value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field>
             <Field label="Nomor WhatsApp"><input className="input" inputMode="tel" value={edit.phone} onChange={(e) => setEdit({ ...edit, phone: e.target.value })} /></Field>
@@ -586,7 +591,12 @@ function Guests({ s }: { s: Space }) {
                   </td>
                 </tr>
               ))}
-              {data.length === 0 && <tr><td colSpan={7} className="py-8 text-center text-muted">Belum ada tamu.</td></tr>}
+              {data.length === 0 && (
+                <tr><td colSpan={7} className="py-10 text-center">
+                  <p className="font-semibold">Belum ada tamu</p>
+                  <p className="mx-auto mt-1 max-w-sm text-muted">Tambahkan satu per satu, atau impor daftar dari Excel/CSV sekaligus. Tiap tamu mendapat tautan dan QR pribadi.</p>
+                </td></tr>
+              )}
             </tbody>
           </table>
         </div>
@@ -614,7 +624,7 @@ function Send({ s }: { s: Space }) {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
       <div className="card self-start">
-        <h2 className="mb-2 font-semibold">Pesan WhatsApp</h2>
+        <h2 className="h-section mb-2">Pesan WhatsApp</h2>
         <p className="mb-2 text-sm text-muted">Gunakan {'{nama}'} dan {'{link}'}. Setiap tamu mendapat tautan pribadinya.</p>
         <textarea className="input" rows={8} value={msg} onChange={(e) => setMsg(e.target.value)} maxLength={1000} />
         <ErrorText error={saveMsg.error} />
@@ -627,18 +637,18 @@ function Send({ s }: { s: Space }) {
         <p className="mt-4 text-sm text-muted">Tautan umum (tamu tanpa daftar): <br /><code className="break-all">{location.origin}/u/{s.slug}</code></p>
       </div>
       <div className="card p-0">
-        <div className="flex items-center justify-between border-b border-stone-200 p-4">
+        <div className="flex items-center justify-between border-b border-line p-4">
           <b>{list.length} tamu</b>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={onlyUnsent} onChange={(e) => setOnlyUnsent(e.target.checked)} /> Hanya yang belum dikirim</label>
         </div>
         <ul>
           {list.map((g) => (
-            <li key={g.id} className="flex items-center justify-between gap-2 border-b border-stone-100 px-4 py-3">
+            <li key={g.id} className="flex items-center justify-between gap-2 border-b border-line/60 px-4 py-3">
               <div><b>{g.name}</b><br /><span className="text-xs text-muted">{g.phone || 'tanpa nomor'}{g.sent_at ? ' · terkirim ' + fmtDateTime(g.sent_at) : ''}</span></div>
               {g.phone ? (
                 <button className="btn btn-sm" onClick={() => open(g)}>{g.sent_at ? 'Kirim ulang' : 'Kirim WA'}</button>
               ) : (
-                <button className="btn-ghost btn-sm" onClick={() => navigator.clipboard.writeText(link(g))}>Salin tautan</button>
+                <CopyButton text={link(g)} />
               )}
             </li>
           ))}
@@ -660,7 +670,12 @@ function Wishes({ s }: { s: Space }) {
   if (!data) return <Loading />
   return (
     <div className="space-y-3">
-      {data.length === 0 && <p className="text-muted">Belum ada ucapan.</p>}
+      {data.length === 0 && (
+        <div className="card">
+          <h2 className="h-section">Belum ada ucapan</h2>
+          <p className="mt-1 max-w-prose text-muted">Ucapan dan doa dari tamu masuk ke sini setelah undangan terbit. Anda bisa menyembunyikan ucapan yang tidak pantas.</p>
+        </div>
+      )}
       {data.map((w) => (
         <div key={w.id} className={`card flex items-start justify-between gap-3 ${w.hidden ? 'opacity-50' : ''}`}>
           <div><b>{w.name}</b> <span className="text-xs text-muted">{fmtDateTime(w.created_at)}</span><p className="mt-1 whitespace-pre-line">{w.message}</p></div>
@@ -682,18 +697,18 @@ function Gifts({ s }: { s: Space }) {
     <div className="grid gap-6 lg:grid-cols-2">
       {s.role === 'owner' ? <GiftAccounts s={s} /> : <p className="card text-sm text-muted">Hanya pemilik space yang dapat mengubah rekening penerima.</p>}
       <div className="card p-0">
-        <div className="flex items-center justify-between border-b border-stone-200 p-4">
+        <div className="flex items-center justify-between border-b border-line p-4">
           <b>Konfirmasi hadiah dari tamu</b>
           <a className="btn-ghost btn-sm" href={`/v1/spaces/${s.id}/gifts.xlsx`}>Ekspor Excel</a>
         </div>
         <ul>
           {data?.map((g) => (
-            <li key={g.id} className="border-b border-stone-100 px-4 py-3">
+            <li key={g.id} className="border-b border-line/60 px-4 py-3">
               <b>{g.name}</b> · {g.method}{g.amount ? ` · ${rp(g.amount)}` : ''}<br />
               <span className="text-xs text-muted">{fmtDateTime(g.created_at)}{g.note ? ' · ' + g.note : ''}</span>
             </li>
           ))}
-          {data?.length === 0 && <li className="p-4 text-muted">Belum ada konfirmasi.</li>}
+          {data?.length === 0 && <li className="p-4 text-muted">Belum ada konfirmasi. Tamu yang mengirim hadiah lewat undangan tercatat di sini.</li>}
         </ul>
       </div>
     </div>
@@ -715,10 +730,10 @@ function GiftAccounts({ s }: { s: Space }) {
   }
   return (
     <form className="card" onSubmit={submit}>
-      <h2 className="font-semibold">Rekening dan QRIS penerima</h2>
+      <h2 className="h-section">Rekening dan QRIS penerima</h2>
       <p className="mb-3 text-sm text-muted">Dana langsung masuk ke rekening Anda; datengin.id tidak memegang dana. Setiap perubahan dicatat.</p>
       {accounts.map((a, i) => (
-        <div key={i} className="mb-3 grid gap-2 rounded-xl border border-stone-200 p-3 sm:grid-cols-3">
+        <div key={i} className="mb-3 grid gap-2 rounded-lg border border-line p-3 sm:grid-cols-3">
           {(['bank', 'number', 'holder'] as const).map((k) => (
             <input key={k} className="input" required placeholder={{ bank: 'Bank', number: 'Nomor rekening', holder: 'Atas nama' }[k]} value={a[k]}
               onChange={(e) => setAccounts(accounts.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)))} />
@@ -735,7 +750,7 @@ function GiftAccounts({ s }: { s: Space }) {
         <input className="input" type="password" required value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" />
       </Field>
       <ErrorText error={act.error} />
-      {saved && <p className="mb-2 text-sm text-accent">Tersimpan.</p>}
+      {saved && <p role="status" className="enter mb-2 text-sm font-semibold text-accent">Tersimpan.</p>}
       <button className="btn" disabled={act.busy}>Simpan</button>
     </form>
   )
@@ -752,10 +767,10 @@ function CheckinSettings({ s }: { s: Space }) {
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <div className="card">
-        <h2 className="font-semibold">Tautan pemindai petugas</h2>
+        <h2 className="h-section">Tautan pemindai petugas</h2>
         <p className="mt-1 text-sm text-muted">Bagikan tautan dan PIN kepada petugas. Pemindai berjalan di HP mana pun dan tetap bekerja saat sinyal hilang.</p>
-        <code className="mt-3 block rounded-lg bg-stone-100 p-3 text-sm break-all">{url}</code>
-        <button className="btn-ghost btn-sm mt-2" onClick={() => navigator.clipboard.writeText(url)}>Salin tautan</button>
+        <code className="mt-3 block rounded-lg bg-sand p-3 text-sm break-all">{url}</code>
+        <CopyButton text={url} className="btn-ghost btn-sm mt-2" />
         <form className="mt-6" onSubmit={(e) => {
           e.preventDefault()
           const pin = String(new FormData(e.currentTarget).get('pin'))
@@ -767,12 +782,12 @@ function CheckinSettings({ s }: { s: Space }) {
             <input className="input" name="pin" required pattern="[0-9]{6}" inputMode="numeric" maxLength={6} />
           </Field>
           <ErrorText error={act.error} />
-          {done && <p className="mb-2 text-sm text-accent">PIN disimpan.</p>}
+          {done && <p role="status" className="enter mb-2 text-sm font-semibold text-accent">PIN disimpan.</p>}
           <button className="btn" disabled={act.busy}>Simpan PIN</button>
         </form>
       </div>
       <div className="card">
-        <h2 className="font-semibold">Panduan hari acara</h2>
+        <h2 className="h-section">Panduan hari acara</h2>
         <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm">
           <li>Sehari sebelumnya, buka tautan di HP petugas saat masih ada sinyal, masukkan PIN, dan tunggu "Data siap offline".</li>
           <li>Aktifkan <b>Mode latihan</b> dan coba pindai beberapa QR. Data latihan tidak masuk laporan.</li>
@@ -811,7 +826,7 @@ function Settings({ s }: { s: Space }) {
         const body = { title: f.get('title'), lock_device: f.get('lock_device') === 'on', pin: pinMode === 'keep' ? null : pinMode === 'off' ? '' : f.get('pin') }
         general.run(() => api(`/v1/spaces/${s.id}/settings`, { method: 'PUT', body })).then((ok) => { if (ok) { setSaved('Pengaturan disimpan'); refresh() } })
       }}>
-        <h2 className="mb-3 font-semibold">Umum dan keamanan</h2>
+        <h2 className="h-section mb-3">Umum dan keamanan</h2>
         <Field label="Judul undangan"><input className="input" name="title" defaultValue={s.title} required minLength={2} maxLength={120} /></Field>
         <Field label="PIN undangan" hint={s.package.features.pin ? 'Tamu harus memasukkan PIN sebelum membuka undangan.' : 'Tersedia di paket Hadir ke atas.'}>
           <select className="input mb-2" name="pin_mode" defaultValue="keep" disabled={!s.package.features.pin}>
@@ -826,7 +841,7 @@ function Settings({ s }: { s: Space }) {
           <span><b>Kunci satu perangkat</b><br /><span className="text-muted">Tautan pribadi hanya menampilkan nama dan QR tamu di perangkat pertama yang membukanya.</span></span>
         </label>
         <ErrorText error={general.error} />
-        {saved && <p className="mb-2 text-sm text-accent">{saved}</p>}
+        {saved && <p role="status" className="enter mb-2 text-sm font-semibold text-accent">{saved}</p>}
         <button className="btn" disabled={general.busy}>Simpan</button>
       </form>
 
@@ -835,7 +850,7 @@ function Settings({ s }: { s: Space }) {
         const slug = String(new FormData(e.currentTarget).get('slug'))
         slugAct.run(() => api(`/v1/spaces/${s.id}/slug`, { method: 'PUT', body: { slug } })).then((ok) => { if (ok) { setSaved('Alamat diganti'); refresh() } })
       }}>
-        <h2 className="mb-3 font-semibold">Alamat undangan</h2>
+        <h2 className="h-section mb-3">Alamat undangan</h2>
         <Field label="Alamat" hint={s.slug_changed || s.has_sent ? 'Alamat sudah dikunci (sudah diganti sekali atau undangan sudah dikirim).' : 'Hanya bisa diganti sekali, sebelum undangan dikirim.'}>
           <input className="input" name="slug" defaultValue={s.slug} required pattern="[a-z0-9][a-z0-9\-]{1,38}[a-z0-9]" disabled={s.slug_changed || s.has_sent} />
         </Field>
@@ -856,11 +871,11 @@ function Members({ s }: { s: Space }) {
   const act = useAction()
   return (
     <div className="card self-start">
-      <h2 className="mb-1 font-semibold">Co-admin</h2>
+      <h2 className="h-section mb-1">Co-admin</h2>
       <p className="mb-3 text-sm text-muted">Maksimal 2 co-admin. Co-admin mengelola isi dan tamu, tetapi tidak melihat pembayaran.</p>
       <ul className="mb-3">
         {data?.map((m) => (
-          <li key={m.id} className="flex items-center justify-between border-b border-stone-100 py-2 text-sm">
+          <li key={m.id} className="flex items-center justify-between border-b border-line/60 py-2 text-sm">
             <span><b>{m.name}</b> · {m.email} {m.role === 'owner' && <Badge>Pemilik</Badge>}</span>
             {s.role === 'owner' && m.role === 'coadmin' && (
               <button className="text-red-700" onClick={() => confirm('Hapus co-admin ini?') &&
@@ -896,13 +911,13 @@ function Billing({ s }: { s: Space }) {
   }, [code])
   return (
     <div id="paket" className="card self-start">
-      <h2 className="mb-1 font-semibold">{s.paid ? 'Naik paket' : 'Pilih paket'}</h2>
+      <h2 className="h-section mb-1">{s.paid ? 'Naik paket' : 'Pilih paket'}</h2>
       <p className="mb-3 text-sm text-muted">Paket saat ini: <b>{s.package.name}</b>{s.paid ? '. Naik paket cukup membayar selisihnya; data tetap utuh.' : ''}</p>
       {options.length === 0 ? <p className="text-sm">Anda sudah di paket tertinggi yang tersedia.</p> : (
         <>
           <div className="mb-3 grid gap-2">
             {options.map((p) => (
-              <label key={p.code} className={`flex cursor-pointer items-center justify-between rounded-xl border-2 p-3 ${code === p.code ? 'border-brand' : 'border-stone-200'}`}>
+              <label key={p.code} className={`flex cursor-pointer items-center justify-between rounded-lg border-2 p-3 transition-colors ${code === p.code ? 'border-brand' : 'border-line hover:border-ink/40'}`}>
                 <span><input type="radio" name="pkg" className="mr-2" checked={code === p.code} onChange={() => setCode(p.code)} /><b>{p.name}</b></span>
                 <span>{rp(p.price)}</span>
               </label>
@@ -924,7 +939,7 @@ function Billing({ s }: { s: Space }) {
           )}
           <ErrorText error={act.error} />
           {order ? (
-            <p className="rounded-xl bg-teal-50 p-3 text-sm">Pesanan <b>{order.number}</b> dibuat. <Link className="text-brand underline" to={`/app/pesanan/${order.id}`}>Lihat instruksi pembayaran</Link></p>
+            <p className="rounded-lg bg-teal-50 p-3 text-sm">Pesanan <b>{order.number}</b> dibuat. <Link className="text-brand underline" to={`/app/pesanan/${order.id}`}>Lihat instruksi pembayaran</Link></p>
           ) : (
             <button className="btn w-full" disabled={!quote || act.busy}
               onClick={() => act.run(async () => setOrder(await api(`/v1/spaces/${s.id}/orders`, { body: { package_code: code, promo_code: promo } })))}>
