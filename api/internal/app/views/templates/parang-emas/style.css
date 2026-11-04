@@ -228,13 +228,13 @@ body.dtg-custom:not(:has(.dtg-wm)) .pe-main {
   color: var(--pe-muted);
 }
 
-/* Kayon / Gunungan pointed-arch window framing the Pendopo illustration. */
+/* Kayon / Gunungan pointed-arch window framing the couple portrait. */
 .pe-kayon-arch {
   position: relative;
   margin: 2px auto 0;
-  width: min(76%, 248px);
-  aspect-ratio: 3 / 3.55;
-  border-radius: 50% 50% 12px 12px / 36% 36% 12px 12px;
+  width: min(82%, 272px);
+  aspect-ratio: 3 / 3.75;
+  border-radius: 50% 50% 12px 12px / 34% 34% 12px 12px;
   border: 2px solid var(--pe-border);
   box-shadow: 0 0 0 3px var(--pe-paper), 0 0 0 4.5px var(--pe-border);
   overflow: hidden;
@@ -245,7 +245,7 @@ body.dtg-custom:not(:has(.dtg-wm)) .pe-main {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 42%;
+  object-position: center 22%;
   transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -580,6 +580,7 @@ body.dtg-custom:not(:has(.dtg-wm)) .pe-main {
 
 .pe-sec {
   padding: 28px 0;
+  scroll-margin-top: 60px;
   border-bottom: 1.5px solid color-mix(in srgb, var(--pe-border) 48%, transparent);
 }
 
@@ -755,6 +756,7 @@ body.dtg-custom:not(:has(.dtg-wm)) .pe-main {
   width: 100%;
   aspect-ratio: 16 / 10;
   object-fit: cover;
+  object-position: center 24%;
   border-bottom: 1.5px solid var(--pe-border);
 }
 
@@ -1061,6 +1063,7 @@ body.dtg-custom:not(:has(.dtg-wm)) .pe-main {
   width: 100%;
   aspect-ratio: 4 / 5;
   object-fit: cover;
+  object-position: center 22%;
   border-radius: 8px;
   border: 1px solid var(--pe-border);
 }
@@ -1128,6 +1131,7 @@ body.dtg-custom:not(:has(.dtg-wm)) .pe-main {
   min-height: 46px;
   margin-top: 5px;
   padding: 10px 12px;
+  scroll-margin-bottom: 104px;
   background: #ffffff;
   color: var(--t);
   border: 1.5px solid var(--pe-border);

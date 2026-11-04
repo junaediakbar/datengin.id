@@ -809,7 +809,7 @@ var demoHosts = map[string][3]string{
 	"aqiqah":      {"Aqiqah Aisyah", "Aisyah Nur Zahra", "Putri dari Bapak Fajar & Ibu Laila"},
 	"khitanan":    {"Khitanan Arka", "Arka Pratama", "Putra dari Bapak Hadi & Ibu Sari"},
 	"ulang_tahun": {"Raka's 30th!", "Raka Aditya", "Ayo datang & berpesta!"},
-	"wisuda":      {"Syukuran Wisuda Nadia", "Nadia Putri, S.Ds.", "Desain Komunikasi Visual — ITB"},
+	"wisuda":      {"Syukuran Wisuda Nadia", "Nadia Putri, S.Ds.", "Desain Komunikasi Visual, ITB"},
 	"gathering":   {"Gathering Tim 2027", "PT Maju Bersama", "Malam keakraban seluruh karyawan"},
 }
 
@@ -844,6 +844,21 @@ func (a *App) demoView(c *gin.Context) {
 		d.C.Hosts = map[string]string{"name": demo[1], "detail": demo[2]}
 		d.C.Opening = "Dengan penuh syukur, kami mengundang Bapak/Ibu/Saudara/i untuk hadir di acara kami."
 	}
+	if qTitle := strings.TrimSpace(c.Query("title")); qTitle != "" {
+		r := []rune(qTitle)
+		if len(r) > 80 {
+			qTitle = string(r[:80])
+		}
+		d.Title = qTitle
+	}
+	// Classic templates render the built-in layout, which only shows a cover photo when the host
+	// uploads one. In the demo the concept illustration stands in for it, so the preview shows the
+	// artwork the guest actually gets. Styled templates keep their own cover assets untouched.
+	if assets.HTML == "" {
+		if p := d.Theme["preview"]; p != "" {
+			d.C.Cover = p
+		}
+	}
 	for _, k := range []string{"opening", "hosts", "sessions", "rsvp", "gift", "wishes", "closing"} {
 		d.C.Sections = append(d.C.Sections, struct {
 			Key     string `json:"key"`
@@ -862,7 +877,15 @@ func (a *App) demoView(c *gin.Context) {
 	d.FirstStart = start
 	d.Gift = &giftInfo{Accounts: []struct{ Bank, Number, Holder string }{{"BCA", "1234567890", "Rina Lestari"}}}
 	d.Wishes = []wishView{{"Sinta", "Selamat ya, semoga bahagia selalu!", time.Now()}}
-	d.Guest = &guestView{Name: "Bapak/Ibu Tamu", RSVP: "pending", PaxLimit: 2}
+	guestName := "Bapak/Ibu Tamu"
+	if qGuest := strings.TrimSpace(c.Query("guest")); qGuest != "" {
+		r := []rune(qGuest)
+		if len(r) > 80 {
+			qGuest = string(r[:80])
+		}
+		guestName = qGuest
+	}
+	d.Guest = &guestView{Name: guestName, RSVP: "pending", PaxLimit: 2}
 	a.renderInvite(c, d)
 }
 

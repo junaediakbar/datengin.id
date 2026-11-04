@@ -19,7 +19,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const qc = useQueryClient()
   const nav = useNavigate()
   if (isLoading) return <Loading />
-  if (!me) return <Navigate to={`/masuk?next=${encodeURIComponent(loc.pathname)}`} replace />
+  if (!me) return <Navigate to={`/masuk?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />
   const logout = async () => {
     await api('/v1/auth/logout', { method: 'POST' })
     qc.clear()
@@ -167,12 +167,14 @@ const slugify = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0
 export function NewSpace() {
   const nav = useNavigate()
   const qc = useQueryClient()
-  const [type, setType] = useState('')
+  const params = new URLSearchParams(useLocation().search)
+  const initialType = params.get('type') ?? ''
+  const [type, setType] = useState(initialType in EVENT_TYPES ? initialType : '')
   const [hosts, setHosts] = useState<Record<string, string>>({})
   const [title, setTitle] = useState('')
   const [slug, setSlug] = useState('')
   const [slugTouched, setSlugTouched] = useState(false)
-  const [tpl, setTpl] = useState('')
+  const [tpl, setTpl] = useState(params.get('template') ?? '')
   const [slugState, setSlugState] = useState<{ valid: boolean; available: boolean } | null>(null)
   const { busy, error, run } = useAction()
   const { data: templates } = useQuery({

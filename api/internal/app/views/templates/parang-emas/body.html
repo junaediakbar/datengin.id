@@ -14,9 +14,11 @@
 
         <figure class="pe-kayon-arch">
           {{if .C.Cover}}
-          <img src="{{.C.Cover}}" alt="Sampul acara {{.Title}}" width="900" height="1200" fetchpriority="high" decoding="async">
+          <img src="{{.C.Cover}}" alt="Foto sampul {{.Title}}" width="900" height="1200" fetchpriority="high" decoding="async">
+          {{else if .Demo}}
+          <img src="/templates/parang-emas/prewed-cover.webp" alt="Contoh foto pre-wedding pasangan berbusana adat Jawa kebaya sogan dan beskap batik Parang Emas" width="900" height="1200" fetchpriority="high" decoding="async">
           {{else}}
-          <img src="/templates/parang-emas/pendopo-cover.webp" alt="Ilustrasi Pendopo Joglo kayu jati berukir dengan tirai batik Parang Emas dan lampu kuningan" width="900" height="1200" fetchpriority="high" decoding="async">
+          <img src="/templates/parang-emas/pendopo-cover.webp" alt="Ilustrasi Pendopo Joglo kayu jati berukir dengan tirai batik Parang Emas" width="900" height="1200" fetchpriority="high" decoding="async">
           {{end}}
           <div class="pe-arch-crest" aria-hidden="true">
             <svg viewBox="0 0 64 28" width="52" height="23" fill="none">
@@ -141,10 +143,16 @@
 
       <article class="pe-kayon-card" id="kayon-card">
         <div class="pe-kayon-front" id="kayon-front">
+          {{if .Demo}}
+          <img src="/templates/parang-emas/prewed-couple-close.webp" alt="Contoh potret pre-wedding pasangan berbusana adat Jawa di depan gebyok ukir" width="1280" height="800" loading="lazy" decoding="async">
+          {{else if .C.Gallery}}
+          <img src="{{index .C.Gallery 0}}" alt="Potret pilihan {{.Title}}" width="1280" height="800" loading="lazy" decoding="async">
+          {{else}}
           <img src="/templates/parang-emas/kayon-gunungan.webp" alt="Ilustrasi Gunungan Kayon prada emas di atas kain batik tulis Parang Sogan" width="1280" height="800" loading="lazy" decoding="async">
+          {{end}}
           <div class="pe-kayon-bar">
             <div>
-              <span class="pe-kicker">Filosofi Keraton</span>
+              <span class="pe-kicker">{{if .Demo}}Potret Pratinjau &amp; Filosofi{{else}}Filosofi Keraton{{end}}</span>
               <strong class="pe-bar-title">Makna Batik Parang &amp; Kayon</strong>
             </div>
             <button class="pe-chip pe-chip--solid" id="kayon-open" type="button" aria-expanded="false" aria-controls="kayon-back">Baca filosofi</button>
@@ -173,7 +181,7 @@
             </div>
             {{end}}
           </dl>
-          <button class="pe-chip" id="kayon-close" type="button">Tampilkan lukisan Kayon</button>
+          <button class="pe-chip" id="kayon-close" type="button">{{if .Demo}}Tampilkan potret pasangan{{else}}Tampilkan bingkai depan{{end}}</button>
         </div>
       </article>
     </section>
@@ -254,7 +262,7 @@
     <section class="pe-sec" id="galeri" data-nav-sec data-reveal>
       <div class="pe-sec-head">
         <p class="pe-kicker">Bingkai Kenangan</p>
-        <h2 class="pe-h2">Galeri Suasana</h2>
+        <h2 class="pe-h2">Galeri Pre-Wedding</h2>
         <div class="pe-gal-toolbar" role="group" aria-label="Pengaturan tampilan galeri">
           <button class="pe-chip is-active" type="button" data-gal-view="carousel" aria-pressed="true">Geser</button>
           <button class="pe-chip" type="button" data-gal-view="grid" aria-pressed="false">Kisi</button>
@@ -263,7 +271,7 @@
       </div>
 
       {{if and .Demo (not .C.Gallery)}}
-      <p class="pe-demo-banner">Contoh ilustrasi suasana untuk pratinjau template Parang Emas. Pada undangan asli, bagian ini menampilkan foto unggahan penyelenggara. Geser atau ketuk gambar untuk melihat layar penuh.</p>
+      <p class="pe-demo-banner">Contoh foto pre-wedding untuk pratinjau template Parang Emas. Pada undangan asli, galeri menampilkan foto pasangan unggahan penyelenggara. Geser atau ketuk foto untuk layar penuh.</p>
       {{end}}
 
       <div class="pe-gallery" id="pe-gallery" data-view="carousel">
@@ -278,27 +286,27 @@
           {{end}}
         {{else}}
           <figure class="pe-frame">
-            <button class="pe-frame-btn" type="button" data-lb-src="/templates/parang-emas/gebyok-pelaminan.webp" data-lb-cap="Ilustrasi pratinjau 1: Pelaminan Gebyok jati ukir &amp; ronce melati">
-              <img src="/templates/parang-emas/gebyok-pelaminan.webp" alt="Ilustrasi panggung pelaminan Gebyok kayu jati ukir dengan ronce melati dan kembar mayang" width="800" height="1000" loading="lazy" decoding="async">
-              <span class="pe-frame-cap">Pelaminan Gebyok · Perbesar</span>
+            <button class="pe-frame-btn" type="button" data-lb-src="/templates/parang-emas/prewed-garden-walk.webp" data-lb-cap="Contoh pre-wedding 1: Langkah bersama di pelataran taman keraton">
+              <img src="/templates/parang-emas/prewed-garden-walk.webp" alt="Contoh foto pre-wedding pasangan berbusana adat Jawa berjalan bergandengan di taman keraton saat senja" width="800" height="1000" loading="lazy" decoding="async">
+              <span class="pe-frame-cap">Taman Senja · Perbesar</span>
             </button>
           </figure>
           <figure class="pe-frame">
-            <button class="pe-frame-btn" type="button" data-lb-src="/templates/parang-emas/seserahan-batik.webp" data-lb-cap="Ilustrasi pratinjau 2: Lipatan kain Batik Parang Emas &amp; bokor melati">
-              <img src="/templates/parang-emas/seserahan-batik.webp" alt="Ilustrasi lipatan kain batik tulis Parang Emas di atas baki kayu jati dengan bokor bunga melati" width="800" height="1000" loading="lazy" decoding="async">
-              <span class="pe-frame-cap">Batik &amp; Seserahan · Perbesar</span>
+            <button class="pe-frame-btn" type="button" data-lb-src="/templates/parang-emas/prewed-lantern-evening.webp" data-lb-cap="Contoh pre-wedding 2: Suasana malam lentera di beranda pendopo">
+              <img src="/templates/parang-emas/prewed-lantern-evening.webp" alt="Contoh foto pre-wedding pasangan berbusana kebaya sogan dan beskap di beranda pendopo berlentera hangat" width="800" height="1000" loading="lazy" decoding="async">
+              <span class="pe-frame-cap">Beranda Lentera · Perbesar</span>
             </button>
           </figure>
           <figure class="pe-frame">
-            <button class="pe-frame-btn" type="button" data-lb-src="/templates/parang-emas/pendopo-cover.webp" data-lb-cap="Ilustrasi pratinjau 3: Pendopo Joglo senja &amp; lampu gantung kuningan">
-              <img src="/templates/parang-emas/pendopo-cover.webp" alt="Ilustrasi Pendopo Joglo kayu jati saat senja dengan tirai batik Parang Sogan" width="900" height="1200" loading="lazy" decoding="async">
-              <span class="pe-frame-cap">Pendopo Senja · Perbesar</span>
+            <button class="pe-frame-btn" type="button" data-lb-src="/templates/parang-emas/prewed-cover.webp" data-lb-cap="Contoh pre-wedding 3: Busana kebaya beludru sogan &amp; batik Parang Emas">
+              <img src="/templates/parang-emas/prewed-cover.webp" alt="Contoh potret pre-wedding pasangan di bawah Pendopo Joglo kayu jati" width="900" height="1200" loading="lazy" decoding="async">
+              <span class="pe-frame-cap">Pendopo Joglo · Perbesar</span>
             </button>
           </figure>
           <figure class="pe-frame">
-            <button class="pe-frame-btn" type="button" data-lb-src="/templates/parang-emas/kayon-gunungan.webp" data-lb-cap="Ilustrasi pratinjau 4: Gunungan Kayon prada emas di atas kain sogan">
-              <img src="/templates/parang-emas/kayon-gunungan.webp" alt="Ilustrasi Gunungan Kayon wayang kulit prada emas di atas kain batik Parang" width="1280" height="800" loading="lazy" decoding="async">
-              <span class="pe-frame-cap">Gunungan Kayon · Perbesar</span>
+            <button class="pe-frame-btn" type="button" data-lb-src="/templates/parang-emas/prewed-couple-close.webp" data-lb-cap="Contoh pre-wedding 4: Potret hangat di depan gebyok ukir jati">
+              <img src="/templates/parang-emas/prewed-couple-close.webp" alt="Contoh potret dekat pasangan berbusana adat Jawa di depan gebyok ukir" width="1280" height="800" loading="lazy" decoding="async">
+              <span class="pe-frame-cap">Gebyok Ukir · Perbesar</span>
             </button>
           </figure>
         {{end}}
@@ -609,7 +617,7 @@
         <span class="pe-session-badge" id="pe-lb-counter">1 / 4</span>
         <button class="pe-chip" type="button" id="pe-lb-close">Tutup (Esc)</button>
       </div>
-      <img id="pe-lb-img" src="/templates/parang-emas/gebyok-pelaminan.webp" alt="" width="800" height="1000">
+      <img id="pe-lb-img" src="/templates/parang-emas/prewed-garden-walk.webp" alt="" width="800" height="1000">
       <div class="pe-lb-foot">
         <p id="pe-lb-caption"></p>
         <div class="pe-lb-nav">

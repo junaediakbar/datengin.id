@@ -170,22 +170,132 @@ const SAMPLE_TITLES: Record<string, string> = {
   gathering: 'Gathering Tim 2027',
 }
 
+type ConceptWorldId = '' | 'nusantara' | 'sakral' | 'editorial' | 'perayaan' | 'malam'
+
+const CONCEPT_WORLDS: { id: ConceptWorldId; label: string; summary: string }[] = [
+  { id: '', label: 'Semua konsep', summary: 'Seluruh medium visual: batik prada, iluminasi mihrab, kertas kapas, potongan kertas 3D, hingga ukiran Art Deco malam.' },
+  { id: 'nusantara', label: 'Kriya Nusantara', summary: 'Tekstil batik soga prada emas dan cat air ukiran kayu gebyok Jawa berhias ronce melati.' },
+  { id: 'sakral', label: 'Taman & Pelataran', summary: 'Gerbang mihrab zamrud, ubin porselen halaman air mancur, dan herbarium botani hijau sage.' },
+  { id: 'editorial', label: 'Editorial & Kampus', summary: 'Tipografi cetak letterpress kontras tinggi, amplop kapas segel lilin, dan arsitektur wisuda.' },
+  { id: 'perayaan', label: 'Pesta & Kertas', summary: 'Sampul piringan hitam retro 1970-an dan diorama kertas gunting berlapis 3D penuh warna.' },
+  { id: 'malam', label: 'Gala Malam', summary: 'Ukiran garis emas Art Deco di atas kertas arang beludru untuk resepsi dan jamuan malam.' },
+]
+
+const TEMPLATE_CONCEPTS: Record<
+  string,
+  { world: Exclude<ConceptWorldId, ''>; medium: string; motif: string }
+> = {
+  'Parang Emas': {
+    world: 'nusantara',
+    medium: 'Batik Soga & Prada Emas',
+    motif: 'Lereng parang tulis keraton dengan sapuan serbuk emas dan bunga kantil.',
+  },
+  'Sekar Jingga': {
+    world: 'nusantara',
+    medium: 'Cat Air Gebyok & Ronce',
+    motif: 'Lengkung kayu ukir Jawa soga tua dengan untaian melati dan cempaka jingga.',
+  },
+  'Mihrab Zamrud': {
+    world: 'sakral',
+    medium: 'Iluminasi Girih & Kuningan',
+    motif: 'Relung marmer hijau zamrud berpola bintang geometris dan lentera gantung.',
+  },
+  Zamrud: {
+    world: 'sakral',
+    medium: 'Guas Ubin Porselen',
+    motif: 'Pelataran teduh berlapis keramik zamrud dengan air mancur batu segi delapan.',
+  },
+  'Sage Botani': {
+    world: 'sakral',
+    medium: 'Herbarium Cat Air',
+    motif: 'Rangkaian ranting eukaliptus sage, pakis, dan mawar kebun di atas kertas alami.',
+  },
+  'Taman Merak': {
+    world: 'sakral',
+    medium: 'Lukisan Dinding Chinoiserie',
+    motif: 'Air terjun berkabut, pohon berbunga, dan merak bertengger dalam palet hijau sage.',
+  },
+  'Sampul Editorial': {
+    world: 'editorial',
+    medium: 'Kolase Letterpress Swiss',
+    motif: 'Tangga arsitektural kontras tinggi hitam-putih dengan aksen merah vermilion.',
+  },
+  'Hening Putih': {
+    world: 'editorial',
+    medium: 'Kertas Kapas & Segel Lilin',
+    motif: 'Amplop tepi sobek alami di atas batu travertine bersama anggrek putih.',
+  },
+  Toga: {
+    world: 'editorial',
+    medium: 'Tinta Arsitektur Kampus',
+    motif: 'Pilar perpustakaan klasik, topi toga rumbai emas, dan gulungan diploma.',
+  },
+  'Groovy 70': {
+    world: 'perayaan',
+    medium: 'Cetak Saring Piringan 70-an',
+    motif: 'Sampul vinyl mustard-terakota dengan tiket konser perforasi dan Polaroid.',
+  },
+  Ceria: {
+    world: 'perayaan',
+    medium: 'Diorama Kertas Berlapis 3D',
+    motif: 'Balon udara kertas terakota, awan berlapis, dan bendera pesta anak.',
+  },
+  'Senja Malam': {
+    world: 'malam',
+    medium: 'Ukiran Emas Art Deco',
+    motif: 'Lengkungan simetris berlapis emas hangat dan lentera kristal malam hari.',
+  },
+}
+
+function getConcept(t: Template) {
+  return (
+    TEMPLATE_CONCEPTS[t.name] ?? {
+      world: 'editorial' as const,
+      medium: 'Tipografi Cetak',
+      motif: `Komposisi undangan dengan huruf ${t.theme.font}.`,
+    }
+  )
+}
+
+function buildDemoUrl(id: string, customTitle: string, customGuest: string) {
+  const qs = new URLSearchParams()
+  if (customTitle.trim()) qs.set('title', customTitle.trim())
+  if (customGuest.trim()) qs.set('guest', customGuest.trim())
+  const s = qs.toString()
+  return s ? `/demo/${id}?${s}` : `/demo/${id}`
+}
+
+function buildUseHref(t: Template, selectedType: string) {
+  const qs = new URLSearchParams()
+  const ev = selectedType && t.event_types.includes(selectedType) ? selectedType : (t.event_types[0] ?? 'pernikahan')
+  qs.set('type', ev)
+  if (t.tier === 'standard') qs.set('template', t.id)
+  return `/app/baru?${qs.toString()}`
+}
+
+type CardViewMode = 'art' | 'ticket' | 'spec'
+
 function TemplatePreviewModal({
   templates,
   activeId,
+  customTitle,
+  customGuest,
+  selectedType,
   onSelect,
   onClose,
 }: {
   templates: Template[]
   activeId: string
+  customTitle: string
+  customGuest: string
+  selectedType: string
   onSelect: (id: string) => void
   onClose: () => void
 }) {
-  const [loadedId, setLoadedId] = useState('')
+  const [loadedKey, setLoadedKey] = useState('')
   const closeRef = useRef<HTMLButtonElement>(null)
   const idx = templates.findIndex((t) => t.id === activeId)
   const active = idx >= 0 ? templates[idx] : templates[0]
-  const frameReady = loadedId === active?.id
 
   useEffect(() => {
     closeRef.current?.focus()
@@ -202,6 +312,9 @@ function TemplatePreviewModal({
   }, [onClose])
 
   if (!active) return null
+
+  const demoSrc = buildDemoUrl(active.id, customTitle, customGuest)
+  const frameReady = loadedKey === demoSrc
 
   const step = (delta: number) => {
     const next = templates[(idx + delta + templates.length) % templates.length]
@@ -230,12 +343,12 @@ function TemplatePreviewModal({
             </p>
           )}
           <iframe
-            key={active.id}
-            src={`/demo/${active.id}`}
+            key={demoSrc}
+            src={demoSrc}
             title={`Pratinjau mobile template ${active.name}`}
             width={440}
             height={780}
-            onLoad={() => setLoadedId(active.id)}
+            onLoad={() => setLoadedKey(demoSrc)}
             className="size-full border-0 bg-white"
           />
         </div>
@@ -250,10 +363,10 @@ function TemplatePreviewModal({
             </button>
           </div>
           <div className="flex items-center gap-1.5">
-            <a href={`/demo/${active.id}`} target="_blank" rel="noopener" className="btn-ghost btn-sm">
+            <a href={demoSrc} target="_blank" rel="noopener" className="btn-ghost btn-sm">
               Tab baru
             </a>
-            <Link to="/daftar" className="btn btn-sm">
+            <Link to={buildUseHref(active, selectedType)} className="btn btn-sm">
               Pakai
             </Link>
           </div>
@@ -263,11 +376,153 @@ function TemplatePreviewModal({
   )
 }
 
+function TemplateCompareModal({
+  items,
+  customTitle,
+  customGuest,
+  selectedType,
+  onClose,
+}: {
+  items: [Template, Template]
+  customTitle: string
+  customGuest: string
+  selectedType: string
+  onClose: () => void
+}) {
+  const closeRef = useRef<HTMLButtonElement>(null)
+  const [loaded, setLoaded] = useState<Record<string, boolean>>({})
+
+  useEffect(() => {
+    closeRef.current?.focus()
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [onClose])
+
+  return (
+    <div className="fixed inset-0 z-40 grid place-items-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="tpl-compare-title">
+      <div className="fixed inset-0 bg-ink/75" onClick={onClose} aria-hidden="true" />
+      <div className="relative z-10 flex h-dvh w-full max-w-5xl flex-col overflow-hidden bg-cream sm:h-[min(880px,calc(100dvh-2rem))] sm:rounded-xl sm:border sm:border-line">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-white px-4 py-2.5">
+          <div>
+            <h2 id="tpl-compare-title" className="font-display text-lg font-semibold sm:text-xl">
+              Bandingkan 2 Konsep Berdampingan
+            </h2>
+            <p className="text-xs text-muted">Klik tombol buka undangan di masing-masing layar untuk merasakan perbedaannya.</p>
+          </div>
+          <button ref={closeRef} type="button" onClick={onClose} className="btn-ghost btn-sm">
+            Tutup perbandingan (Esc)
+          </button>
+        </div>
+
+        <div className="grid flex-1 gap-4 overflow-y-auto bg-sand p-3 md:grid-cols-2 sm:p-4">
+          {items.map((t) => {
+            const concept = getConcept(t)
+            const src = buildDemoUrl(t.id, customTitle, customGuest)
+            return (
+              <div key={t.id} className="flex flex-col overflow-hidden rounded-lg border border-line bg-white">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3.5 py-2">
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-brand-dark">{concept.medium}</p>
+                    <h3 className="font-display text-lg font-semibold">{t.name}</h3>
+                  </div>
+                  <Link to={buildUseHref(t, selectedType)} className="btn btn-sm">
+                    Pilih {t.name}
+                  </Link>
+                </div>
+                <div className="relative flex min-h-[540px] flex-1 items-center justify-center bg-cream">
+                  {!loaded[src] && (
+                    <p role="status" className="pointer-events-none absolute rounded border border-line bg-white px-3 py-1.5 text-xs font-semibold">
+                      Memuat {t.name}...
+                    </p>
+                  )}
+                  <iframe
+                    src={src}
+                    title={`Perbandingan mobile ${t.name}`}
+                    width={420}
+                    height={680}
+                    onLoad={() => setLoaded((prev) => ({ ...prev, [src]: true }))}
+                    className="h-full min-h-[540px] w-full max-w-[440px] border-0 bg-white"
+                  />
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function Templates() {
   const [type, setType] = useState('')
+  const [world, setWorld] = useState<ConceptWorldId>('')
+  const [stageId, setStageId] = useState<string>('')
+  const [stageLoadedKey, setStageLoadedKey] = useState('')
   const [previewId, setPreviewId] = useState<string | null>(null)
+  const [compareIds, setCompareIds] = useState<string[]>([])
+  const [compareOpen, setCompareOpen] = useState(false)
+  const [cardModes, setCardModes] = useState<Record<string, CardViewMode>>({})
+  const [draftTitle, setDraftTitle] = useState('Rina & Dimas')
+  const [draftGuest, setDraftGuest] = useState('Bapak/Ibu Adi Nugroho')
+  const [appliedPersonal, setAppliedPersonal] = useState({ title: 'Rina & Dimas', guest: 'Bapak/Ibu Adi Nugroho' })
+
+  const stageRef = useRef<HTMLDivElement>(null)
   const triggerRefs = useRef<Record<string, HTMLButtonElement | null>>({})
-  const { data, error, refetch } = useQuery({ queryKey: ['templates', type], queryFn: () => api<Template[]>('/v1/public/templates?event_type=' + type) })
+  const compareBtnRef = useRef<HTMLButtonElement>(null)
+
+  const { data, error, refetch } = useQuery({
+    queryKey: ['templates', type],
+    queryFn: () => api<Template[]>('/v1/public/templates?event_type=' + type),
+  })
+
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      setAppliedPersonal({ title: draftTitle, guest: draftGuest })
+    }, 350)
+    return () => window.clearTimeout(id)
+  }, [draftTitle, draftGuest])
+
+  const filtered = (data ?? []).filter((t) => !world || getConcept(t).world === world)
+
+  const allById = new Map((data ?? []).map((t) => [t.id, t]))
+  const activeStage =
+    filtered.find((t) => t.id === stageId) ??
+    filtered.find((t) => t.theme.style) ??
+    filtered[0] ??
+    (data ?? [])[0]
+
+  const stageConcept = activeStage ? getConcept(activeStage) : null
+  const stageSrc = activeStage ? buildDemoUrl(activeStage.id, appliedPersonal.title, appliedPersonal.guest) : ''
+  const stageReady = stageSrc !== '' && stageLoadedKey === stageSrc
+
+  const worldCounts: Record<string, number> = { '': data?.length ?? 0 }
+  for (const t of data ?? []) {
+    const w = getConcept(t).world
+    worldCounts[w] = (worldCounts[w] ?? 0) + 1
+  }
+
+  const activeWorldMeta = CONCEPT_WORLDS.find((w) => w.id === world) ?? CONCEPT_WORLDS[0]
+
+  const toggleCompare = (id: string) => {
+    setCompareIds((prev) => {
+      if (prev.includes(id)) return prev.filter((x) => x !== id)
+      if (prev.length >= 2) return [prev[1], id]
+      return [...prev, id]
+    })
+  }
+
+  const comparePair: [Template, Template] | null =
+    compareIds.length === 2 && allById.get(compareIds[0]) && allById.get(compareIds[1])
+      ? [allById.get(compareIds[0])!, allById.get(compareIds[1])!]
+      : null
 
   const closePreview = () => {
     const lastId = previewId
@@ -277,90 +532,470 @@ export function Templates() {
     }
   }
 
+  const closeCompare = () => {
+    setCompareOpen(false)
+    requestAnimationFrame(() => compareBtnRef.current?.focus())
+  }
+
+  const focusStageOnTemplate = (id: string) => {
+    setStageId(id)
+    stageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }
+
   return (
     <PublicLayout>
+      {data && data.length > 0 && (
+        <TemplateFonts fonts={[...new Set(data.map((t) => t.theme.font).filter(Boolean))]} />
+      )}
+
+      <section className="border-b border-line bg-sand/70 py-10 md:py-14">
+        <div className="mx-auto grid max-w-6xl items-start gap-8 px-4 lg:grid-cols-[1.08fr_420px] lg:grid-rows-[auto_auto] lg:gap-x-12 lg:gap-y-6">
+          <div className="order-1 lg:col-start-1 lg:row-start-1">
+            <h1 className="text-4xl leading-[1.08] sm:text-5xl">
+              Sebelas medium visual, bukan satu cetakan yang diwarnai ulang.
+            </h1>
+            <p className="mt-4 max-w-xl text-muted">
+              Ketik nama acara dan tamu Anda untuk menguji langsung sampul, tipografi, animasi, dan kartu pass QR di panggung ponsel maupun di setiap kartu konsep.
+            </p>
+          </div>
+
+          <div className="order-3 lg:col-start-1 lg:row-start-2">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                setAppliedPersonal({ title: draftTitle, guest: draftGuest })
+              }}
+              className="card p-4 sm:p-5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-display text-lg font-semibold">Meja Uji Nama &amp; Tamu</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const sample = type ? SAMPLE_TITLES[type] : 'Rina & Dimas'
+                    setDraftTitle(sample || 'Rina & Dimas')
+                    setDraftGuest('Bapak/Ibu Adi Nugroho')
+                  }}
+                  className="btn-ghost btn-sm"
+                >
+                  Isi contoh awal
+                </button>
+              </div>
+
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <label className="block">
+                  <span className="label">Judul acara Anda</span>
+                  <input
+                    className="input"
+                    value={draftTitle}
+                    maxLength={60}
+                    onChange={(e) => setDraftTitle(e.target.value)}
+                    placeholder="Contoh: Rina & Dimas"
+                  />
+                </label>
+                <label className="block">
+                  <span className="label">Nama tamu di sampul</span>
+                  <input
+                    className="input"
+                    value={draftGuest}
+                    maxLength={60}
+                    onChange={(e) => setDraftGuest(e.target.value)}
+                    placeholder="Contoh: Bapak/Ibu Adi Nugroho"
+                  />
+                </label>
+              </div>
+
+              {data && data.length > 0 && (
+                <div className="mt-4 border-t border-line pt-3.5">
+                  <span className="text-xs font-semibold text-muted">Ganti konsep di panggung layar HP:</span>
+                  <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Pilih template di panggung uji">
+                    {(filtered.length > 0 ? filtered : data).map((t) => {
+                      const active = activeStage?.id === t.id
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => setStageId(t.id)}
+                          aria-pressed={active}
+                          className={`inline-flex min-h-11 items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                            active ? 'border-ink bg-ink text-cream' : 'border-line bg-cream text-ink hover:border-ink'
+                          }`}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="size-3 rounded-full border border-black/25"
+                            style={{ background: t.theme.primary }}
+                          />
+                          {t.name}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+            </form>
+
+            {activeStage && stageConcept && (
+              <div className="card mt-4 p-4 sm:p-5 [--stub-pad:1rem] sm:[--stub-pad:1.25rem]">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-semibold text-brand-dark">{stageConcept.medium}</p>
+                    <h2 className="mt-0.5 font-display text-2xl font-semibold">{activeStage.name}</h2>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {activeStage.theme.style && <Badge tone="stone">Animasi Kustom</Badge>}
+                    {activeStage.tier === 'premium' && <Badge tone="brand">Premium</Badge>}
+                  </div>
+                </div>
+                <p className="mt-2 text-sm text-muted">{stageConcept.motif}</p>
+                <div className="stub mt-4 flex flex-wrap items-center justify-between gap-2 pt-3.5 [--stub-bg:var(--color-sand)]">
+                  <span className="text-xs font-semibold text-muted">
+                    Font judul: <strong className="text-ink">{activeStage.theme.font}</strong> · Cocok untuk{' '}
+                    {activeStage.event_types.map((e) => EVENT_TYPES[e]).join(', ')}
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <a href={stageSrc} target="_blank" rel="noopener" className="btn-ghost btn-sm">
+                      Tab penuh
+                    </a>
+                    <Link to={buildUseHref(activeStage, type)} className="btn btn-sm">
+                      Pakai {activeStage.name}
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div ref={stageRef} className="order-2 mx-auto w-full max-w-[420px] lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            <div className="overflow-hidden rounded-2xl border-2 border-ink bg-ink p-2 shadow-xl">
+              <div className="flex items-center justify-between px-2.5 pb-2 pt-1 text-xs text-cream">
+                <span className="font-semibold">
+                  {activeStage ? `Panggung HP · ${activeStage.name}` : 'Panggung HP'}
+                </span>
+                {activeStage && (
+                  <button
+                    type="button"
+                    onClick={() => setPreviewId(activeStage.id)}
+                    className="inline-flex min-h-11 items-center rounded px-2.5 font-semibold text-cream underline underline-offset-4 hover:bg-white/10"
+                  >
+                    Perbesar
+                  </button>
+                )}
+              </div>
+
+              <div className="relative h-[540px] overflow-hidden rounded-xl bg-cream sm:h-[680px]">
+                {!activeStage ? (
+                  <div className="grid size-full place-items-center p-6 text-center text-sm text-muted">
+                    {error ? 'Panggung pratinjau menunggu koneksi.' : 'Memuat panggung pratinjau...'}
+                  </div>
+                ) : (
+                  <>
+                    {!stageReady && (
+                      <p
+                        role="status"
+                        className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-md border border-line bg-white px-4 py-2 text-xs font-semibold text-ink"
+                      >
+                        Memuat {activeStage.name}...
+                      </p>
+                    )}
+                    <iframe
+                      key={stageSrc}
+                      src={stageSrc}
+                      title={`Panggung interaktif ${activeStage.name}`}
+                      width={404}
+                      height={680}
+                      onLoad={() => setStageLoadedKey(stageSrc)}
+                      className="size-full border-0 bg-white"
+                    />
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section className="mx-auto max-w-6xl px-4 py-12">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-4xl">Template undangan</h1>
-            <p className="mt-3 max-w-2xl text-muted">
-              Uji langsung animasi, pembuka sampul, dan simulasi RSVP tanpa login. Semua template bisa diatur warna, font, dan urutan bagiannya.
-            </p>
+            <h2 className="font-display text-3xl font-semibold">Jelajahi menurut konsep &amp; acara</h2>
+            <p className="mt-2 max-w-2xl text-sm text-muted">{activeWorldMeta.summary}</p>
           </div>
-          {data && data.length > 0 && <p className="text-sm font-semibold text-muted">{data.length} pilihan tersedia</p>}
+          {data && (
+            <p className="text-sm font-semibold text-muted">
+              Menampilkan {filtered.length} dari {data.length} template
+            </p>
+          )}
         </div>
 
-        <div className="mt-8 flex flex-wrap gap-2" role="group" aria-label="Saring menurut jenis acara">
-          {[['', 'Semua'], ...Object.entries(EVENT_TYPES)].map(([k, v]) => (
-            <button key={k} type="button" onClick={() => setType(k)} aria-pressed={k === type} className={k === type ? 'btn btn-sm' : 'btn-ghost btn-sm'}>
-              {v}
-            </button>
-          ))}
-        </div>
-
-        {error ? <LoadError what="template" retry={refetch} /> : !data ? <Loading /> : data.length === 0 ? (
-          <p className="py-10 text-muted">Belum ada template untuk jenis acara ini. Pilih "Semua" untuk melihat template lain.</p>
-        ) : (
-          <div className="mt-8 grid gap-x-5 gap-y-8 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-            <TemplateFonts fonts={[...new Set(data.map((t) => t.theme.font).filter(Boolean))]} />
-            {data.map((t) => {
-              const firstEvent = t.event_types[0] ?? 'pernikahan'
-              const sampleTitle = SAMPLE_TITLES[firstEvent] ?? 'Rina & Dimas'
-              return (
-                <article key={t.id} className="card flex flex-col p-3.5 transition-colors hover:border-ink">
+        <div className="mt-6 grid gap-3 rounded-lg border border-line bg-white p-4">
+          <div>
+            <span className="text-xs font-semibold text-muted">1. Konsep visual</span>
+            <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Saring menurut konsep visual">
+              {CONCEPT_WORLDS.map((w) => {
+                const count = worldCounts[w.id] ?? 0
+                const active = world === w.id
+                return (
                   <button
+                    key={w.id || 'all'}
                     type="button"
-                    onClick={() => setPreviewId(t.id)}
-                    aria-label={`Buka pratinjau mobile ${t.name}`}
-                    className="group relative grid aspect-[3/4] w-full place-items-center overflow-hidden rounded-md border border-line text-left"
-                    style={{ background: t.theme.bg, color: t.theme.text }}
+                    onClick={() => setWorld(w.id)}
+                    aria-pressed={active}
+                    className={active ? 'btn btn-sm' : 'btn-ghost btn-sm'}
                   >
-                    {t.theme.preview ? (
-                      <img
-                        src={t.theme.preview}
-                        alt={`Pratinjau template ${t.name}`}
-                        width={600}
-                        height={800}
-                        loading="lazy"
-                        className="size-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
-                      />
-                    ) : (
-                      <div className="flex h-[78%] w-[82%] flex-col justify-between rounded border px-4 py-4" style={{ borderColor: `${t.theme.text}33` }}>
-                        <span className="text-[11px] font-semibold tracking-wider uppercase opacity-80">{EVENT_TYPES[firstEvent]}</span>
-                        <span style={{ fontFamily: t.theme.font, color: t.theme.primary }} className="my-2 block text-2xl leading-tight">
-                          {sampleTitle}
-                        </span>
-                        <span className="block border-t border-dashed pt-2 text-xs opacity-75" style={{ borderColor: `${t.theme.text}40` }}>
-                          Font {t.theme.font}
-                        </span>
-                      </div>
-                    )}
+                    {w.label} ({count})
                   </button>
+                )
+              })}
+            </div>
+          </div>
 
-                  <div className="mt-3.5 flex flex-wrap items-center justify-between gap-1.5">
-                    <h2 className="text-base font-semibold">{t.name}</h2>
+          <div className="border-t border-line pt-3">
+            <span className="text-xs font-semibold text-muted">2. Jenis acara</span>
+            <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Saring menurut jenis acara">
+              {[['', 'Semua acara'], ...Object.entries(EVENT_TYPES)].map(([k, v]) => (
+                <button
+                  key={k || 'all-events'}
+                  type="button"
+                  onClick={() => {
+                    setType(k)
+                    if (k && SAMPLE_TITLES[k] && draftTitle === 'Rina & Dimas') {
+                      setDraftTitle(SAMPLE_TITLES[k])
+                    }
+                  }}
+                  aria-pressed={k === type}
+                  className={k === type ? 'btn btn-sm' : 'btn-ghost btn-sm'}
+                >
+                  {v}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {error ? (
+          <LoadError what="template" retry={refetch} />
+        ) : !data ? (
+          <Loading />
+        ) : filtered.length === 0 ? (
+          <div className="card mt-8 p-8 text-center">
+            <p className="font-display text-xl font-semibold">Tidak ada template pada gabungan saringan ini.</p>
+            <p className="mt-2 text-sm text-muted">
+              Konsep <strong>{activeWorldMeta.label}</strong> belum memiliki pasangan untuk jenis acara yang dipilih.
+            </p>
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setWorld('')
+                  setType('')
+                }}
+                className="btn btn-sm"
+              >
+                Tampilkan semua 11 konsep
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-8 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+            {filtered.map((t) => {
+              const concept = getConcept(t)
+              const mode: CardViewMode = cardModes[t.id] ?? 'art'
+              const inCompare = compareIds.includes(t.id)
+              const onStage = activeStage?.id === t.id
+              const firstEvent = (type && t.event_types.includes(type) ? type : t.event_types[0]) ?? 'pernikahan'
+              const liveTitle = draftTitle.trim() || SAMPLE_TITLES[firstEvent] || 'Rina & Dimas'
+              const liveGuest = draftGuest.trim() || 'Bapak/Ibu Tamu'
+
+              return (
+                <article
+                  key={t.id}
+                  className={`card flex flex-col p-4 transition-colors ${
+                    onStage ? 'border-2 border-brand' : 'hover:border-ink'
+                  }`}
+                >
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-brand-dark">{concept.medium}</span>
                     <div className="flex items-center gap-1">
                       {t.theme.style && <Badge tone="stone">Interaktif</Badge>}
                       {t.tier === 'premium' && <Badge tone="brand">Premium</Badge>}
                     </div>
                   </div>
 
-                  <p className="mt-1 flex-1 text-xs text-muted">{t.event_types.map((e) => EVENT_TYPES[e]).join(', ')}</p>
+                  <div className="mb-2.5 grid grid-cols-3 gap-1 rounded-md border border-line bg-cream p-1" role="group" aria-label={`Mode pratinjau kartu ${t.name}`}>
+                    {(
+                      [
+                        ['art', 'Ilustrasi'],
+                        ['ticket', 'Kartu Tamu'],
+                        ['spec', 'Palet'],
+                      ] as const
+                    ).map(([mKey, mLabel]) => {
+                      const activeMode = mode === mKey
+                      return (
+                        <button
+                          key={mKey}
+                          type="button"
+                          onClick={() => setCardModes((prev) => ({ ...prev, [t.id]: mKey }))}
+                          aria-pressed={activeMode}
+                          className={`min-h-11 rounded px-2 text-xs font-semibold transition-colors ${
+                            activeMode ? 'bg-ink text-cream' : 'text-ink hover:bg-sand'
+                          }`}
+                        >
+                          {mLabel}
+                        </button>
+                      )
+                    })}
+                  </div>
 
-                  <div className="mt-3.5 flex items-center gap-2 border-t border-line pt-3">
+                  {mode === 'art' && (
+                    <button
+                      type="button"
+                      onClick={() => setPreviewId(t.id)}
+                      aria-label={`Buka pratinjau penuh ${t.name}`}
+                      className="group relative aspect-[3/4] w-full overflow-hidden rounded-md border border-line text-left"
+                      style={{ background: t.theme.bg, color: t.theme.text }}
+                    >
+                      {t.theme.preview && (
+                        <img
+                          src={t.theme.preview}
+                          alt={`Ilustrasi konsep ${concept.medium} untuk template ${t.name}`}
+                          width={600}
+                          height={800}
+                          loading="lazy"
+                          className="size-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]"
+                        />
+                      )}
+                      <div
+                        className="absolute inset-x-2.5 bottom-2.5 rounded-md border p-3"
+                        style={{
+                          background: t.theme.bg,
+                          color: t.theme.text,
+                          borderColor: `${t.theme.text}40`,
+                        }}
+                      >
+                        <span className="block text-[10px] font-bold uppercase tracking-wider opacity-80">
+                          {EVENT_TYPES[firstEvent]}
+                        </span>
+                        <span
+                          style={{ fontFamily: t.theme.font }}
+                          className="mt-0.5 block truncate text-xl leading-tight"
+                        >
+                          {liveTitle}
+                        </span>
+                        <span className="mt-1 block truncate text-xs opacity-85">
+                          Kepada Yth. <strong>{liveGuest}</strong>
+                        </span>
+                      </div>
+                    </button>
+                  )}
+
+                  {mode === 'ticket' && (
+                    <div
+                      className="flex aspect-[3/4] w-full flex-col justify-between rounded-md border p-4"
+                      style={{
+                        background: t.theme.bg,
+                        color: t.theme.text,
+                        borderColor: `${t.theme.text}38`,
+                      }}
+                    >
+                      <div>
+                        <span className="inline-block rounded border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider" style={{ borderColor: `${t.theme.text}45` }}>
+                          {EVENT_TYPES[firstEvent]}
+                        </span>
+                        <p style={{ fontFamily: t.theme.font }} className="mt-3 break-words text-3xl leading-tight">
+                          {liveTitle}
+                        </p>
+                        <p className="mt-2 text-xs opacity-80">Sabtu · 09.00 WIB</p>
+                      </div>
+
+                      <div className="border-t-2 border-dashed pt-3" style={{ borderColor: `${t.theme.text}40` }}>
+                        <p className="text-[11px] uppercase tracking-wider opacity-75">Kepada Yth.</p>
+                        <p className="truncate text-base font-bold">{liveGuest}</p>
+                        <div className="mt-3 flex items-center justify-between gap-3">
+                          <span className="text-xs opacity-80">Pass QR Pribadi · 2 Orang</span>
+                          <div className="rounded bg-white p-1.5 text-ink">
+                            <QrMark />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {mode === 'spec' && (
+                    <div className="flex aspect-[3/4] w-full flex-col justify-between rounded-md border border-line bg-cream p-4 text-ink">
+                      <div>
+                        <p className="text-xs font-semibold text-muted">Spesimen Huruf Judul</p>
+                        <p style={{ fontFamily: t.theme.font }} className="mt-1 text-3xl leading-tight">
+                          Aa Bb Rk 27
+                        </p>
+                        <p className="mt-1 text-xs font-semibold text-brand-dark">{t.theme.font}</p>
+                        <p className="mt-3 text-xs leading-relaxed text-muted">{concept.motif}</p>
+                      </div>
+
+                      <div className="grid gap-2 border-t border-line pt-3 text-xs">
+                        {[
+                          ['Kertas Latar', t.theme.bg],
+                          ['Tinta Utama', t.theme.text],
+                          ['Aksen Merek', t.theme.primary],
+                        ].map(([lbl, hex]) => (
+                          <div key={lbl} className="flex items-center justify-between gap-2">
+                            <span className="text-muted">{lbl}</span>
+                            <span className="inline-flex items-center gap-1.5 font-mono font-semibold">
+                              <span
+                                aria-hidden="true"
+                                className="size-4 rounded border border-ink/25"
+                                style={{ background: hex }}
+                              />
+                              {hex}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="mt-3.5">
+                    <h3 className="font-display text-xl font-semibold">{t.name}</h3>
+                    <p className="mt-1 text-xs text-muted">{concept.motif}</p>
+                    <p className="mt-1.5 text-xs font-semibold text-ink/80">
+                      Acara: {t.event_types.map((e) => EVENT_TYPES[e]).join(', ')}
+                    </p>
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-2 gap-2 border-t border-line pt-3">
                     <button
                       ref={(el) => {
                         triggerRefs.current[t.id] = el
                       }}
                       type="button"
                       onClick={() => setPreviewId(t.id)}
-                      className="btn btn-sm flex-1 px-3"
+                      className="btn btn-sm px-3"
                     >
-                      Pratinjau
+                      Layar penuh
                     </button>
-                    <a href={`/demo/${t.id}`} target="_blank" rel="noopener" className="btn-ghost btn-sm px-3">
-                      Buka
-                    </a>
+                    <button
+                      type="button"
+                      onClick={() => focusStageOnTemplate(t.id)}
+                      aria-pressed={onStage}
+                      className="btn-ghost btn-sm px-3"
+                    >
+                      {onStage ? 'Di panggung' : 'Uji di atas'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleCompare(t.id)}
+                      aria-pressed={inCompare}
+                      className={`btn-sm rounded-md border px-3 font-semibold transition-colors ${
+                        inCompare
+                          ? 'border-ink bg-ink text-cream'
+                          : 'border-line bg-cream text-ink hover:border-ink'
+                      }`}
+                    >
+                      {inCompare ? 'Dipilih banding' : '+ Bandingkan'}
+                    </button>
+                    <Link to={buildUseHref(t, type)} className="btn-ghost btn-sm px-3 text-center">
+                      Pakai
+                    </Link>
                   </div>
                 </article>
               )
@@ -369,12 +1004,61 @@ export function Templates() {
         )}
       </section>
 
+      {compareIds.length > 0 && (
+        <div
+          role="region"
+          aria-label="Baki perbandingan template"
+          className="fixed bottom-4 left-4 right-4 z-30 mx-auto max-w-2xl rounded-lg border-2 border-ink bg-white p-3 shadow-xl sm:right-auto"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs sm:text-sm">
+              <strong className="font-display text-base">
+                Bandingkan ({compareIds.length}/2):
+              </strong>{' '}
+              {compareIds.map((id) => allById.get(id)?.name).filter(Boolean).join(' vs ')}
+              {compareIds.length === 1 && <span className="text-muted"> (pilih 1 konsep lagi)</span>}
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setCompareIds([])}
+                className="btn-ghost btn-sm"
+              >
+                Reset
+              </button>
+              <button
+                ref={compareBtnRef}
+                type="button"
+                disabled={compareIds.length < 2}
+                onClick={() => setCompareOpen(true)}
+                className="btn btn-sm"
+              >
+                Buka perbandingan
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {previewId && data && (
         <TemplatePreviewModal
-          templates={data}
+          templates={filtered.length > 0 ? filtered : data}
           activeId={previewId}
+          customTitle={appliedPersonal.title}
+          customGuest={appliedPersonal.guest}
+          selectedType={type}
           onSelect={(id) => setPreviewId(id)}
           onClose={closePreview}
+        />
+      )}
+
+      {compareOpen && comparePair && (
+        <TemplateCompareModal
+          items={comparePair}
+          customTitle={appliedPersonal.title}
+          customGuest={appliedPersonal.guest}
+          selectedType={type}
+          onClose={closeCompare}
         />
       )}
     </PublicLayout>
