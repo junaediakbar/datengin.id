@@ -47,6 +47,7 @@
       <p class="ce-cover-guest"><span>Untuk</span><strong>{{.Guest.Name}}</strong></p>
       {{end}}
       <button class="ce-btn ce-btn--big" id="open" type="button">Buka Undangan</button>
+      <button class="ce-cover-motion" id="motion-toggle" type="button" aria-pressed="false">Jeda gerak</button>
     </div>
   </div>
 </section>
@@ -313,10 +314,9 @@
   {{if not .Demo}}<p class="ce-report"><a href="#" id="report">Laporkan undangan ini</a></p>{{end}}
 </main>
 
+{{if .C.Music}}
 <div class="ce-dock">
-  <button class="ce-chip" id="motion-toggle" type="button" aria-pressed="false">Jeda gerak</button>
-  {{if .C.Music}}
   <audio id="music" src="{{.C.Music}}" loop preload="none"></audio>
   <button class="ce-chip ce-chip--round" id="music-btn" type="button" aria-label="Matikan musik">♪</button>
-  {{end}}
 </div>
+{{end}}
