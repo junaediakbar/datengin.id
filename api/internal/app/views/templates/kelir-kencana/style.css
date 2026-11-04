@@ -1,0 +1,511 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Jost:wght@400;500;600&display=swap');
+
+/* Kelir Kencana: a Javanese valley at dawn painted like an old travel print. The cover is a
+   batik kelir (a hanging cloth) on a wooden roller; opening rolls it up, the dawn comes up
+   over the volcano and the palms and flowers rise in front of it like a pop-up book. While the
+   guest scrolls, the front layers sink away (a native scroll timeline, no JS) so the frosted
+   panels have room. Photos open like wooden window shutters, schedule cards unfurl like
+   banners, the countdown flips, and paper lanterns rise at the close.
+   The loops (mist, birds, lanterns) answer to "Jeda gerak". The scroll sinking only moves with
+   the guest's own scroll, so the pause leaves it alone (turning it off mid-page would make the
+   layers jump); reduced motion removes it.
+   Colours come from the template theme so admins can recolour it. */
+:root {
+  --kk-paper: var(--bg, #F3ECDD);
+  --kk-ink: var(--t, #1D2436);
+  --kk-indigo: var(--p, #22365A);
+  --kk-gold: var(--a, #C9A257);
+  --kk-on: var(--on, #fff);
+  --kk-cream: #FBF7EE;
+  --kk-gold-ink: color-mix(in srgb, var(--kk-gold) 62%, #3a2a0a);
+  --kk-soft: color-mix(in srgb, var(--kk-ink) 76%, var(--kk-cream));
+  --kk-line: color-mix(in srgb, var(--kk-gold) 45%, transparent);
+  --kk-hair: color-mix(in srgb, var(--kk-indigo) 12%, transparent);
+  --kk-glass: color-mix(in srgb, var(--kk-cream) 88%, transparent);
+  --kk-display: var(--f, 'Cormorant Garamond'), 'Cormorant Garamond', Georgia, serif;
+  --kk-caps: 'Cinzel', var(--kk-display);
+  --kk-text: 'Jost', system-ui, sans-serif;
+  /* Oversized top radii are scaled down by the browser to a true half-circle at any width. */
+  --kk-arch: 50vw 50vw 22px 22px;
+  /* One kawung tile, used as a mask so the motif takes the theme's gold. */
+  --kk-kawung: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.3'%3E%3Cellipse cx='14' cy='14' rx='12' ry='6.5' transform='rotate(45 14 14)'/%3E%3Cellipse cx='42' cy='14' rx='12' ry='6.5' transform='rotate(-45 42 14)'/%3E%3Cellipse cx='14' cy='42' rx='12' ry='6.5' transform='rotate(-45 14 42)'/%3E%3Cellipse cx='42' cy='42' rx='12' ry='6.5' transform='rotate(45 42 42)'/%3E%3C/g%3E%3Cg%3E%3Ccircle cx='28' cy='28' r='2.4'/%3E%3Ccircle cx='14' cy='14' r='1.6'/%3E%3Ccircle cx='42' cy='14' r='1.6'/%3E%3Ccircle cx='14' cy='42' r='1.6'/%3E%3Ccircle cx='42' cy='42' r='1.6'/%3E%3C/g%3E%3C/svg%3E");
+
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ease-in: cubic-bezier(.55, .055, .675, .19);
+  --ease-in-out: cubic-bezier(.645, .045, .355, 1);
+  --ease-back: cubic-bezier(.34, 1.4, .64, 1);
+}
+
+html { scroll-behavior: smooth; }
+html.kk-locked { overflow: hidden; }
+body {
+  margin: 0;
+  background: var(--kk-paper);
+  color: var(--kk-ink);
+  font: 400 16px/1.7 var(--kk-text);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 { font-family: var(--kk-display); font-weight: 500; line-height: 1.1; margin: 0; }
+p { margin: 0; }
+img { max-width: 100%; height: auto; display: block; }
+.kk-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+[hidden] { display: none !important; }
+
+/* ---------- buttons ---------- */
+.kk-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 46px; padding: 12px 24px;
+  border: 1px solid var(--kk-indigo); border-radius: 999px;
+  background: var(--kk-indigo); color: var(--kk-on);
+  font: 500 .9rem/1 var(--kk-text); letter-spacing: .06em;
+  text-decoration: none; cursor: pointer;
+  transition: transform 120ms var(--ease-out), background-color 150ms ease;
+}
+.kk-btn:hover { background: color-mix(in srgb, var(--kk-indigo) 84%, #000); }
+.kk-btn:active { transform: scale(.97); }
+.kk-btn:focus-visible, .kk-chip:focus-visible, .kk-motion:focus-visible, .kk-choice input:focus-visible + span {
+  outline: 2px solid var(--kk-gold); outline-offset: 3px;
+}
+.kk-btn--line { background: transparent; color: var(--kk-indigo); }
+.kk-btn--line:hover { background: color-mix(in srgb, var(--kk-indigo) 8%, transparent); }
+.kk-btn--gold { background: var(--kk-gold); border-color: var(--kk-gold); color: #241a06; }
+.kk-btn--gold:hover { background: color-mix(in srgb, var(--kk-gold) 86%, #fff); }
+.kk-btn--paper { background: var(--kk-cream); color: var(--kk-indigo); border-color: var(--kk-cream); min-height: 40px; padding: 10px 18px; }
+.kk-btn--paper:hover { background: #fff; }
+.kk-btn--big { min-height: 52px; padding: 16px 34px; letter-spacing: .14em; text-transform: uppercase; font-size: .8rem; }
+.kk-btn--block { width: 100%; }
+.kk-btn:disabled { opacity: .55; cursor: progress; }
+.kk-chip {
+  width: 44px; height: 44px; border-radius: 50%;
+  border: 1px solid var(--kk-line); background: var(--kk-glass); color: var(--kk-indigo);
+  font-size: 1.1rem; cursor: pointer; backdrop-filter: blur(6px);
+}
+.kk-motion {
+  position: fixed; top: 12px; right: 12px; z-index: 25;
+  min-height: 40px; padding: 10px 14px;
+  border: 1px solid var(--kk-line); border-radius: 999px;
+  background: var(--kk-glass); color: var(--kk-indigo); backdrop-filter: blur(6px);
+  font: 500 .74rem/1 var(--kk-text); letter-spacing: .1em; text-transform: uppercase; cursor: pointer;
+}
+.kk-motion[aria-pressed="true"] { background: var(--kk-indigo); color: var(--kk-on); }
+
+/* ---------- the valley: stacked layers ---------- */
+.kk-scene { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: var(--kk-paper); }
+.kk-depth { position: absolute; inset: 0; }
+.kk-land {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 38%;
+  transition: filter 2600ms var(--ease-out), transform 2600ms var(--ease-out);
+}
+.kk-layer {
+  position: absolute; left: 50%; bottom: 0; max-width: none; height: auto;
+  object-fit: cover; object-position: 50% 100%;
+  transform: translateX(-50%);
+}
+.kk-layer--palms { width: max(100vw, 72svh); max-height: 68svh; }
+.kk-layer--flora { width: max(100vw, 52svh); max-height: 40svh; bottom: -2svh; }
+@media (min-width: 860px) { .kk-layer--flora { max-height: 28svh; } }
+.kk-mist {
+  position: absolute; left: -30%; width: 160%; height: 30%;
+  background: radial-gradient(closest-side, rgba(255, 252, 244, .6), transparent);
+  filter: blur(10px); opacity: .7;
+  animation: kk-drift 50s ease-in-out infinite alternate;
+}
+.kk-mist--a { top: 34%; }
+.kk-mist--b { top: 56%; height: 24%; opacity: .5; animation-duration: 66s; animation-direction: alternate-reverse; }
+@keyframes kk-drift { from { transform: translateX(-8%); } to { transform: translateX(8%); } }
+
+.kk-birds { position: absolute; inset: 0; }
+.kk-bird {
+  position: absolute; left: 0; top: calc(16% + var(--i) * 5%); width: calc(26px - var(--i) * 4px); overflow: visible;
+  fill: none; stroke: color-mix(in srgb, var(--kk-indigo) 80%, #000); stroke-width: 1.8; stroke-linecap: round;
+  animation: kk-fly calc(26s + var(--i) * 7s) linear calc(var(--i) * -9s) infinite;
+}
+.kk-bird path { transform-box: fill-box; transform-origin: 50% 70%; animation: kk-flap calc(800ms + var(--i) * 140ms) ease-in-out infinite alternate; }
+@keyframes kk-fly {
+  from { transform: translate(-12vw, 0); }
+  50% { transform: translate(50vw, -4vh); }
+  to { transform: translate(112vw, 2vh); }
+}
+@keyframes kk-flap { to { transform: scaleY(.3); } }
+
+/* Before the cover opens the valley waits in the dark with its front layers lowered. */
+.kk-js:not(.kk-open) .kk-land { filter: brightness(.42) saturate(.6); transform: scale(1.08); }
+.kk-js:not(.kk-open) .kk-layer { transform: translate(-50%, 70%); }
+.kk-js:not(.kk-open) .kk-birds, .kk-js:not(.kk-open) .kk-mist { opacity: 0; }
+.kk-js .kk-layer--palms { transition: transform 1500ms var(--ease-back) 450ms; }
+.kk-js .kk-layer--flora { transition: transform 1400ms var(--ease-back) 700ms; }
+.kk-js .kk-birds { transition: opacity 1200ms ease 1300ms; }
+.kk-js .kk-mist { transition: opacity 1600ms ease 600ms; }
+
+/* Once open, scrolling the first screen sinks the front layers and eases the valley back. */
+@supports (animation-timeline: scroll()) {
+  .kk-open .kk-depth { animation: linear both; animation-timeline: scroll(root); animation-range: 0 110vh; }
+  .kk-open .kk-depth--land { animation-name: kk-sink-land; }
+  .kk-open .kk-depth--palms { animation-name: kk-sink-palms; }
+  .kk-open .kk-depth--flora { animation-name: kk-sink-flora; }
+}
+@keyframes kk-sink-land { to { transform: scale(1.06) translateY(-2%); } }
+@keyframes kk-sink-palms { to { transform: translateY(38%); } }
+@keyframes kk-sink-flora { to { transform: translateY(85%); } }
+
+.is-motion-paused .kk-mist, .is-motion-paused .kk-bird, .is-motion-paused .kk-bird path,
+.is-motion-paused .kk-lanterns i, .is-motion-paused .kk-scroll i { animation-play-state: paused; }
+
+/* ---------- cover: the batik kelir on its roller ---------- */
+.kk-cover {
+  position: fixed; inset: 0; z-index: 20;
+  overflow-y: auto; overflow-x: hidden;
+  display: flex; flex-direction: column;
+}
+.kk-cloth {
+  position: fixed; inset: 0 0 0 0;
+  background: var(--kk-indigo);
+  box-shadow: inset 0 -40px 60px rgba(0, 0, 0, .25);
+}
+.kk-cloth::before {
+  content: ""; position: absolute; inset: 0;
+  background: var(--kk-gold); opacity: .32;
+  -webkit-mask: var(--kk-kawung) 0 0 / 56px 56px repeat; mask: var(--kk-kawung) 0 0 / 56px 56px repeat;
+}
+/* Gold pinggiran stripes down both selvedges. */
+.kk-cloth::after {
+  content: ""; position: absolute; inset: 0 10px;
+  border-left: 3px double var(--kk-gold); border-right: 3px double var(--kk-gold); opacity: .7;
+}
+.kk-roller {
+  position: absolute; left: -8px; right: -8px; bottom: 0; height: 28px; z-index: 1;
+  border-radius: 14px;
+  background:
+    linear-gradient(to bottom, rgba(255, 255, 255, .35), transparent 40%, rgba(0, 0, 0, .35)),
+    repeating-linear-gradient(90deg, #6b4423 0 18px, #7a4f2a 18px 22px);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, .35);
+}
+.kk-roller::before, .kk-roller::after {
+  content: ""; position: absolute; top: -4px; width: 22px; height: 36px; border-radius: 10px;
+  background: linear-gradient(to bottom, #f1d58a, var(--kk-gold) 50%, #8a6424);
+}
+.kk-roller::before { left: 0; }
+.kk-roller::after { right: 0; }
+
+.kk-cover-inner {
+  position: relative; flex: 1 0 auto;
+  display: grid; place-items: center;
+  padding: 64px 16px 48px;
+}
+.kk-cover-card {
+  width: min(100%, 360px); box-sizing: border-box;
+  display: grid; justify-items: center; gap: 8px; text-align: center;
+  padding: 44px 26px 30px;
+  border-radius: 180px 180px 24px 24px;
+  background: var(--kk-paper);
+  border: 1px solid var(--kk-gold);
+  box-shadow: inset 0 0 0 6px var(--kk-paper), inset 0 0 0 7px var(--kk-line), 0 24px 50px rgba(0, 0, 0, .35);
+}
+.kk-kicker { font: 600 .74rem/1.4 var(--kk-caps); letter-spacing: .26em; text-transform: uppercase; color: var(--kk-gold-ink); }
+.kk-cover-title { font: 600 clamp(1.9rem, 8.5vw, 2.5rem)/1.15 var(--kk-caps); color: var(--kk-indigo); text-wrap: balance; }
+.kk-cover-date { color: var(--kk-soft); letter-spacing: .08em; }
+.kk-cover-guest { display: grid; margin: 6px 0 12px; }
+.kk-cover-guest span { font-size: .84rem; color: var(--kk-soft); }
+.kk-cover-guest strong { font: 500 1.4rem/1.3 var(--kk-display); }
+
+/* ---------- monogram: two initials in a ring, drawn line by line ---------- */
+.kk-mono { width: 150px; height: auto; overflow: visible; }
+.kk-mono--hero { width: 170px; }
+.kk-mono-ring { fill: none; stroke: var(--kk-gold); stroke-width: 1; }
+.kk-mono text { font: italic 500 92px/1 var(--kk-display); fill: var(--kk-indigo); stroke: var(--kk-gold); stroke-width: .8; paint-order: stroke; }
+.kk-mono-b { fill: color-mix(in srgb, var(--kk-indigo) 70%, var(--kk-gold)); }
+.kk-js .kk-mono-ring { stroke-dasharray: 365; stroke-dashoffset: 365; }
+.kk-js .kk-mono text { stroke-dasharray: 420; stroke-dashoffset: 420; fill-opacity: 0; }
+.kk-js .kk-cover .kk-mono-ring { animation: kk-stroke 1800ms var(--ease-in-out) 900ms forwards; }
+.kk-js .kk-cover .kk-mono text { animation: kk-stroke 2000ms var(--ease-in-out) 1100ms forwards, kk-ink 900ms ease 2400ms forwards; }
+.kk-js [data-reveal="draw"].is-in .kk-mono-ring { animation: kk-stroke 1800ms var(--ease-in-out) forwards; }
+.kk-js [data-reveal="draw"].is-in text { animation: kk-stroke 2000ms var(--ease-in-out) 200ms forwards, kk-ink 900ms ease 1500ms forwards; }
+@keyframes kk-stroke { to { stroke-dashoffset: 0; } }
+@keyframes kk-ink { to { fill-opacity: 1; } }
+
+/* Cover entrance: the cloth unrolls from the top, then the card settles onto it. */
+.kk-cloth { animation: kk-unroll 1300ms var(--ease-out) backwards; }
+.kk-cover-card { animation: kk-rise 900ms var(--ease-out) 700ms both; }
+/* Opening: the card lifts away and the cloth rolls back up onto its roller. */
+.kk-cover.is-leaving { pointer-events: none; }
+.kk-cover.is-leaving .kk-cover-card { animation: kk-lift 500ms var(--ease-in) both; }
+.kk-cover.is-leaving .kk-cloth { animation: kk-rollup 1150ms var(--ease-in-out) 200ms both; }
+.kk-cover.is-leaving .kk-roller { animation: kk-spin 1150ms var(--ease-in-out) 200ms both; }
+@keyframes kk-unroll { from { transform: translateY(-100%); } }
+@keyframes kk-rollup { to { transform: translateY(calc(-100% - 40px)); } }
+@keyframes kk-spin { to { background-position: 0 0, 220px 0; } }
+@keyframes kk-rise { from { transform: translateY(22px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes kk-lift { to { transform: translateY(-40px) scale(.97); opacity: 0; } }
+
+/* ---------- main: frosted panels over the valley ---------- */
+.kk-main { position: relative; z-index: 10; outline: none; padding: 0 16px 120px; }
+.kk-js:not(.kk-open) .kk-main { visibility: hidden; opacity: 0; }
+.kk-js .kk-main { transition: opacity 900ms var(--ease-out) 900ms; }
+.kk-main > * { max-width: 460px; margin-left: auto; margin-right: auto; }
+.kk-panel {
+  position: relative;
+  margin-top: 22px; padding: 38px 24px 34px;
+  background: var(--kk-glass); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--kk-line); border-radius: 22px;
+  box-shadow: inset 0 0 0 5px color-mix(in srgb, var(--kk-cream) 60%, transparent), 0 14px 40px rgba(29, 36, 54, .14);
+  text-align: center;
+}
+.kk-panel--ink { background: color-mix(in srgb, var(--kk-indigo) 95%, transparent); color: var(--kk-on); box-shadow: 0 14px 40px rgba(29, 36, 54, .25); overflow: hidden; }
+.kk-panel--ink::before {
+  content: ""; position: absolute; inset: 0; background: var(--kk-gold); opacity: .14;
+  -webkit-mask: var(--kk-kawung) 0 0 / 48px 48px repeat; mask: var(--kk-kawung) 0 0 / 48px 48px repeat;
+}
+.kk-panel--ink > * { position: relative; }
+.kk-center { text-align: center; }
+.kk-muted { color: var(--kk-soft); font-size: .95rem; }
+.pre { white-space: pre-line; }
+.kk-h2 { font: 600 clamp(1.5rem, 6.4vw, 1.9rem)/1.2 var(--kk-caps); letter-spacing: .08em; color: var(--kk-indigo); margin-bottom: 18px; }
+.kk-panel--ink .kk-h2 { color: var(--kk-gold); }
+.kk-notice { margin-top: 24px; padding: 14px 16px; border-radius: 14px; background: #FEF3C7; color: #78350F; }
+.kk-note { font-size: .88rem; color: var(--kk-soft); padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--kk-indigo) 7%, transparent); }
+.kk-card {
+  position: relative; text-align: left;
+  background: var(--kk-cream); border: 1px solid var(--kk-line); border-radius: 18px;
+  padding: 24px 20px;
+}
+.kk-sprig { width: 34px; height: 34px; fill: var(--kk-gold); margin: 0 auto; display: block; }
+
+/* ---------- hero ---------- */
+.kk-main > .kk-hero {
+  margin-top: max(36svh, 150px);
+  border-radius: var(--kk-arch); padding-top: 44px;
+  display: grid; gap: 10px; justify-items: center;
+}
+.kk-hero-title { font: 600 clamp(2rem, 9vw, 2.8rem)/1.15 var(--kk-caps); color: var(--kk-indigo); text-wrap: balance; }
+.kk-hero-date { color: var(--kk-soft); letter-spacing: .12em; }
+.kk-hero-guest { color: var(--kk-soft); font-size: .9rem; }
+.kk-hero-guest strong { display: block; font: 500 1.35rem/1.3 var(--kk-display); color: var(--kk-ink); }
+.kk-scroll { position: relative; width: 22px; height: 36px; margin-top: 10px; border: 1.5px solid var(--kk-gold-ink); border-radius: 12px; }
+.kk-scroll i { position: absolute; left: 50%; top: 7px; width: 3px; height: 7px; margin-left: -1.5px; border-radius: 2px; background: var(--kk-gold-ink); animation: kk-cue 1800ms var(--ease-in-out) infinite; }
+@keyframes kk-cue { 0% { transform: none; opacity: 1; } 70% { transform: translateY(12px); opacity: 0; } 100% { opacity: 0; } }
+
+/* ---------- photos in arches, behind wooden shutters ---------- */
+.kk-arch { position: relative; margin: 0 auto 26px; width: min(100%, 260px); overflow: hidden; border-radius: var(--kk-arch); border: 5px solid var(--kk-cream); box-shadow: 0 0 0 1px var(--kk-line); background: var(--kk-cream); }
+.kk-arch img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+.kk-slats { display: none; }
+.kk-js .kk-slats { position: absolute; inset: 0; display: grid; grid-template-rows: repeat(6, 1fr); perspective: 700px; }
+.kk-slats i {
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--kk-indigo) 88%, #fff), var(--kk-indigo) 70%, color-mix(in srgb, var(--kk-indigo) 70%, #000));
+  border-bottom: 1px solid color-mix(in srgb, var(--kk-gold) 55%, transparent);
+  transform-origin: 50% 0; backface-visibility: hidden;
+}
+.kk-js [data-reveal="shutter"] img { transform: scale(1.14); }
+.kk-js [data-reveal="shutter"].is-in .kk-slats i { transform: rotateX(-96deg); opacity: 0; transition: transform 760ms var(--ease-in-out) calc(150ms + var(--s) * 95ms), opacity 300ms ease calc(610ms + var(--s) * 95ms); }
+.kk-js [data-reveal="shutter"].is-in img { transform: none; transition: transform 2200ms var(--ease-out) 300ms; }
+.kk-lead { font: italic 500 clamp(1.15rem, 4.6vw, 1.35rem)/1.6 var(--kk-display); text-wrap: pretty; color: var(--kk-ink); }
+
+/* ---------- hosts ---------- */
+.kk-rule { display: block; width: 120px; height: 1px; margin: -6px auto 22px; background: linear-gradient(90deg, transparent, var(--kk-gold), transparent); }
+.kk-person { display: grid; gap: 8px; }
+.kk-name { font-size: clamp(2.2rem, 10vw, 3rem); color: var(--kk-indigo); overflow: hidden; padding-bottom: .12em; }
+.kk-name > span { display: inline-block; }
+.kk-amp { display: block; width: 42px; height: 42px; margin: 18px auto; fill: var(--kk-gold); }
+
+/* ---------- save the date: flip cards ---------- */
+.kk-date-day { letter-spacing: .1em; margin-bottom: 22px; }
+.kk-count { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; perspective: 500px; }
+.kk-count > div { display: grid; justify-items: center; gap: 6px; }
+.kk-count b {
+  position: relative; display: block; width: 100%; padding: 14px 0 12px; border-radius: 10px;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--kk-indigo) 70%, #000) 50%, color-mix(in srgb, var(--kk-indigo) 82%, #000) 50%);
+  border: 1px solid color-mix(in srgb, var(--kk-gold) 40%, transparent);
+  color: var(--kk-gold);
+  font: 500 clamp(1.9rem, 9vw, 2.4rem)/1 var(--kk-display); font-variant-numeric: tabular-nums lining-nums;
+  transform-origin: 50% 50%;
+}
+.kk-count b::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(0, 0, 0, .45); }
+.kk-count span { font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; }
+.kk-count b.is-tick { animation: kk-flip 560ms var(--ease-out); }
+@keyframes kk-flip { from { transform: rotateX(-90deg); filter: brightness(1.6); } to { transform: none; filter: none; } }
+
+/* ---------- sessions: banners that unfurl with a sunrise ---------- */
+.kk-sessions { display: grid; gap: 22px; margin-top: 22px; perspective: 1100px; }
+.kk-session {
+  position: relative; overflow: hidden;
+  border-radius: var(--kk-arch); border: 1px solid var(--kk-gold);
+  background: var(--kk-indigo); color: var(--kk-on);
+  box-shadow: inset 0 0 0 6px var(--kk-indigo), inset 0 0 0 7px var(--kk-line), 0 16px 40px rgba(29, 36, 54, .26);
+  text-align: center; transform-origin: 50% 0;
+}
+.kk-session::before {
+  content: ""; position: absolute; inset: 0; background: var(--kk-gold); opacity: .12;
+  -webkit-mask: var(--kk-kawung) 0 0 / 48px 48px repeat; mask: var(--kk-kawung) 0 0 / 48px 48px repeat;
+}
+.kk-session-dawn {
+  position: relative; height: 150px; overflow: hidden;
+  background: linear-gradient(to bottom, transparent 20%, color-mix(in srgb, var(--kk-gold) 38%, transparent));
+}
+/* Two hills in front of the sun. */
+.kk-session-dawn::after {
+  content: ""; position: absolute; left: -10%; right: -10%; bottom: -1px; height: 54px;
+  background:
+    radial-gradient(60% 100% at 28% 100%, color-mix(in srgb, var(--kk-indigo) 80%, #000) 98%, transparent 100%),
+    radial-gradient(55% 90% at 78% 100%, color-mix(in srgb, var(--kk-indigo) 92%, #000) 98%, transparent 100%);
+}
+.kk-session-sun {
+  position: absolute; left: 50%; bottom: 18px; width: 64px; height: 64px; margin-left: -32px; border-radius: 50%;
+  background: radial-gradient(circle, #ffe7a6, var(--kk-gold) 60%);
+  box-shadow: 0 0 40px 10px color-mix(in srgb, var(--kk-gold) 45%, transparent);
+}
+.kk-session-body { position: relative; padding: 4px 22px 32px; }
+.kk-session-name { font: 600 clamp(1.8rem, 8vw, 2.3rem)/1.2 var(--kk-caps); letter-spacing: .06em; color: var(--kk-gold); }
+.kk-session-day { margin-top: 10px; font-weight: 500; }
+.kk-session-time { opacity: .85; }
+.kk-session-venue { margin-top: 16px; padding-top: 16px; border-top: 1px solid color-mix(in srgb, var(--kk-gold) 30%, transparent); display: grid; opacity: .9; }
+.kk-session-venue strong { font-weight: 600; opacity: 1; }
+.kk-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 20px; }
+.kk-session .kk-btn--line { color: var(--kk-on); border-color: color-mix(in srgb, var(--kk-on) 60%, transparent); }
+.kk-session .kk-btn--line:hover { background: color-mix(in srgb, var(--kk-on) 10%, transparent); }
+.kk-js [data-reveal="unfurl"] { transform: rotateX(-74deg); opacity: 0; }
+.kk-js [data-reveal="unfurl"] .kk-session-sun { transform: translateY(90px); }
+.kk-js [data-reveal="unfurl"].is-in { transform: none; opacity: 1; transition: transform 1300ms var(--ease-back) calc(var(--i, 0) * 160ms), opacity 500ms ease calc(var(--i, 0) * 160ms); }
+.kk-js [data-reveal="unfurl"].is-in .kk-session-sun { transform: none; transition: transform 1800ms var(--ease-out) calc(600ms + var(--i, 0) * 160ms); }
+
+/* ---------- story: a gold thread drawn as the section scrolls by ---------- */
+.kk-story { position: relative; list-style: none; margin: 0; padding: 0 0 0 28px; display: grid; gap: 26px; text-align: left; }
+.kk-story::before { content: ""; position: absolute; left: 7px; top: 6px; bottom: 6px; width: 1.5px; background: var(--kk-gold); transform-origin: 50% 0; }
+.kk-story li { position: relative; }
+.kk-story li::before { content: ""; position: absolute; left: -27px; top: 8px; width: 13px; height: 13px; border-radius: 50%; background: var(--kk-cream); border: 2px solid var(--kk-gold); box-sizing: border-box; }
+.kk-story h3 { font-size: 1.5rem; color: var(--kk-indigo); margin-bottom: 4px; }
+.kk-story p { color: var(--kk-soft); }
+@supports (animation-timeline: view()) {
+  .kk-js .kk-story::before { animation: kk-thread linear both; animation-timeline: view(); animation-range: entry 10% cover 55%; }
+}
+@keyframes kk-thread { from { transform: scaleY(0); } }
+.kk-js [data-reveal="side"] { opacity: 0; transform: translateX(26px); }
+.kk-js [data-reveal="side"]::before { transform: scale(0); }
+.kk-js [data-reveal="side"].is-in { opacity: 1; transform: none; transition: opacity 700ms var(--ease-out) calc(var(--i, 0) * 120ms), transform 700ms var(--ease-out) calc(var(--i, 0) * 120ms); }
+.kk-js [data-reveal="side"].is-in::before { transform: none; transition: transform 500ms var(--ease-back) calc(var(--i, 0) * 120ms); }
+
+/* ---------- gallery: prints dealt onto the table ---------- */
+.kk-gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+.kk-print { margin: 0; padding: 6px 6px 18px; background: #fff; border-radius: 4px; box-shadow: 0 8px 18px rgba(29, 36, 54, .18); transform: rotate(var(--rest, 0deg)); }
+.kk-print:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+.kk-print:first-child:nth-last-child(odd) img { aspect-ratio: 4 / 3; }
+.kk-print img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 2px; }
+.kk-print:nth-child(4n+1) { --rest: -1.5deg; --from: -60px; }
+.kk-print:nth-child(4n+2) { --rest: 1.8deg; --from: 60px; }
+.kk-print:nth-child(4n+3) { --rest: -1deg; --from: -40px; }
+.kk-print:nth-child(4n+4) { --rest: 1.2deg; --from: 50px; }
+.kk-js [data-reveal="deal"] { opacity: 0; transform: translate(var(--from, 0), 50px) rotate(calc(var(--rest, 0deg) * -8)); }
+.kk-js [data-reveal="deal"].is-in { opacity: 1; transform: rotate(var(--rest, 0deg)); transition: transform 1000ms var(--ease-back) calc(var(--i, 0) * 130ms), opacity 400ms ease calc(var(--i, 0) * 130ms); }
+
+/* ---------- forms ---------- */
+.kk-form { display: grid; gap: 16px; margin-top: 8px; }
+.kk-field { display: grid; gap: 6px; font-weight: 500; font-size: .9rem; }
+.kk-form input:not([type=radio]):not([type=checkbox]), .kk-form select, .kk-form textarea {
+  width: 100%; box-sizing: border-box; min-height: 46px; padding: 11px 14px;
+  border: 1px solid var(--kk-line); border-radius: 12px;
+  background: #fff; color: var(--kk-ink);
+  font: 400 1rem/1.4 var(--kk-text);
+  transition: border-color 150ms ease;
+}
+.kk-form input::placeholder, .kk-form textarea::placeholder { color: color-mix(in srgb, var(--kk-ink) 55%, #fff); }
+.kk-form input:focus, .kk-form select:focus, .kk-form textarea:focus { outline: none; border-color: var(--kk-indigo); box-shadow: 0 0 0 1px var(--kk-indigo); }
+.kk-hp { position: absolute; left: -9999px; }
+.kk-choice { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.kk-choice legend { margin-bottom: 8px; padding: 0; }
+.kk-choice label { flex: 1 1 100px; position: relative; cursor: pointer; }
+.kk-choice input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.kk-choice span {
+  display: flex; align-items: center; justify-content: center; min-height: 46px; padding: 8px 10px;
+  border: 1px solid var(--kk-line); border-radius: 12px; background: #fff; text-align: center; font-weight: 500; font-size: .9rem;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, transform 120ms var(--ease-out);
+}
+.kk-choice input:checked + span { background: var(--kk-indigo); border-color: var(--kk-indigo); color: var(--kk-on); }
+.kk-choice input:active + span { transform: scale(.97); }
+.msg { min-height: 1.4em; font-weight: 500; color: var(--kk-indigo); }
+.kk-pass { text-align: center; display: grid; justify-items: center; gap: 12px; }
+.kk-qr { width: 200px; height: 200px; background: #fff; padding: 8px; color: var(--kk-ink); border: 1px solid var(--kk-line); border-radius: 12px; }
+
+/* ---------- gift: batik account cards with a gold glint ---------- */
+.kk-accounts { display: grid; gap: 16px; margin: 22px 0 18px; }
+.kk-bankcard {
+  position: relative; min-height: 200px; display: grid; align-content: end; justify-items: start; gap: 2px;
+  padding: 18px 20px; border-radius: 18px; overflow: hidden; text-align: left;
+  color: var(--kk-on);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--kk-indigo) 85%, #fff), var(--kk-indigo) 55%, color-mix(in srgb, var(--kk-indigo) 70%, #000));
+  box-shadow: 0 12px 26px rgba(29, 36, 54, .26);
+}
+.kk-bankcard::before {
+  content: ""; position: absolute; inset: 0; background: var(--kk-gold); opacity: .16;
+  -webkit-mask: var(--kk-kawung) 0 0 / 40px 40px repeat; mask: var(--kk-kawung) 0 0 / 40px 40px repeat;
+}
+.kk-bankcard::after {
+  content: ""; position: absolute; inset: -20% auto -20% 0; width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255, 240, 200, .45), transparent);
+  transform: translateX(-140%) skewX(-12deg); pointer-events: none;
+}
+.kk-bankcard > * { position: relative; }
+.kk-chip-ic { position: absolute; top: 20px; left: 20px; width: 40px; height: 30px; border-radius: 6px; background: linear-gradient(135deg, #f1d58a, var(--kk-gold)); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); }
+.kk-bank { position: absolute; top: 18px; right: 20px; font: 600 .9rem/1 var(--kk-caps); letter-spacing: .16em; text-transform: uppercase; color: var(--kk-gold); }
+.kk-acc-no { font: 500 clamp(1.4rem, 6.4vw, 1.75rem)/1.2 var(--kk-text); letter-spacing: .1em; font-variant-numeric: tabular-nums lining-nums; }
+.kk-acc-name { font-size: .88rem; }
+.kk-bankcard .kk-btn { margin-top: 12px; }
+.kk-qris { width: 220px; margin: 0 auto; }
+.kk-js [data-reveal="shine"] { opacity: 0; transform: translateY(24px) rotateX(18deg); }
+.kk-js [data-reveal="shine"].is-in { opacity: 1; transform: none; transition: opacity 700ms var(--ease-out) calc(var(--i, 0) * 120ms), transform 900ms var(--ease-out) calc(var(--i, 0) * 120ms); }
+.kk-js [data-reveal="shine"].is-in::after { transform: translateX(340%) skewX(-12deg); transition: transform 1400ms var(--ease-in-out) calc(500ms + var(--i, 0) * 120ms); }
+
+/* ---------- wishes ---------- */
+.kk-wishes { display: grid; gap: 10px; margin-top: 20px; max-height: 420px; overflow-y: auto; text-align: left; }
+.kk-wish { padding: 14px 16px; border-radius: 14px; background: var(--kk-cream); border: 1px solid var(--kk-hair); border-left: 3px solid var(--kk-gold); }
+.kk-wish strong { font: 600 1.15rem/1.3 var(--kk-display); color: var(--kk-indigo); }
+.kk-wish p { margin-top: 2px; color: var(--kk-soft); }
+.kk-wish.is-new { animation: kk-rise 600ms var(--ease-out) both; }
+
+/* ---------- closing: paper lanterns rising ---------- */
+.kk-closing { overflow: hidden; }
+.kk-closing > :not(.kk-lanterns) { position: relative; }
+.kk-lanterns { position: absolute; inset: 0; pointer-events: none; }
+/* Plain boxes with a box-shadow glow: an animated drop-shadow filter on SVG blanked the whole
+   page in some Chromium builds. */
+.kk-lanterns i {
+  position: absolute; left: var(--x); bottom: -40px; width: 14px; height: 20px;
+  border-radius: 45% 45% 30% 30%;
+  background: radial-gradient(circle at 50% 60%, #fff3c4, var(--kk-gold) 75%);
+  box-shadow: 0 0 12px 3px color-mix(in srgb, var(--kk-gold) 55%, transparent);
+  opacity: 0;
+  animation: kk-float var(--t) linear var(--d) infinite;
+}
+@keyframes kk-float {
+  0% { transform: translate(0, 0); opacity: 0; }
+  12% { opacity: .9; }
+  50% { transform: translate(14px, -50vh); }
+  85% { opacity: .7; }
+  100% { transform: translate(-6px, -95vh); opacity: 0; }
+}
+.kk-closing-title { margin-top: 18px; font: 600 clamp(1.8rem, 8vw, 2.4rem)/1.2 var(--kk-caps); color: var(--kk-indigo); text-wrap: balance; }
+.kk-report { margin-top: 40px; text-align: center; font-size: .85rem; }
+.kk-report a { color: var(--kk-ink); padding: 6px 12px; border-radius: 999px; background: var(--kk-glass); }
+.kk-dock { position: fixed; right: 16px; bottom: 16px; z-index: 15; }
+/* The shell's watermark sits on the painting, so give it the same frosted ground as the panels. */
+.dtg-wm { position: relative; z-index: 10; width: fit-content; margin: 0 auto 16px; padding: 6px 14px; border-radius: 999px; background: var(--kk-glass); color: var(--kk-ink); opacity: 1; }
+.dtg-wm.dtg-wm-full { position: sticky; width: auto; margin: 0; border-radius: 0; background: var(--kk-indigo); color: var(--kk-on); }
+
+/* ---------- shared reveals (only once script.js has marked the page) ---------- */
+.kk-js [data-reveal="rise"] { opacity: 0; transform: translateY(18px); }
+.kk-js [data-reveal="rise"].is-in { opacity: 1; transform: none; transition: opacity 800ms var(--ease-out), transform 800ms var(--ease-out); transition-delay: calc(var(--i, 0) * 90ms); }
+.kk-js [data-reveal="line"] > span { transform: translateY(110%); }
+.kk-js [data-reveal="line"].is-in > span { transform: none; transition: transform 1000ms var(--ease-out) 100ms; }
+.kk-js [data-reveal="rule"] { transform: scaleX(0); }
+.kk-js [data-reveal="rule"].is-in { transform: none; transition: transform 1100ms var(--ease-in-out); }
+.kk-js [data-reveal="bloom"] { transform: rotate(-120deg) scale(.2); opacity: 0; }
+.kk-js [data-reveal="bloom"].is-in { transform: none; opacity: 1; transition: transform 1100ms var(--ease-back) 200ms, opacity 500ms ease 200ms; }
+
+/* ---------- reduced motion: the finished page, nothing moving ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .kk-js [data-reveal], .kk-js [data-reveal] img, .kk-js [data-reveal] .kk-session-sun, .kk-js [data-reveal="line"] > span, .kk-js [data-reveal]::before {
+    opacity: 1 !important; transform: none !important;
+  }
+  .kk-js .kk-mono text, .kk-js .kk-mono-ring { stroke-dashoffset: 0 !important; fill-opacity: 1 !important; }
+  .kk-js .kk-slats, .kk-birds, .kk-lanterns, .kk-motion, .kk-scroll { display: none !important; }
+  .kk-js .kk-land, .kk-js .kk-layer { filter: none !important; transform: translateX(-50%) !important; }
+  .kk-js .kk-land { transform: none !important; }
+}
