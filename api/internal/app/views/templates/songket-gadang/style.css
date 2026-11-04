@@ -1,0 +1,455 @@
+@import url('https://fonts.googleapis.com/css2?family=Forum&family=Great+Vibes&family=Jost:wght@400;500;600&display=swap');
+
+/* Songket Gadang: a Minangkabau valley in the morning, painted like an old travel poster. The
+   cover is a pair of carved rumah gadang doors; opening swings them inward on their hinges, the
+   shade lifts off the canyon and a border of jasmine, roses and betel leaves rises along the
+   bottom. Scrolling sinks the flowers and lets the painting drift (a native scroll timeline, no
+   JS). Gold songket bands run along the panels, schedule cards wear a gonjong roof and unroll
+   from the top like a hung cloth, photos rise into arches and gold songket stars drift down.
+   The loops (the valley mist clip, drifting stars, scroll cue) answer to "Jeda gerak"; the scroll
+   drift only follows the guest's own scroll, so the pause leaves it alone. Reduced motion gets
+   the finished page. Colours come from the template theme so admins can recolour it. */
+:root {
+  --sg-paper: var(--bg, #F4ECDF);
+  --sg-ink: var(--t, #2B1A17);
+  --sg-red: var(--p, #8E1F23);
+  --sg-gold: var(--a, #C9A24A);
+  --sg-on: var(--on, #fff);
+  --sg-cream: #FFF9EF;
+  --sg-gold-ink: color-mix(in srgb, var(--sg-gold) 58%, #3a2408);
+  --sg-soft: color-mix(in srgb, var(--sg-ink) 74%, var(--sg-cream));
+  --sg-line: color-mix(in srgb, var(--sg-gold) 55%, transparent);
+  --sg-glass: color-mix(in srgb, var(--sg-cream) 90%, transparent);
+  --sg-caps: 'Forum', var(--f, 'Cormorant Garamond'), Georgia, serif;
+  --sg-script: 'Great Vibes', var(--f, 'Cormorant Garamond'), cursive;
+  --sg-serif: var(--f, 'Cormorant Garamond'), 'Cormorant Garamond', Georgia, serif;
+  --sg-text: 'Jost', system-ui, sans-serif;
+  /* Oversized top radii are scaled down by the browser to a true half-circle at any width. */
+  --sg-arch: 50vw 50vw 18px 18px;
+  /* Songket, used as masks so the motifs take the theme's gold: a pucuk rebung band (bamboo
+     shoots, each crowned with a diamond) and an open diamond lattice for the red grounds. */
+  --sg-rebung: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='22' viewBox='0 0 32 22'%3E%3Cpath d='M0 22L8 8L16 22ZM16 22L24 8L32 22ZM8 0L11 3L8 6L5 3ZM24 0L27 3L24 6L21 3Z'/%3E%3C/svg%3E");
+  --sg-lattice: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.2'%3E%3Cpath d='M18 2L34 18L18 34L2 18Z'/%3E%3Cpath d='M18 10L26 18L18 26L10 18Z'/%3E%3C/g%3E%3Ccircle cx='18' cy='18' r='2'/%3E%3Ccircle cx='0' cy='0' r='2'/%3E%3Ccircle cx='36' cy='0' r='2'/%3E%3Ccircle cx='0' cy='36' r='2'/%3E%3Ccircle cx='36' cy='36' r='2'/%3E%3C/svg%3E");
+
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ease-in: cubic-bezier(.55, .055, .675, .19);
+  --ease-in-out: cubic-bezier(.645, .045, .355, 1);
+  --ease-back: cubic-bezier(.34, 1.4, .64, 1);
+}
+
+html { scroll-behavior: smooth; }
+html.sg-locked { overflow: hidden; }
+body {
+  margin: 0;
+  background: var(--sg-paper);
+  color: var(--sg-ink);
+  font: 400 16px/1.7 var(--sg-text);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 { font-weight: 400; line-height: 1.15; margin: 0; }
+p { margin: 0; }
+img { max-width: 100%; height: auto; display: block; }
+.sg-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+[hidden] { display: none !important; }
+
+/* ---------- buttons ---------- */
+.sg-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 46px; padding: 12px 24px;
+  border: 1px solid var(--sg-red); border-radius: 999px;
+  background: var(--sg-red); color: var(--sg-on);
+  font: 500 .88rem/1 var(--sg-text); letter-spacing: .06em;
+  text-decoration: none; cursor: pointer;
+  transition: transform 120ms var(--ease-out), background-color 150ms ease;
+}
+.sg-btn:hover { background: color-mix(in srgb, var(--sg-red) 84%, #000); }
+.sg-btn:active, .sg-copy:active { transform: scale(.97); }
+.sg-btn:focus-visible, .sg-chip:focus-visible, .sg-motion:focus-visible, .sg-copy:focus-visible, .sg-choice input:focus-visible + span {
+  outline: 2px solid var(--sg-gold); outline-offset: 3px;
+}
+.sg-btn--line { background: transparent; color: var(--sg-red); }
+.sg-btn--line:hover { background: color-mix(in srgb, var(--sg-red) 8%, transparent); }
+.sg-btn--gold { background: var(--sg-gold); border-color: var(--sg-gold); color: #2a1a08; }
+.sg-btn--gold:hover { background: color-mix(in srgb, var(--sg-gold) 86%, #fff); }
+.sg-btn--big { min-height: 52px; padding: 16px 32px; letter-spacing: .16em; text-transform: uppercase; font-size: .78rem; }
+.sg-btn--block { width: 100%; }
+.sg-btn:disabled { opacity: .55; cursor: progress; }
+.sg-chip {
+  width: 44px; height: 44px; border-radius: 50%;
+  border: 1px solid var(--sg-line); background: var(--sg-glass); color: var(--sg-red);
+  font-size: 1.1rem; cursor: pointer; backdrop-filter: blur(6px);
+}
+.sg-motion {
+  position: fixed; top: 18px; right: 18px; z-index: 25;
+  min-height: 40px; padding: 10px 14px;
+  border: 1px solid var(--sg-line); border-radius: 999px;
+  background: var(--sg-glass); color: var(--sg-red); backdrop-filter: blur(6px);
+  font: 500 .72rem/1 var(--sg-text); letter-spacing: .1em; text-transform: uppercase; cursor: pointer;
+}
+.sg-motion[aria-pressed="true"] { background: var(--sg-red); color: var(--sg-on); }
+
+/* ---------- the painting behind everything ---------- */
+.sg-scene { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: var(--sg-paper); }
+.sg-depth { position: absolute; inset: 0; }
+.sg-land {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 40% 50%;
+  transition: filter 2400ms var(--ease-out), transform 2400ms var(--ease-out);
+}
+.sg-loop { opacity: 0; transition: filter 2400ms var(--ease-out), transform 2400ms var(--ease-out), opacity 900ms ease; }
+.sg-loop.is-playing { opacity: 1; }
+.sg-flora {
+  position: absolute; left: 50%; bottom: -3svh; max-width: none;
+  width: max(108vw, 64svh); height: auto; transform: translateX(-50%);
+}
+@media (min-width: 860px) { .sg-flora { width: max(100vw, 80svh); bottom: -12svh; } }
+
+/* The page frame: a double gold border just inside the screen edge. */
+.sg-frame {
+  position: fixed; inset: 8px; z-index: 12; pointer-events: none;
+  border: 3px double color-mix(in srgb, var(--sg-gold) 85%, transparent); border-radius: 20px;
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--sg-paper) 55%, transparent);
+}
+
+/* Gold songket stars drifting down, turning and catching the light as they go. */
+.sg-stars { position: absolute; inset: 0; }
+.sg-stars svg {
+  position: absolute; left: var(--x); top: -40px; width: 34px; height: 34px; overflow: visible;
+  opacity: 0; animation: sg-fall var(--t) linear var(--d) infinite;
+}
+@keyframes sg-fall {
+  0% { transform: translate(0, 0) rotate(0) scale(var(--s)); opacity: 0; }
+  8% { opacity: .9; }
+  30% { opacity: .45; }
+  50% { transform: translate(24px, 55vh) rotate(135deg) scale(var(--s)); opacity: .95; }
+  70% { opacity: .45; }
+  90% { opacity: .85; }
+  100% { transform: translate(-12px, 110vh) rotate(270deg) scale(var(--s)); opacity: 0; }
+}
+
+/* Before the cover opens the valley waits in the shade with the flowers lowered. */
+.sg-js:not(.sg-open) .sg-land { filter: brightness(.45) saturate(.7) sepia(.2); transform: scale(1.06); }
+.sg-js:not(.sg-open) .sg-flora { transform: translate(-50%, 75%); }
+.sg-js:not(.sg-open) .sg-stars, .sg-js:not(.sg-open) .sg-frame { opacity: 0; }
+.sg-js .sg-flora { transition: transform 1500ms var(--ease-back) 700ms; }
+.sg-js .sg-stars { transition: opacity 1500ms ease 1400ms; }
+.sg-js .sg-frame { transition: opacity 900ms ease 1100ms; }
+
+/* Once open, scrolling the first screen sinks the flowers and lets the painting drift up. */
+@supports (animation-timeline: scroll()) {
+  .sg-open .sg-depth { animation: linear both; animation-timeline: scroll(root); animation-range: 0 120vh; }
+  .sg-open .sg-depth--land { animation-name: sg-drift; }
+  .sg-open .sg-depth--flora { animation-name: sg-sink; }
+}
+@keyframes sg-drift { to { transform: scale(1.08) translateY(-3%); } }
+@keyframes sg-sink { to { transform: translateY(70%); } }
+
+.is-motion-paused .sg-stars svg, .is-motion-paused .sg-scroll i { animation-play-state: paused; }
+
+/* ---------- cover: the carved rumah gadang doors ---------- */
+.sg-cover {
+  position: fixed; inset: 0; z-index: 20;
+  overflow-y: auto; overflow-x: hidden;
+  display: flex; flex-direction: column;
+}
+.sg-doors { position: fixed; inset: 0; pointer-events: none; perspective: 1300px; }
+/* Two copies of one painting, each clipped to its own leaf and hinged on its outer edge, so
+   the doors swing inward from the seam. */
+.sg-door {
+  position: absolute; left: 50%; bottom: 0; height: 100svh; width: auto; max-width: none;
+  transform: translateX(-50%); backface-visibility: hidden;
+}
+.sg-door--l { clip-path: inset(0 50% 0 0); transform-origin: 8% 50%; }
+.sg-door--r { clip-path: inset(0 0 0 50%); transform-origin: 92% 50%; }
+.sg-cover-inner {
+  position: relative; flex: 1 0 auto;
+  display: grid; place-items: center;
+  padding: 64px 16px 40px;
+}
+.sg-cover-card {
+  position: relative; overflow: hidden;
+  width: min(100%, 330px); box-sizing: border-box;
+  display: grid; justify-items: center; gap: 6px; text-align: center;
+  padding: 40px 24px 40px;
+  border-radius: 170px 170px 22px 22px;
+  background: var(--sg-cream);
+  border: 1px solid var(--sg-gold);
+  box-shadow: inset 0 0 0 6px var(--sg-cream), inset 0 0 0 7px var(--sg-line), 0 24px 50px rgba(20, 6, 4, .45);
+}
+/* A strip of pucuk rebung woven along the foot of the card. */
+.sg-cover-card::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 22px; background: var(--sg-gold);
+  -webkit-mask: var(--sg-rebung) 0 100% / 32px 22px repeat-x; mask: var(--sg-rebung) 0 100% / 32px 22px repeat-x;
+}
+.sg-kicker { font: 400 .78rem/1.5 var(--sg-caps); letter-spacing: .28em; text-transform: uppercase; color: var(--sg-gold-ink); }
+.sg-cover-title { font: 400 clamp(2.5rem, 11.5vw, 3.1rem)/1.15 var(--sg-script); color: var(--sg-red); text-wrap: balance; }
+.sg-cover-date { font: 400 .95rem/1.5 var(--sg-caps); letter-spacing: .12em; color: var(--sg-soft); }
+.sg-cover-guest { display: grid; margin: 8px 0 12px; }
+.sg-cover-guest span { font-size: .84rem; color: var(--sg-soft); }
+.sg-cover-guest strong { font: 500 1.35rem/1.3 var(--sg-serif); }
+
+/* ---------- monogram: two initials, inked in ---------- */
+.sg-mono { width: 140px; height: auto; overflow: visible; }
+.sg-mono--hero { width: 170px; }
+.sg-mono text { font: 400 86px/1 var(--sg-caps); fill: var(--sg-red); }
+.sg-mono-b { fill: var(--sg-gold-ink); }
+.sg-js .sg-cover .sg-mono text { animation: sg-ink 1400ms var(--ease-out) 1000ms both; }
+.sg-js [data-reveal="ink"] text { opacity: 0; }
+.sg-js [data-reveal="ink"].is-in text { animation: sg-ink 1400ms var(--ease-out) both; }
+.sg-js [data-reveal="ink"].is-in .sg-mono-b { animation-delay: 250ms; }
+@keyframes sg-ink { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* Cover entrance: the doors come out of the shade, then the card settles. */
+.sg-door { animation: sg-door-in 1400ms var(--ease-out) backwards; }
+.sg-cover-card { animation: sg-rise 900ms var(--ease-out) 600ms both; }
+/* Opening: the card fades and the two leaves swing inward on their hinges. */
+.sg-cover.is-leaving { pointer-events: none; }
+.sg-cover.is-leaving .sg-cover-card { animation: sg-lift 450ms var(--ease-in) both; }
+.sg-cover.is-leaving .sg-door--l { animation: sg-swing-l 1400ms var(--ease-in-out) 250ms both; }
+.sg-cover.is-leaving .sg-door--r { animation: sg-swing-r 1400ms var(--ease-in-out) 250ms both; }
+@keyframes sg-door-in { from { transform: translate(-50%, 6%); opacity: 0; } }
+@keyframes sg-swing-l { 70% { opacity: 1; } to { transform: translateX(-50%) rotateY(84deg); opacity: 0; } }
+@keyframes sg-swing-r { 70% { opacity: 1; } to { transform: translateX(-50%) rotateY(-84deg); opacity: 0; } }
+@keyframes sg-rise { from { transform: translateY(22px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes sg-lift { to { transform: translateY(-30px) scale(.97); opacity: 0; } }
+
+/* ---------- main: cream panels over the painting ---------- */
+.sg-main { position: relative; z-index: 10; outline: none; padding: 0 24px 120px; }
+.sg-js:not(.sg-open) .sg-main { visibility: hidden; opacity: 0; }
+.sg-js .sg-main { transition: opacity 900ms var(--ease-out) 1000ms; }
+.sg-main > * { max-width: 440px; margin-left: auto; margin-right: auto; }
+.sg-panel {
+  position: relative;
+  margin-top: 22px; padding: 36px 22px 32px;
+  background: var(--sg-glass); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--sg-line); border-radius: 22px;
+  box-shadow: 0 14px 40px rgba(43, 26, 23, .14);
+  text-align: center;
+}
+/* A pucuk rebung strip hangs from the top edge of every panel. */
+.sg-panel::before {
+  content: ""; position: absolute; left: 24px; right: 24px; top: 0; height: 12px; background: var(--sg-gold); opacity: .85;
+  -webkit-mask: var(--sg-rebung) 50% 0 / 18px 12px repeat-x; mask: var(--sg-rebung) 50% 0 / 18px 12px repeat-x;
+  transform: scaleY(-1);
+}
+.sg-muted { color: var(--sg-soft); font-size: .95rem; }
+.pre { white-space: pre-line; }
+.sg-h2 { font: 400 clamp(1.5rem, 6.6vw, 1.85rem)/1.2 var(--sg-caps); letter-spacing: .1em; text-transform: uppercase; color: var(--sg-red); margin-bottom: 14px; }
+.sg-notice { margin-top: 24px; padding: 14px 16px; border-radius: 14px; background: #FEF3C7; color: #78350F; }
+.sg-note { font-size: .88rem; color: var(--sg-soft); padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--sg-red) 7%, transparent); }
+.sg-card {
+  position: relative; text-align: left;
+  background: var(--sg-cream); border: 1px solid var(--sg-line); border-radius: 18px;
+  padding: 22px 18px;
+}
+.sg-sprig { width: 40px; height: 40px; margin: 0 auto; display: block; }
+
+/* ---------- hero: the monogram arch ---------- */
+.sg-main > .sg-hero { margin-top: max(40svh, 200px); display: grid; justify-items: center; gap: 14px; }
+.sg-hero-arch {
+  width: min(100%, 320px); box-sizing: border-box;
+  display: grid; justify-items: center; gap: 8px; text-align: center;
+  padding: 46px 22px 34px;
+  border-radius: var(--sg-arch);
+  background: var(--sg-glass); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  border: 1.5px solid var(--sg-gold);
+  box-shadow: inset 0 0 0 5px var(--sg-glass), inset 0 0 0 6px var(--sg-line), 0 18px 40px rgba(43, 26, 23, .18);
+}
+.sg-hero-title { font: 400 clamp(2.4rem, 11vw, 3.1rem)/1.15 var(--sg-script); color: var(--sg-red); text-wrap: balance; }
+.sg-hero-date { font: 400 .88rem/1.5 var(--sg-caps); letter-spacing: .14em; color: var(--sg-soft); }
+.sg-hero-guest { color: var(--sg-soft); font-size: .9rem; }
+.sg-hero-guest strong { display: block; font: 500 1.3rem/1.3 var(--sg-serif); color: var(--sg-ink); }
+.sg-scroll { position: relative; width: 22px; height: 36px; border: 1.5px solid var(--sg-cream); border-radius: 12px; box-shadow: 0 2px 10px rgba(0, 0, 0, .2); }
+.sg-scroll i { position: absolute; left: 50%; top: 7px; width: 3px; height: 7px; margin-left: -1.5px; border-radius: 2px; background: var(--sg-cream); animation: sg-cue 1800ms var(--ease-in-out) infinite; }
+@keyframes sg-cue { 0% { transform: none; opacity: 1; } 70% { transform: translateY(12px); opacity: 0; } 100% { opacity: 0; } }
+
+/* ---------- photos that rise into arches ---------- */
+.sg-banner { margin: -14px -8px 22px; overflow: hidden; border-radius: 14px; }
+.sg-banner img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 25%; }
+.sg-banner--story { margin: 18px 0 24px; }
+.sg-banner--arch, .sg-banner--story { border-radius: var(--sg-arch); width: min(100%, 260px); margin-left: auto; margin-right: auto; border: 5px solid var(--sg-cream); box-shadow: 0 0 0 1px var(--sg-line); }
+.sg-banner--arch img, .sg-banner--story img { aspect-ratio: 3 / 4; }
+.sg-lead { font: italic 500 clamp(1.1rem, 4.4vw, 1.3rem)/1.65 var(--sg-serif); text-wrap: pretty; }
+/* The clip sits on the photo, not the observed figure: Chromium's IntersectionObserver counts
+   the target's own clip-path, so a fully clipped target would never report as visible. */
+.sg-js [data-reveal="arch"] { opacity: 0; }
+.sg-js [data-reveal="arch"] img { clip-path: inset(100% 0 0 0 round 50vw 50vw 0 0); transform: scale(1.18) translateY(6%); }
+.sg-js [data-reveal="arch"].is-in { opacity: 1; transition: opacity 500ms ease calc(var(--i, 0) * 120ms); }
+.sg-js [data-reveal="arch"].is-in img { clip-path: inset(0 0 0 0 round 0); transform: none; transition: clip-path 1200ms var(--ease-in-out) calc(var(--i, 0) * 120ms), transform 2000ms var(--ease-out) calc(var(--i, 0) * 120ms); }
+
+/* ---------- hosts ---------- */
+.sg-person { display: grid; justify-items: center; gap: 8px; }
+.sg-medal {
+  position: relative; overflow: hidden;
+  display: grid; place-items: center; width: 108px; height: 140px; margin-bottom: 6px;
+  border-radius: 999px; border: 1.5px solid var(--sg-gold);
+  background: var(--sg-red);
+  box-shadow: inset 0 0 0 4px var(--sg-cream), 0 8px 18px rgba(43, 26, 23, .18);
+}
+.sg-medal svg { position: relative; width: 58px; height: 58px; }
+.sg-name { font: 400 clamp(2.3rem, 10.5vw, 2.9rem)/1.2 var(--sg-script); color: var(--sg-red); text-wrap: balance; }
+.sg-and { margin: 14px 0; font: 400 3rem/1 var(--sg-script); color: var(--sg-gold-ink); }
+
+/* Red grounds carry a faint gold songket lattice. */
+.sg-medal::before, .sg-count > div::before, .sg-main > .sg-band::before {
+  content: ""; position: absolute; inset: 0; background: var(--sg-gold); opacity: .2; pointer-events: none;
+  -webkit-mask: var(--sg-lattice) 0 0 / 36px 36px repeat; mask: var(--sg-lattice) 0 0 / 36px 36px repeat;
+}
+
+/* ---------- countdown ---------- */
+.sg-date-day { font: 400 1rem/1.5 var(--sg-caps); letter-spacing: .1em; margin-bottom: 20px; color: var(--sg-soft); }
+.sg-count { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.sg-count > div { position: relative; overflow: hidden; display: grid; justify-items: center; gap: 4px; padding: 14px 0 10px; border-radius: 10px; border: 1px solid var(--sg-gold); background: var(--sg-red); color: var(--sg-on); }
+.sg-count b { position: relative; font: 400 clamp(2rem, 9.5vw, 2.4rem)/1 var(--sg-caps); color: #F6DD94; font-variant-numeric: tabular-nums lining-nums; }
+.sg-count span { position: relative; font-size: .7rem; letter-spacing: .16em; text-transform: uppercase; opacity: .9; }
+
+/* ---------- sessions: rumah gadang cards on a red songket band ---------- */
+.sg-main > .sg-band {
+  position: relative; overflow: hidden;
+  margin-top: 22px; padding: 30px 18px 34px; display: grid; gap: 28px;
+  border-radius: 22px; background: var(--sg-red);
+  box-shadow: 0 14px 40px rgba(43, 26, 23, .25);
+}
+.sg-band > * { position: relative; }
+/* The ijuk-black gonjong roof sits on top of each card, gold along its eaves. */
+.sg-roof { display: block; width: 100%; height: clamp(64px, 20vw, 84px); margin-bottom: -1px; fill: #2B1A17; stroke: var(--sg-gold); stroke-width: 1.5; overflow: visible; }
+.sg-session-body {
+  position: relative; overflow: hidden; text-align: center;
+  padding: 26px 22px 150px;
+  border-radius: 0 0 14px 14px; border: 1.5px solid var(--sg-gold); border-top: 0;
+  background: var(--sg-cream);
+  box-shadow: inset 0 0 0 5px var(--sg-cream), inset 0 0 0 6px var(--sg-line);
+}
+/* A pucuk rebung strip hangs under the eaves. */
+.sg-session-body::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 14px; background: var(--sg-gold);
+  -webkit-mask: var(--sg-rebung) 0 0 / 20px 14px repeat-x; mask: var(--sg-rebung) 0 0 / 20px 14px repeat-x;
+  transform: scaleY(-1);
+}
+/* Jasmine and betel leaves gathered at the foot of each card, cut from the scene's own border. */
+.sg-session-body::after {
+  content: ""; position: absolute; left: -20%; right: -20%; bottom: -8px; height: 150px; pointer-events: none;
+  background: url('/templates/songket-gadang/flora.webp') 50% 100% / 100% auto no-repeat;
+}
+.sg-session-body > * { position: relative; z-index: 1; }
+.sg-session-name { font: 400 clamp(1.8rem, 8vw, 2.2rem)/1.2 var(--sg-caps); letter-spacing: .08em; text-transform: uppercase; color: var(--sg-red); }
+.sg-session-day { margin-top: 10px; font: 400 1.05rem/1.5 var(--sg-caps); letter-spacing: .06em; }
+.sg-session-time { color: var(--sg-soft); }
+.sg-divider { display: flex; align-items: center; gap: 10px; margin: 16px auto; width: 80%; }
+.sg-divider::before, .sg-divider::after { content: ""; flex: 1; height: 1px; background: var(--sg-line); }
+.sg-divider svg { width: 24px; height: 24px; }
+.sg-session-venue { display: grid; color: var(--sg-soft); }
+.sg-session-venue strong { color: var(--sg-ink); font-weight: 600; }
+.sg-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 18px; }
+/* The card unrolls downward from under its roof like a hung songket. The clip sits on the inner
+   card so the observed article keeps its full box. */
+.sg-js [data-reveal="unroll"] .sg-session { clip-path: inset(0 0 100% 0); }
+.sg-js [data-reveal="unroll"].is-in .sg-session { clip-path: inset(-20px 0 0 0); transition: clip-path 1500ms var(--ease-in-out) calc(var(--i, 0) * 200ms); }
+
+/* ---------- story ---------- */
+.sg-story { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; text-align: left; counter-reset: sg-st; }
+.sg-story li { position: relative; padding: 16px 16px 16px 58px; border-radius: 16px; background: var(--sg-cream); border: 1px solid var(--sg-line); counter-increment: sg-st; }
+.sg-story li::before {
+  content: counter(sg-st, decimal-leading-zero); position: absolute; left: 14px; top: 16px;
+  font: 400 1.4rem/1 var(--sg-caps); color: var(--sg-gold-ink);
+}
+.sg-story h3 { font: 400 1.05rem/1.3 var(--sg-caps); letter-spacing: .08em; text-transform: uppercase; color: var(--sg-red); margin-bottom: 4px; }
+.sg-story p { color: var(--sg-soft); }
+.sg-js [data-reveal="side"] { opacity: 0; transform: translateX(24px); }
+.sg-js [data-reveal="side"].is-in { opacity: 1; transform: none; transition: opacity 700ms var(--ease-out) calc(var(--i, 0) * 120ms), transform 700ms var(--ease-out) calc(var(--i, 0) * 120ms); }
+
+/* ---------- gallery: two small, one wide, repeating ---------- */
+.sg-gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.sg-shot { margin: 0; overflow: hidden; border-radius: 12px; background: var(--sg-cream); }
+.sg-shot img { width: 100%; height: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+.sg-shot:nth-child(3n) { grid-column: 1 / -1; }
+.sg-shot:nth-child(3n) img { aspect-ratio: 4 / 3; object-position: 50% 30%; }
+.sg-shot:last-child:nth-child(3n+1) { grid-column: 1 / -1; }
+
+/* ---------- forms ---------- */
+.sg-form { display: grid; gap: 16px; margin-top: 10px; }
+.sg-field { display: grid; gap: 6px; font-weight: 500; font-size: .9rem; }
+.sg-form input:not([type=radio]):not([type=checkbox]), .sg-form select, .sg-form textarea {
+  width: 100%; box-sizing: border-box; min-height: 46px; padding: 11px 14px;
+  border: 1px solid var(--sg-line); border-radius: 12px;
+  background: #fff; color: var(--sg-ink);
+  font: 400 1rem/1.4 var(--sg-text);
+  transition: border-color 150ms ease;
+}
+.sg-form input::placeholder, .sg-form textarea::placeholder { color: color-mix(in srgb, var(--sg-ink) 55%, #fff); }
+.sg-form input:focus, .sg-form select:focus, .sg-form textarea:focus { outline: none; border-color: var(--sg-red); box-shadow: 0 0 0 1px var(--sg-red); }
+.sg-hp { position: absolute; left: -9999px; }
+.sg-choice { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.sg-choice legend { margin-bottom: 8px; padding: 0; }
+.sg-choice label { flex: 1 1 90px; position: relative; cursor: pointer; }
+.sg-choice input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.sg-choice span {
+  display: flex; align-items: center; justify-content: center; min-height: 46px; padding: 8px 10px;
+  border: 1px solid var(--sg-line); border-radius: 12px; background: #fff; text-align: center; font-weight: 500; font-size: .9rem;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, transform 120ms var(--ease-out);
+}
+.sg-choice input:checked + span { background: var(--sg-red); border-color: var(--sg-red); color: var(--sg-on); }
+.sg-choice input:active + span { transform: scale(.97); }
+.msg { min-height: 1.4em; font-weight: 500; color: var(--sg-red); }
+.sg-pass { text-align: center; display: grid; justify-items: center; gap: 12px; }
+.sg-qr { width: 200px; height: 200px; background: #fff; padding: 8px; color: var(--sg-ink); border: 1px solid var(--sg-line); border-radius: 12px; }
+
+/* ---------- gift: pearl cards with a glint ---------- */
+.sg-accounts { display: grid; gap: 14px; margin: 20px 0 16px; }
+.sg-bankcard {
+  position: relative; min-height: 180px; display: grid; align-content: end; justify-items: start; gap: 2px;
+  padding: 18px 20px; border-radius: 16px; overflow: hidden; text-align: left;
+  background: linear-gradient(135deg, #fff 0%, #f1ebe2 45%, #fbf8f3 70%, #e9e2d6 100%);
+  border: 1px solid rgba(255, 255, 255, .8);
+  box-shadow: 0 12px 26px rgba(43, 26, 23, .18), inset 0 1px 0 #fff;
+}
+.sg-bankcard::after {
+  content: ""; position: absolute; inset: -20% auto -20% 0; width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .85), transparent);
+  transform: translateX(-140%) skewX(-12deg); pointer-events: none;
+}
+.sg-chip-ic { position: absolute; top: 46px; left: 20px; width: 36px; height: 27px; border-radius: 6px; background: linear-gradient(135deg, #f1d58a, var(--sg-gold)); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); }
+.sg-bank { position: absolute; top: 16px; right: 20px; font: 400 1.05rem/1 var(--sg-caps); letter-spacing: .12em; text-transform: uppercase; color: var(--sg-red); }
+.sg-acc-no { font: 500 clamp(1.25rem, 5.8vw, 1.55rem)/1.2 var(--sg-text); letter-spacing: .1em; color: var(--sg-ink); font-variant-numeric: tabular-nums lining-nums; }
+.sg-acc-name { font-size: .82rem; letter-spacing: .14em; text-transform: uppercase; color: var(--sg-soft); }
+.sg-copy {
+  position: absolute; right: 14px; bottom: 14px; min-height: 36px; padding: 8px 14px;
+  border: 0; border-radius: 8px; background: color-mix(in srgb, var(--sg-ink) 12%, #fff); color: var(--sg-ink);
+  font: 500 .8rem/1 var(--sg-text); cursor: pointer; transition: transform 120ms var(--ease-out);
+}
+.sg-qris { width: 220px; margin: 0 auto; }
+.sg-js [data-reveal="shine"] { opacity: 0; transform: translateY(24px); }
+.sg-js [data-reveal="shine"].is-in { opacity: 1; transform: none; transition: opacity 700ms var(--ease-out) calc(var(--i, 0) * 120ms), transform 900ms var(--ease-out) calc(var(--i, 0) * 120ms); }
+.sg-js [data-reveal="shine"].is-in::after { transform: translateX(340%) skewX(-12deg); transition: transform 1400ms var(--ease-in-out) calc(500ms + var(--i, 0) * 120ms); }
+
+/* ---------- wishes ---------- */
+.sg-wishes { display: grid; gap: 10px; margin-top: 20px; max-height: 420px; overflow-y: auto; text-align: left; }
+.sg-wish { padding: 14px 16px; border-radius: 14px; background: var(--sg-cream); border: 1px solid var(--sg-line); border-left: 3px solid var(--sg-red); }
+.sg-wish strong { font: 600 1.1rem/1.3 var(--sg-serif); color: var(--sg-red); }
+.sg-wish p { margin-top: 2px; color: var(--sg-soft); }
+.sg-wish.is-new { animation: sg-rise 600ms var(--ease-out) both; }
+
+/* ---------- closing ---------- */
+.sg-closing-title { margin-top: 16px; font: 400 clamp(2.3rem, 10vw, 2.9rem)/1.2 var(--sg-script); color: var(--sg-red); text-wrap: balance; }
+.sg-report { margin-top: 40px; text-align: center; font-size: .85rem; }
+.sg-report a { color: var(--sg-ink); padding: 6px 12px; border-radius: 999px; background: var(--sg-glass); }
+.sg-dock { position: fixed; right: 20px; bottom: 20px; z-index: 15; }
+/* The shell's watermark sits on the painting, so give it the same ground as the panels. */
+.dtg-wm { position: relative; z-index: 10; width: fit-content; margin: 0 auto 20px; padding: 6px 14px; border-radius: 999px; background: var(--sg-glass); color: var(--sg-ink); opacity: 1; }
+.dtg-wm.dtg-wm-full { position: sticky; width: auto; margin: 0; border-radius: 0; background: var(--sg-red); color: var(--sg-on); }
+
+/* ---------- shared reveals (only once script.js has marked the page) ---------- */
+.sg-js [data-reveal="rise"] { opacity: 0; transform: translateY(18px); }
+.sg-js [data-reveal="rise"].is-in { opacity: 1; transform: none; transition: opacity 800ms var(--ease-out), transform 800ms var(--ease-out); transition-delay: calc(var(--i, 0) * 90ms); }
+.sg-js [data-reveal="spin"] { opacity: 0; transform: rotate(-90deg) scale(.4); }
+.sg-js [data-reveal="spin"].is-in { opacity: 1; transform: none; transition: transform 1000ms var(--ease-back) 150ms, opacity 500ms ease 150ms; }
+
+/* ---------- reduced motion: the finished page, nothing moving ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .sg-js [data-reveal], .sg-js [data-reveal] img, .sg-js [data-reveal] text, .sg-js [data-reveal] .sg-session {
+    opacity: 1 !important; transform: none !important; clip-path: none !important;
+  }
+  .sg-stars, .sg-motion, .sg-scroll, .sg-loop { display: none !important; }
+  .sg-js .sg-land { filter: none !important; transform: none !important; }
+  .sg-js .sg-flora { transform: translateX(-50%) !important; }
+}

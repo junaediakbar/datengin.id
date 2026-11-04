@@ -1,0 +1,357 @@
+<svg class="sg-defs" aria-hidden="true" focusable="false" width="0" height="0">
+  <!-- The songket star: two gold squares woven into eight points round a red heart. -->
+  <symbol id="sg-star" viewBox="-20 -20 40 40">
+    <g fill="#D4AF5A" stroke="#8A6424" stroke-width=".6">
+      <rect x="-12" y="-12" width="24" height="24"/>
+      <rect x="-12" y="-12" width="24" height="24" transform="rotate(45)"/>
+    </g>
+    <rect x="-6" y="-6" width="12" height="12" transform="rotate(45)" fill="#8E1F23"/>
+    <circle r="2.4" fill="#F6DD94"/>
+  </symbol>
+  <!-- One gonjong roof: the saddle ridge of a rumah gadang rising to a buffalo horn at each end. -->
+  <symbol id="sg-roof" viewBox="0 0 200 60">
+    <path d="M0 0C22 24 52 40 100 40C148 40 178 24 200 0C193 18 191 40 193 60H7C9 40 7 18 0 0Z" vector-effect="non-scaling-stroke"/>
+  </symbol>
+</svg>
+
+<!-- A Minangkabau valley in the morning sits behind every screen. Before the cover opens it
+     waits in the shade behind a pair of carved rumah gadang doors; opening swings the doors in
+     on their hinges, the light comes back and the jasmine and betel leaves rise along the
+     bottom. The mist clip only plays once script.js has checked motion settings; otherwise the
+     still painting stays. -->
+<div class="sg-scene" aria-hidden="true">
+  <div class="sg-depth sg-depth--land">
+    <img class="sg-land" src="/templates/songket-gadang/landscape.webp" alt="" width="768" height="1376" decoding="async">
+    <video class="sg-land sg-loop" id="sg-loop" muted loop playsinline preload="none" poster="/templates/songket-gadang/landscape.webp">
+      <source src="/templates/songket-gadang/landscape.mp4" type="video/mp4">
+    </video>
+  </div>
+  <div class="sg-stars">
+    <svg style="--x:8%;--d:0s;--t:19s;--s:.7"><use href="#sg-star"/></svg>
+    <svg style="--x:26%;--d:6s;--t:23s;--s:.5"><use href="#sg-star"/></svg>
+    <svg style="--x:47%;--d:2.5s;--t:21s;--s:.6"><use href="#sg-star"/></svg>
+    <svg style="--x:66%;--d:9s;--t:25s;--s:.45"><use href="#sg-star"/></svg>
+    <svg style="--x:84%;--d:4s;--t:20s;--s:.65"><use href="#sg-star"/></svg>
+  </div>
+  <div class="sg-depth sg-depth--flora">
+    <img class="sg-flora" src="/templates/songket-gadang/flora.webp" alt="" width="1280" height="714" decoding="async">
+  </div>
+</div>
+<span class="sg-frame" aria-hidden="true"></span>
+
+<section class="sg-cover" id="cover" aria-label="Sampul undangan">
+  <div class="sg-doors" aria-hidden="true">
+    <img class="sg-door sg-door--l" src="/templates/songket-gadang/doors.webp" alt="" width="768" height="1376" decoding="async">
+    <img class="sg-door sg-door--r" src="/templates/songket-gadang/doors.webp" alt="" width="768" height="1376" decoding="async">
+  </div>
+  <div class="sg-cover-inner">
+    <div class="sg-cover-card">
+      <svg class="sg-mono" viewBox="0 0 200 120" aria-hidden="true" data-title="{{.Title}}">
+        <text class="sg-mono-a" x="100" y="84" text-anchor="middle">&amp;</text>
+        <text class="sg-mono-b" x="100" y="84" text-anchor="middle"></text>
+      </svg>
+      <p class="sg-kicker">{{if eventLabel .EventType}}Undangan {{eventLabel .EventType}}{{else}}Perayaan{{end}}</p>
+      <h1 class="sg-cover-title">{{.Title}}</h1>
+      {{if not .FirstStart.IsZero}}<p class="sg-cover-date">{{idDate .FirstStart}}</p>{{end}}
+      {{if .Guest}}
+      <p class="sg-cover-guest"><span>Kepada Yth.</span><strong>{{.Guest.Name}}</strong></p>
+      {{end}}
+      <button class="sg-btn sg-btn--big" id="open" type="button">Buka Undangan</button>
+    </div>
+  </div>
+</section>
+
+<button class="sg-motion" id="motion-toggle" type="button" aria-pressed="false">Jeda gerak</button>
+
+<main class="sg-main" id="isi" tabindex="-1">
+  {{if .Locked}}
+  <div class="sg-notice" role="status">Tautan ini sudah dibuka di perangkat lain, jadi data pribadi tamu disembunyikan. Hubungi penyelenggara jika ini perangkat Anda.</div>
+  {{end}}
+
+  <header class="sg-hero">
+    <div class="sg-hero-arch">
+      <svg class="sg-mono sg-mono--hero" viewBox="0 0 200 120" aria-hidden="true" data-title="{{.Title}}" data-reveal="ink">
+        <text class="sg-mono-a" x="100" y="84" text-anchor="middle">&amp;</text>
+        <text class="sg-mono-b" x="100" y="84" text-anchor="middle"></text>
+      </svg>
+      <p class="sg-kicker" data-reveal="rise">{{if eventLabel .EventType}}Undangan {{eventLabel .EventType}}{{else}}Perayaan{{end}}</p>
+      <h2 class="sg-hero-title" data-reveal="rise" style="--i:1">{{.Title}}</h2>
+      {{if not .FirstStart.IsZero}}<p class="sg-hero-date" data-reveal="rise" style="--i:2">{{idDate .FirstStart}}</p>{{end}}
+      {{if .Guest}}<p class="sg-hero-guest" data-reveal="rise" style="--i:3">Kepada Yth. <strong>{{.Guest.Name}}</strong></p>{{end}}
+    </div>
+    <span class="sg-scroll" aria-hidden="true"><i></i></span>
+  </header>
+
+  {{if shown .Shown "opening"}}{{if .C.Opening}}
+  <section class="sg-panel sg-opening">
+    {{if .C.Cover}}<figure class="sg-banner" data-reveal="arch"><img src="{{.C.Cover}}" alt="Foto {{.Title}}" width="800" height="600" loading="lazy" decoding="async"></figure>
+    {{else if .Demo}}<figure class="sg-banner" data-reveal="arch"><img src="/templates/songket-gadang/couple.webp" alt="Contoh foto pasangan berbusana adat Minang" width="800" height="600" loading="lazy" decoding="async"></figure>{{end}}
+    <h2 class="sg-h2" data-reveal="rise">With Love</h2>
+    <p class="sg-lead pre" data-reveal="rise" style="--i:1">{{.C.Opening}}</p>
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "hosts"}}{{with .C.Hosts}}{{if or (index . "name1") (index . "name")}}
+  <section class="sg-panel sg-hosts">
+    {{if index . "name1"}}
+    <h2 class="sg-h2" data-reveal="rise">Mempelai</h2>
+    <div class="sg-person">
+      <span class="sg-medal" aria-hidden="true" data-reveal="spin"><svg viewBox="0 0 40 40"><use href="#sg-star"/></svg></span>
+      <h3 class="sg-name" data-reveal="rise">{{index . "name1"}}</h3>
+      {{with index . "parents1"}}<p class="sg-muted pre" data-reveal="rise" style="--i:1">{{.}}</p>{{end}}
+    </div>
+    <p class="sg-and" aria-hidden="true" data-reveal="spin">&amp;</p>
+    <div class="sg-person">
+      <span class="sg-medal" aria-hidden="true" data-reveal="spin"><svg viewBox="0 0 40 40"><use href="#sg-star"/></svg></span>
+      <h3 class="sg-name" data-reveal="rise">{{index . "name2"}}</h3>
+      {{with index . "parents2"}}<p class="sg-muted pre" data-reveal="rise" style="--i:1">{{.}}</p>{{end}}
+    </div>
+    {{else}}
+    <h2 class="sg-h2" data-reveal="rise">Yang merayakan</h2>
+    <div class="sg-person">
+      <span class="sg-medal" aria-hidden="true" data-reveal="spin"><svg viewBox="0 0 40 40"><use href="#sg-star"/></svg></span>
+      <h3 class="sg-name" data-reveal="rise">{{index . "name"}}</h3>
+      {{with index . "detail"}}<p class="sg-muted pre" data-reveal="rise" style="--i:1">{{.}}</p>{{end}}
+    </div>
+    {{end}}
+  </section>
+  {{end}}{{end}}{{end}}
+
+  {{if not .FirstStart.IsZero}}
+  <section class="sg-panel sg-date">
+    <h2 class="sg-h2" data-reveal="rise">Menuju Hari Bahagia</h2>
+    <p class="sg-date-day" data-reveal="rise">{{idDate .FirstStart}}</p>
+    <div class="sg-count" id="cd" role="group" aria-label="Hitung mundur menuju acara">
+      <div data-reveal="rise" style="--i:0"><b id="cd-d">-</b><span>Hari</span></div>
+      <div data-reveal="rise" style="--i:1"><b id="cd-h">-</b><span>Jam</span></div>
+      <div data-reveal="rise" style="--i:2"><b id="cd-m">-</b><span>Menit</span></div>
+    </div>
+  </section>
+  {{end}}
+
+  {{if shown .Shown "sessions"}}{{if .Sessions}}
+  <section class="sg-band" id="jadwal" aria-label="Waktu dan tempat">
+    {{range $i, $s := .Sessions}}
+    <article data-reveal="unroll" style="--i:{{$i}}"><div class="sg-session">
+      <svg class="sg-roof" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><use href="#sg-roof"/></svg>
+      <div class="sg-session-body">
+      <h2 class="sg-session-name">{{$s.Name}}</h2>
+      <p class="sg-session-day">{{idDate $s.StartsAt}}</p>
+      <p class="sg-session-time">{{idTime $s.StartsAt}} – {{idTime $s.EndsAt}}</p>
+      <span class="sg-divider" aria-hidden="true"><svg viewBox="0 0 40 40"><use href="#sg-star"/></svg></span>
+      <p class="sg-session-venue"><strong>{{$s.Venue}}</strong>{{with $s.Address}}<span class="pre">{{.}}</span>{{end}}</p>
+      <div class="sg-actions">
+        {{if $s.MapURL}}<a class="sg-btn sg-btn--gold" href="{{$s.MapURL}}" target="_blank" rel="noopener">Lihat lokasi</a>{{end}}
+        <a class="sg-btn sg-btn--line" href="{{calURL $.Title $s}}" target="_blank" rel="noopener">Simpan ke kalender</a>
+      </div>
+    </div></div></article>
+    {{end}}
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "story"}}{{if .C.Story}}
+  <section class="sg-panel" id="cerita">
+    <h2 class="sg-h2" data-reveal="rise">Love Story</h2>
+    <ol class="sg-story">
+      {{range $i, $st := .C.Story}}
+      <li data-reveal="side" style="--i:{{$i}}"><h3>{{$st.Title}}</h3><p class="pre">{{$st.Text}}</p></li>
+      {{end}}
+    </ol>
+  </section>
+  {{else if .Demo}}
+  <section class="sg-panel" id="cerita">
+    <h2 class="sg-h2" data-reveal="rise">Love Story</h2>
+    <p class="sg-muted" data-reveal="rise">Setiap kisah cinta itu indah, tapi kisah kita yang paling kami syukuri.</p>
+    <figure class="sg-banner sg-banner--story" data-reveal="arch"><img src="/templates/songket-gadang/couple-walk.webp" alt="Contoh foto pasangan berjalan di pematang sawah" width="600" height="800" loading="lazy" decoding="async"></figure>
+    <ol class="sg-story">
+      <li data-reveal="side"><h3>Awal bertemu</h3><p>Contoh cerita: baralek seorang sepupu di Bukittinggi, dua orang yang sama-sama kebagian menata pelaminan.</p></li>
+      <li data-reveal="side" style="--i:1"><h3>Saling mengenal</h3><p>Contoh cerita: sore di tepi Ngarai Sianok dan obrolan yang tidak pernah selesai.</p></li>
+      <li data-reveal="side" style="--i:2"><h3>Maminang</h3><p>Contoh cerita: keluarga perempuan datang maminang, lalu kedua keluarga sepakat menentukan hari baik.</p></li>
+    </ol>
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "gallery"}}{{if .C.Gallery}}
+  <section class="sg-panel" id="galeri">
+    <h2 class="sg-h2" data-reveal="rise">Galeri</h2>
+    <div class="sg-gallery">
+      {{range $i, $src := .C.Gallery}}
+      <figure class="sg-shot" data-reveal="arch" style="--i:{{$i}}"><img src="{{$src}}" alt="Foto galeri {{$.Title}}" width="600" height="800" loading="lazy" decoding="async"></figure>
+      {{end}}
+    </div>
+  </section>
+  {{else if .Demo}}
+  <section class="sg-panel" id="galeri">
+    <h2 class="sg-h2" data-reveal="rise">Galeri</h2>
+    <div class="sg-gallery">
+      <figure class="sg-shot" data-reveal="arch"><img src="/templates/songket-gadang/couple.webp" alt="Contoh foto galeri: pasangan di beranda rumah gadang" width="600" height="800" loading="lazy" decoding="async"></figure>
+      <figure class="sg-shot" data-reveal="arch" style="--i:1"><img src="/templates/songket-gadang/couple-close.webp" alt="Contoh foto galeri: pasangan saling menggenggam tangan" width="600" height="800" loading="lazy" decoding="async"></figure>
+      <figure class="sg-shot" data-reveal="arch" style="--i:2"><img src="/templates/songket-gadang/couple-walk.webp" alt="Contoh foto galeri: pasangan di pematang sawah" width="600" height="800" loading="lazy" decoding="async"></figure>
+    </div>
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "rsvp"}}
+  <section class="sg-panel" id="rsvp">
+    <h2 class="sg-h2" data-reveal="rise">Konfirmasi Kehadiran</h2>
+
+    {{if .Guest}}{{with .Guest}}
+      {{if eq .RSVP "yes"}}
+      <div class="sg-card sg-pass" data-reveal="rise">
+        {{if .Virtual}}
+        <p>Terima kasih, Anda tercatat <strong>hadir secara virtual</strong>.</p>
+        {{else}}
+        <p>Terima kasih, Anda tercatat hadir bersama <strong>{{.RSVPPax}} orang</strong>.</p>
+        {{if .Token}}
+        <img class="sg-qr" src="/u/{{$.Slug}}/qr.png?t={{.Token}}" alt="Kode QR check-in untuk {{.Name}}" width="240" height="240">
+        <p class="sg-muted">Tunjukkan kode QR ini kepada petugas saat datang.</p>
+        {{if .Table}}<p>Meja: <strong>{{.Table}}</strong></p>{{end}}
+        <a class="sg-btn sg-btn--line" href="/u/{{$.Slug}}/qr.png?t={{.Token}}" download="tiket-{{$.Slug}}.png">Simpan tiket</a>
+        {{end}}
+        {{end}}
+      </div>
+      {{else if eq .RSVP "no"}}
+      <p class="sg-muted" data-reveal="rise">Terima kasih atas kabarnya. Anda tercatat berhalangan hadir.</p>
+      {{end}}
+    {{end}}{{end}}
+
+    {{if .RSVPOpen}}
+    <form class="sg-card sg-form" id="rsvp-form" data-reveal="rise">
+      {{if not .Guest}}
+      <label class="sg-field">Nama<input name="name" required maxlength="120" autocomplete="name" placeholder="Nama lengkap Anda"></label>
+      <label class="sg-field">Nomor WhatsApp<input name="phone" required inputmode="tel" maxlength="20" autocomplete="tel" placeholder="08xxxxxxxxxx"></label>
+      <input name="website" tabindex="-1" autocomplete="off" class="sg-hp" aria-hidden="true">
+      {{end}}
+      <fieldset class="sg-choice">
+        <legend class="sg-field">Anda akan</legend>
+        <label><input type="radio" name="att" value="yes" checked><span>Hadir</span></label>
+        <label><input type="radio" name="att" value="virtual"><span>Hadir virtual</span></label>
+        <label><input type="radio" name="att" value="no"><span>Berhalangan</span></label>
+      </fieldset>
+      <div id="att-fields">
+        <label class="sg-field">Jumlah orang
+          <select name="pax">{{range seq (or (and .Guest .Guest.PaxLimit) (or .C.PublicPaxLimit 1))}}<option value="{{.}}">{{.}} orang</option>{{end}}</select>
+        </label>
+        {{if gt (len .Sessions) 1}}
+        <fieldset class="sg-choice sg-checks">
+          <legend class="sg-field">Sesi yang dihadiri</legend>
+          {{range .Sessions}}{{if or (not $.Guest) (not $.Guest.SessionIDs) (has $.Guest.SessionIDs .ID)}}
+          <label><input type="checkbox" name="session" value="{{.ID}}" checked><span>{{.Name}}</span></label>
+          {{end}}{{end}}
+        </fieldset>
+        {{end}}
+      </div>
+      <button class="sg-btn sg-btn--block" type="submit">{{if and .Guest (ne .Guest.RSVP "pending")}}Ubah jawaban{{else}}Kirim konfirmasi{{end}}</button>
+      <p class="msg" role="status"></p>
+    </form>
+    {{else if .Demo}}
+    <form class="sg-card sg-form" id="demo-rsvp-form" data-reveal="rise">
+      <p class="sg-note">Contoh formulir. Jawaban di sini tidak dikirim ke mana pun.</p>
+      <label class="sg-field">Nama<input name="demo_name" required maxlength="80" value="{{if .Guest}}{{.Guest.Name}}{{end}}" placeholder="Nama tamu"></label>
+      <fieldset class="sg-choice">
+        <legend class="sg-field">Anda akan</legend>
+        <label><input type="radio" name="demo_att" value="yes" checked><span>Hadir</span></label>
+        <label><input type="radio" name="demo_att" value="virtual"><span>Hadir virtual</span></label>
+        <label><input type="radio" name="demo_att" value="no"><span>Berhalangan</span></label>
+      </fieldset>
+      <button class="sg-btn sg-btn--block" type="submit">Coba kirim</button>
+    </form>
+    <div class="sg-card sg-pass" id="demo-rsvp-result" hidden>
+      <svg class="sg-sprig" viewBox="0 0 40 40" aria-hidden="true"><use href="#sg-star"/></svg>
+      <p id="demo-rsvp-text" role="status"></p>
+      <svg class="sg-qr" id="demo-rsvp-qr" viewBox="0 0 120 120" width="180" height="180" role="img" aria-label="Contoh gambar QR, bukan kode aktif">
+        <rect width="120" height="120" fill="#fff"/>
+        <path d="M10 10h32v32H10zM16 16v20h20V16zM78 10h32v32H78zM84 16v20h20V16zM10 78h32v32H10zM16 84v20h20V84z" fill="currentColor" fill-rule="evenodd"/>
+        <path d="M22 22h8v8h-8zM90 22h8v8h-8zM22 90h8v8h-8zM52 12h8v8h-8zM52 28h8v14h-8zM64 20h6v10h-6zM52 52h14v8H52zM74 52h12v8H74zM94 52h16v8H94zM12 52h26v8H12zM52 70h8v14h-8zM68 72h14v8H68zM90 70h20v8H90zM54 94h12v14H54zM76 88h12v20H76zM96 94h14v14H96z" fill="currentColor"/>
+      </svg>
+      <p class="sg-muted">Pada undangan asli, setiap tamu yang hadir mendapat QR check-in miliknya sendiri.</p>
+      <button class="sg-btn sg-btn--line" type="button" id="demo-rsvp-edit">Ubah jawaban</button>
+    </div>
+    {{else if not .Guest}}
+    <p class="sg-muted">{{if .Preview}}Formulir RSVP aktif setelah undangan terbit.{{else}}RSVP sudah ditutup.{{end}}</p>
+    {{end}}
+  </section>
+  {{end}}
+
+  {{if shown .Shown "gift"}}{{if .Gift}}{{if or .Gift.Accounts .Gift.QrisURL}}
+  <section class="sg-panel" id="amplop">
+    <h2 class="sg-h2" data-reveal="rise">Wedding Gift</h2>
+    <p class="sg-muted" data-reveal="rise">Doa restu Anda sudah sangat berarti. Jika ingin memberi tanda kasih, dapat melalui:</p>
+    <div class="sg-accounts">
+      {{range $i, $a := .Gift.Accounts}}
+      <div class="sg-bankcard" data-reveal="shine" style="--i:{{$i}}">
+        <span class="sg-chip-ic" aria-hidden="true"></span>
+        <span class="sg-bank">{{$a.Bank}}</span>
+        <strong class="sg-acc-no">{{$a.Number}}</strong>
+        <span class="sg-acc-name">{{$a.Holder}}</span>
+        <button class="sg-copy copy" data-v="{{$a.Number}}" type="button">Salin</button>
+      </div>
+      {{end}}
+      {{if .Gift.QrisURL}}
+      <div class="sg-card sg-pass" data-reveal="rise"><img class="sg-qris" src="{{.Gift.QrisURL}}" alt="Kode QRIS penyelenggara" width="260" height="260" loading="lazy"></div>
+      {{end}}
+    </div>
+    {{if and .Guest .Guest.Token}}
+    <form class="sg-card sg-form" id="gift-form" data-reveal="rise">
+      <p><strong>Sudah mengirim?</strong> Beri tahu penyelenggara.</p>
+      <label class="sg-field">Metode<select name="method"><option value="transfer">Transfer bank</option><option value="qris">QRIS</option><option value="lainnya">Lainnya</option></select></label>
+      <label class="sg-field">Nominal (opsional)<input name="amount" inputmode="numeric" pattern="[0-9]*" placeholder="250000"></label>
+      <label class="sg-field">Catatan<input name="note" maxlength="200"></label>
+      <button class="sg-btn sg-btn--block" type="submit">Konfirmasi hadiah</button>
+      <p class="msg" role="status"></p>
+    </form>
+    {{end}}
+  </section>
+  {{end}}{{end}}{{end}}
+
+  {{if shown .Shown "wishes"}}
+  <section class="sg-panel" id="ucapan">
+    <h2 class="sg-h2" data-reveal="rise">Wishes</h2>
+    <p class="sg-muted" data-reveal="rise">Berikan ucapan dan doa untuk kedua mempelai.</p>
+    {{if or .RSVPOpen (eq .Status "finished")}}{{if not .Demo}}
+    <form class="sg-card sg-form" id="wish-form" data-reveal="rise">
+      {{if not (and .Guest .Guest.Token)}}
+      <label class="sg-field">Nama<input name="name" required maxlength="80" placeholder="Nama Anda"></label>
+      <input name="website" tabindex="-1" autocomplete="off" class="sg-hp" aria-hidden="true">
+      {{end}}
+      <label class="sg-field">Ucapan<textarea name="message" required minlength="2" maxlength="500" rows="3"></textarea></label>
+      <button class="sg-btn sg-btn--block" type="submit">Kirim ucapan</button>
+      <p class="msg" role="status"></p>
+    </form>
+    {{end}}{{end}}
+    {{if .Demo}}
+    <form class="sg-card sg-form" id="demo-wish-form" data-reveal="rise">
+      <p class="sg-note">Contoh buku tamu. Ucapan hanya tampil di layar Anda.</p>
+      <label class="sg-field">Nama<input name="demo_wish_name" required maxlength="60" placeholder="Nama Anda"></label>
+      <label class="sg-field">Ucapan<textarea name="demo_wish_msg" required minlength="2" maxlength="300" rows="2"></textarea></label>
+      <button class="sg-btn sg-btn--block" type="submit">Kirim ucapan</button>
+    </form>
+    {{end}}
+    <div class="sg-wishes" id="wishes-wall">
+      {{range $i, $w := .Wishes}}
+      <article class="sg-wish" data-reveal="rise" style="--i:{{$i}}"><strong>{{$w.Name}}</strong><p class="pre">{{$w.Message}}</p></article>
+      {{else}}
+      <p class="sg-muted" id="wishes-empty">Belum ada ucapan. Jadilah yang pertama.</p>
+      {{end}}
+    </div>
+  </section>
+  {{end}}
+
+  {{if shown .Shown "closing"}}{{if .C.Closing}}
+  <section class="sg-panel sg-closing" id="penutup">
+    {{if .C.Cover}}<figure class="sg-banner sg-banner--arch" data-reveal="arch"><img src="{{.C.Cover}}" alt="" width="600" height="800" loading="lazy" decoding="async"></figure>
+    {{else if .Demo}}<figure class="sg-banner sg-banner--arch" data-reveal="arch"><img src="/templates/songket-gadang/couple-close.webp" alt="" width="600" height="800" loading="lazy" decoding="async"></figure>{{end}}
+    <p class="sg-lead pre" data-reveal="rise">{{.C.Closing}}</p>
+    <h2 class="sg-closing-title" data-reveal="rise" style="--i:1">{{.Title}}</h2>
+  </section>
+  {{end}}{{end}}
+
+  {{if not .Demo}}<p class="sg-report"><a href="#" id="report">Laporkan undangan ini</a></p>{{end}}
+</main>
+
+{{if .C.Music}}
+<div class="sg-dock">
+  <audio id="music" src="{{.C.Music}}" loop preload="none"></audio>
+  <button class="sg-chip" id="music-btn" type="button" aria-label="Matikan musik">♪</button>
+</div>
+{{end}}

@@ -42,7 +42,7 @@ func setup(t *testing.T) *env {
 	}
 	t.Cleanup(db.Close)
 	var up []byte
-	for _, name := range []string{"0001_init.up.sql", "0002_styled_templates.up.sql", "0003_template_assets.up.sql", "0004_template_view_seeds.up.sql", "0005_concept_previews.up.sql", "0006_taman_merak.up.sql", "0007_kelir_kencana.up.sql", "0008_gapura_kamboja.up.sql"} {
+	for _, name := range []string{"0001_init.up.sql", "0002_styled_templates.up.sql", "0003_template_assets.up.sql", "0004_template_view_seeds.up.sql", "0005_concept_previews.up.sql", "0006_taman_merak.up.sql", "0007_kelir_kencana.up.sql", "0008_gapura_kamboja.up.sql", "0009_songket_gadang.up.sql"} {
 		b, err := migrations.FS.ReadFile(name)
 		if err != nil {
 			t.Fatal(err)

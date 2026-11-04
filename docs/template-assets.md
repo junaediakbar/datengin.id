@@ -30,6 +30,7 @@ Lima template bergaya sudah dikirim sebagai aset terpisah di
 | Taman Merak (premium) | `taman-merak/` | lanskap chinoiserie, video air terjun loop, pohon merak membuka, arch terbuka dengan mask, kartu rekening; tombol "Jeda gerak" |
 | Kelir Kencana (premium) | `kelir-kencana/` | kain kawung digulung ke atas, fajar menyingsing, video loop asap gunung & kabut, lapisan lanskap naik seperti pop-up book lalu tenggelam saat scroll (CSS scroll timeline), monogram digambar garis, foto dibuka seperti jendela krepyak, kartu jadwal terbentang, countdown flip, lentera melayang; tombol "Jeda gerak" |
 | Gapura Kamboja (premium) | `gapura-kamboja/` | gapura candi bentar terbelah membuka, senja terangkat dari sawah terasering, video loop kabut & nyiur, bingkai kamboja naik lalu tenggelam saat scroll (CSS scroll timeline), foto naik ke bingkai lengkung, kartu jadwal terbuka dari tengah seperti gapura, kamboja berguguran; tombol "Jeda gerak" |
+| Songket Gadang (premium) | `songket-gadang/` | pintu ukiran rumah gadang berayun membuka pada engselnya, lembah Ngarai terang dari bayangan, video loop kabut lembah, bingkai melati & daun sirih naik lalu tenggelam saat scroll (CSS scroll timeline), pita pucuk rebung songket di tiap panel, kartu jadwal beratap gonjong terurai dari atas seperti kain digantung, bintang songket emas melayang turun; tombol "Jeda gerak" |
 
 Aset ini di-embed ke binary dan **di-seed satu kali** ke `template_assets` saat server
 start (dicatat di `template_view_seeds`). Setelah itu admin bebas mengeditnya:
