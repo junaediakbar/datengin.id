@@ -50,7 +50,7 @@ img { max-width: 100%; height: auto; display: block; }
 }
 .sm-btn:hover { background: color-mix(in srgb, var(--sm-gold) 86%, #fff); }
 .sm-btn:active { transform: scale(.97); }
-.sm-btn:focus-visible, .sm-chip:focus-visible, .sm-cover-motion:focus-visible,
+.sm-btn:focus-visible, .sm-chip:focus-visible, .sm-motion:focus-visible,
 .sm-choice input:focus-visible + span, .sm-checks input:focus-visible + span {
   outline: 2px solid var(--sm-ivory); outline-offset: 3px;
 }
@@ -125,11 +125,15 @@ img { max-width: 100%; height: auto; display: block; }
 .sm-cover-guest { display: grid; margin: 4px 0 8px; }
 .sm-cover-guest span { font-size: .85rem; color: var(--sm-soft); }
 .sm-cover-guest strong { font: 500 1.2rem/1.3 var(--sm-display); color: var(--sm-gold); }
-.sm-cover-motion {
-  min-height: 40px; padding: 8px 14px; margin-top: 2px;
-  border: 0; background: none; color: var(--sm-soft);
-  font: 400 .85rem/1 var(--sm-text); text-decoration: underline; text-underline-offset: 4px; cursor: pointer;
+/* Always reachable: the loops it pauses (stars, lanterns) live on the page, not the cover. */
+.sm-motion {
+  position: fixed; top: 12px; right: 12px; z-index: 25;
+  min-height: 40px; padding: 10px 14px 8px;
+  border: 1px solid var(--sm-line); border-radius: 2px;
+  background: var(--sm-night); color: var(--sm-soft);
+  font: 600 .78rem/1 var(--sm-text); letter-spacing: .1em; text-transform: uppercase; cursor: pointer;
 }
+.sm-motion[aria-pressed="true"] { color: var(--sm-gold); border-color: var(--sm-gold); }
 
 @media (min-width: 860px) {
   .sm-cover-inner { flex-direction: row; gap: 56px; padding: 48px; }
@@ -378,5 +382,5 @@ img { max-width: 100%; height: auto; display: block; }
   .sm-js [data-reveal="rule"] i { transform: rotate(45deg) !important; }
   .sm-js .sm-dusk { opacity: .35; }
   .sm-js .sm-skyline img { transform: none; }
-  .sm-cover-motion { display: none; }
+  .sm-motion { display: none; }
 }

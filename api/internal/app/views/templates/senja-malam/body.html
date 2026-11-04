@@ -41,10 +41,11 @@
       <p class="sm-cover-guest"><span>Kepada</span><strong>{{.Guest.Name}}</strong></p>
       {{end}}
       <button class="sm-btn sm-btn--big" id="open" type="button">Buka Undangan</button>
-      <button class="sm-cover-motion" id="motion-toggle" type="button" aria-pressed="false">Jeda gerak</button>
     </div>
   </div>
 </section>
+
+<button class="sm-motion" id="motion-toggle" type="button" aria-pressed="false">Jeda gerak</button>
 
 <main class="sm-main" id="isi" tabindex="-1">
   {{if .Locked}}
