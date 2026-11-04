@@ -1,0 +1,356 @@
+@import url('https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Montserrat:wght@400;600&display=swap');
+
+/* Toga: a graduation told in engraving. Cobalt linework on ivory, with gold only where the
+   cover art has it (tassel, laurel). Motion follows the ceremony: the diploma unrolls, caps
+   are thrown when the guest opens it, the tassel is moved across the board, and laurel
+   sprigs are drawn leaf by leaf. Colours come from the template theme so admins can recolour it. */
+:root {
+  --tg-paper: var(--bg, #EFF6FF);
+  --tg-ink: var(--t, #172554);
+  --tg-blue: var(--p, #1E3A8A);
+  --tg-on: var(--on, #fff);
+  --tg-sheet: #FFFDF8;
+  --tg-gold: #C9A04A;      /* fills only: too light for text on ivory */
+  --tg-gold-ink: #7A5A16;  /* gold for text: about 6:1 on the sheet */
+  --tg-soft: color-mix(in srgb, var(--tg-ink) 74%, var(--tg-paper));
+  --tg-line: color-mix(in srgb, var(--tg-blue) 30%, transparent);
+  --tg-hair: color-mix(in srgb, var(--tg-blue) 14%, transparent);
+  --tg-display: 'Libre Caslon Text', Georgia, serif;
+  --tg-text: 'Montserrat', var(--f, system-ui), system-ui, sans-serif;
+
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ease-in: cubic-bezier(.55, .055, .675, .19);
+  --ease-in-out: cubic-bezier(.645, .045, .355, 1);
+}
+
+html { scroll-behavior: smooth; }
+html.tg-locked { overflow: hidden; }
+body {
+  margin: 0;
+  background: var(--tg-paper);
+  color: var(--tg-ink);
+  font: 400 16px/1.7 var(--tg-text);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 { font-family: var(--tg-display); font-weight: 400; line-height: 1.15; margin: 0; }
+p { margin: 0; }
+img { max-width: 100%; height: auto; display: block; }
+.tg-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+[hidden] { display: none !important; }
+
+/* ---------- buttons ---------- */
+.tg-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 46px; padding: 12px 24px;
+  border: 1px solid var(--tg-blue); border-radius: 3px;
+  background: var(--tg-blue); color: var(--tg-on);
+  font: 600 .9rem/1 var(--tg-text); letter-spacing: .06em;
+  text-decoration: none; cursor: pointer;
+  transition: transform 150ms ease, background-color 150ms ease;
+}
+.tg-btn:hover { background: color-mix(in srgb, var(--tg-blue) 86%, #000); }
+.tg-btn:active { transform: scale(.97); }
+.tg-btn:focus-visible, .tg-chip:focus-visible, .tg-motion:focus-visible,
+.tg-choice input:focus-visible + span, .tg-checks input:focus-visible + span {
+  outline: 2px solid var(--tg-blue); outline-offset: 3px;
+}
+.tg-btn--ghost { background: transparent; color: var(--tg-blue); }
+.tg-btn--ghost:hover { background: color-mix(in srgb, var(--tg-blue) 8%, transparent); }
+.tg-btn--big { min-height: 52px; padding: 16px 32px; }
+.tg-btn--block { width: 100%; }
+.tg-btn:disabled { opacity: .55; cursor: progress; }
+
+.tg-chip {
+  min-height: 40px; padding: 8px 14px; border-radius: 3px;
+  border: 1px solid var(--tg-line); background: var(--tg-sheet); color: var(--tg-blue);
+  font: 600 .85rem/1 var(--tg-text); cursor: pointer;
+}
+.tg-chip--round { width: 44px; min-height: 44px; padding: 0; border-radius: 50%; font-size: 1.1rem; }
+
+/* Always reachable: the loop it pauses (the swinging tassel) lives on the page, not the cover. */
+.tg-motion {
+  position: fixed; top: 12px; right: 12px; z-index: 25;
+  min-height: 40px; padding: 9px 14px;
+  border: 1px solid var(--tg-line); border-radius: 3px;
+  background: var(--tg-sheet); color: var(--tg-soft);
+  font: 600 .75rem/1 var(--tg-text); letter-spacing: .08em; text-transform: uppercase; cursor: pointer;
+}
+.tg-motion[aria-pressed="true"] { color: var(--tg-blue); border-color: var(--tg-blue); }
+
+/* ---------- cover: the diploma ---------- */
+.tg-cover {
+  position: fixed; inset: 0; z-index: 20;
+  overflow-y: auto; overflow-x: hidden;
+  background: var(--tg-paper);
+  display: flex; flex-direction: column;
+}
+.tg-cover-inner {
+  flex: 1 0 auto;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 22px; padding: 64px 16px 28px;
+}
+.tg-cover-art {
+  margin: 0; padding: 6px; background: var(--tg-sheet);
+  width: max(170px, min(60vw, 320px, calc((100svh - 450px) * .75)));
+  border: 1px solid var(--tg-line);
+}
+.tg-cover-art img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+.tg-diploma { position: relative; width: min(100%, 380px); padding-top: 12px; }
+/* The rod the diploma unrolls from. */
+.tg-diploma::before {
+  content: ""; position: absolute; top: 0; left: -10px; right: -10px; height: 16px; z-index: 1;
+  border-radius: 8px;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--tg-sheet) 70%, var(--tg-blue)), var(--tg-sheet) 45%, color-mix(in srgb, var(--tg-sheet) 60%, var(--tg-blue)));
+  box-shadow: inset 6px 0 0 var(--tg-blue), inset -6px 0 0 var(--tg-blue);
+}
+.tg-diploma-sheet {
+  display: grid; justify-items: center; gap: 8px; text-align: center;
+  padding: 30px 22px 22px;
+  background: var(--tg-sheet);
+  border: 1px solid var(--tg-line); border-top: 0;
+  outline: 1px solid var(--tg-hair); outline-offset: -8px;
+}
+.tg-kicker { color: var(--tg-gold-ink); font-weight: 600; font-size: .76rem; letter-spacing: .2em; text-transform: uppercase; }
+.tg-cover-title { font-size: clamp(1.9rem, 8vw, 2.6rem); color: var(--tg-blue); text-wrap: balance; }
+.tg-cover-date { color: var(--tg-soft); }
+.tg-cover-guest { display: grid; margin: 4px 0 8px; }
+.tg-cover-guest span { font-size: .85rem; color: var(--tg-soft); }
+.tg-cover-guest strong { font: 400 1.25rem/1.3 var(--tg-display); }
+
+@media (min-width: 860px) {
+  .tg-cover-inner { flex-direction: row; gap: 56px; padding: 48px; }
+  .tg-cover-art { width: min(30vw, 360px, calc((100svh - 140px) * .75)); }
+  .tg-diploma-sheet { padding: 40px 32px 28px; }
+}
+
+/* Entrance: the art settles, the rod drops in, the diploma unrolls beneath it. */
+.tg-cover-art { animation: tg-rise 800ms var(--ease-out) 100ms both; }
+.tg-diploma::before { animation: tg-rise 600ms var(--ease-out) 250ms both; }
+.tg-diploma-sheet { animation: tg-unroll 1000ms var(--ease-in-out) 450ms both; }
+.tg-diploma-sheet > * { animation: tg-rise 600ms var(--ease-out) both; }
+.tg-diploma-sheet > :nth-child(1) { animation-delay: 900ms; }
+.tg-diploma-sheet > :nth-child(2) { animation-delay: 960ms; }
+.tg-diploma-sheet > :nth-child(3) { animation-delay: 1020ms; }
+.tg-diploma-sheet > :nth-child(4) { animation-delay: 1080ms; }
+.tg-diploma-sheet > :nth-child(5) { animation-delay: 1160ms; }
+
+/* Exit: the diploma rolls back up, then the whole cover lifts away. */
+.tg-cover.is-leaving { pointer-events: none; overflow: hidden; animation: tg-lift 520ms var(--ease-in) 300ms both; }
+.tg-cover.is-leaving .tg-diploma-sheet { animation: tg-roll-up 360ms var(--ease-in) both; }
+.tg-cover.is-leaving .tg-diploma-sheet > * { animation: none; }
+
+@keyframes tg-rise { from { transform: translateY(18px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes tg-unroll { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes tg-roll-up { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 100% 0); } }
+@keyframes tg-lift { to { transform: translateY(-100%); } }
+
+/* ---------- thrown caps (created by script.js) ---------- */
+.tg-toss { position: fixed; inset: 0; z-index: 30; pointer-events: none; overflow: hidden; }
+.tg-flying {
+  position: absolute; width: 64px; height: 43px; margin: -21px 0 0 -32px;
+  animation: tg-throw var(--t, 1500ms) cubic-bezier(.2, .7, .3, 1) var(--d, 0ms) both;
+}
+@keyframes tg-throw {
+  0% { transform: translate(0, 0) rotate(0) scale(.7); opacity: 0; }
+  10% { opacity: 1; }
+  55% { transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1); opacity: 1; }
+  100% { transform: translate(calc(var(--x) * 1.2), calc(var(--y) + 140px)) rotate(calc(var(--r) * 1.6)) scale(1); opacity: 0; }
+}
+.tg-cap-board { fill: var(--tg-blue); }
+.tg-cap-skull { fill: color-mix(in srgb, var(--tg-blue) 75%, #000); }
+.tg-cap-cord { stroke: var(--tg-gold); }
+.tg-cap-gold { fill: var(--tg-gold); }
+
+/* ---------- main ---------- */
+.tg-main { position: relative; outline: none; overflow-x: clip; padding-bottom: 120px; }
+.tg-main > :not(.tg-hero) { max-width: 680px; margin-left: auto; margin-right: auto; padding-left: 16px; padding-right: 16px; }
+.tg-sec { padding-top: clamp(56px, 11vw, 88px); }
+.tg-center { text-align: center; }
+.tg-muted { color: var(--tg-soft); font-size: .95rem; }
+.pre { white-space: pre-line; }
+.tg-label { color: var(--tg-gold-ink); font-weight: 600; font-size: .76rem; letter-spacing: .2em; text-transform: uppercase; margin-bottom: 14px; }
+.tg-h2 { font-size: clamp(1.6rem, 6vw, 2.1rem); text-align: center; color: var(--tg-blue); margin-bottom: 28px; }
+.tg-notice { margin-top: 24px; padding: 14px 16px; background: #FEF3C7; color: #78350F; }
+.tg-note { font-size: .88rem; color: var(--tg-soft); padding: 10px 12px; background: color-mix(in srgb, var(--tg-blue) 6%, transparent); }
+.tg-panel {
+  position: relative;
+  background: var(--tg-sheet);
+  border: 1px solid var(--tg-line);
+  outline: 1px solid var(--tg-hair); outline-offset: -7px;
+  padding: 28px 24px;
+}
+
+/* ---------- hero: the campus ---------- */
+.tg-hero { position: relative; text-align: center; }
+.tg-hero-text { position: relative; z-index: 2; display: grid; justify-items: center; gap: 12px; padding: clamp(72px, 12svh, 120px) 16px 0; }
+.tg-hero-cap { width: 96px; height: auto; overflow: visible; }
+.tg-tassel { transform-box: view-box; transform-origin: 60px 26px; }
+.tg-tassel-end { transform-box: view-box; transform-origin: 104px 30px; }
+.tg-hero-title { font-size: clamp(2.3rem, 10vw, 4.2rem); line-height: 1.08; color: var(--tg-blue); text-wrap: balance; }
+.tg-w { display: inline-block; white-space: nowrap; overflow: hidden; vertical-align: bottom; padding-bottom: .1em; }
+.tg-l { display: inline-block; }
+.tg-hero-guest { color: var(--tg-soft); }
+.tg-hero-guest strong { display: block; font: 400 1.3rem/1.3 var(--tg-display); color: var(--tg-ink); }
+.tg-campus { position: relative; height: clamp(280px, 62vw, 680px); margin-top: clamp(-150px, -12vw, -40px); overflow: hidden; }
+.tg-campus img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
+.tg-campus::before { content: ""; position: absolute; inset: 0 0 auto; height: 45%; z-index: 1; background: linear-gradient(to bottom, var(--tg-paper), transparent); }
+.tg-campus::after { content: ""; position: absolute; inset: auto 0 0; height: 22%; background: linear-gradient(to top, var(--tg-paper), transparent); }
+/* The engraving is drawn up out of the paper once the diploma is rolled away. */
+.tg-veil { position: absolute; inset: 0; background: var(--tg-paper); transform-origin: 50% 0; }
+
+/* ---------- countdown seals ---------- */
+.tg-seals { position: relative; z-index: 1; display: flex; justify-content: center; gap: 14px; margin-top: -40px; }
+.tg-seal {
+  width: 92px; height: 92px; border-radius: 50%;
+  display: grid; place-content: center; text-align: center;
+  background: var(--tg-sheet); border: 1px solid var(--tg-blue);
+  outline: 1px solid var(--tg-line); outline-offset: -6px;
+  overflow: hidden;
+}
+.tg-seal b { display: block; font: 400 clamp(1.7rem, 7vw, 2.1rem)/1.05 var(--tg-display); color: var(--tg-blue); font-variant-numeric: tabular-nums; }
+.tg-seal span { font-size: .66rem; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--tg-soft); }
+.tg-seal b.is-tick { animation: tg-tick 560ms var(--ease-out); }
+@keyframes tg-tick { from { transform: translateY(-70%); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---------- opening & laurels ---------- */
+.tg-opening { text-align: center; }
+.tg-lead { font-size: clamp(1.05rem, 4vw, 1.22rem); line-height: 1.75; text-wrap: pretty; max-width: 38ch; margin: 0 auto; }
+.tg-laurel { display: block; width: min(240px, 70%); height: auto; margin: 26px auto 0; fill: none; stroke: var(--tg-gold-ink); stroke-width: 1.2; stroke-linecap: round; }
+.tg-laurel-dot { fill: var(--tg-gold); stroke: none; }
+
+/* ---------- hosts ---------- */
+.tg-hosts .tg-panel { text-align: center; padding: 40px 22px 36px; }
+.tg-name { font-size: clamp(1.9rem, 7.5vw, 2.5rem); color: var(--tg-blue); margin-bottom: 8px; }
+.tg-name--solo { font-size: clamp(2.2rem, 9vw, 3rem); }
+.tg-pair { display: grid; gap: 8px; }
+.tg-amp { font: italic 400 2.4rem/1 var(--tg-display); color: var(--tg-gold-ink); }
+
+/* ---------- sessions ---------- */
+.tg-tickets { display: grid; gap: 18px; }
+.tg-ticket { position: relative; background: var(--tg-sheet); border: 1px solid var(--tg-line); }
+.tg-ticket-body { padding: 24px 22px; }
+.tg-ticket-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.tg-ticket h3 { font-size: 1.4rem; color: var(--tg-blue); }
+.tg-ticket-time { font-weight: 600; }
+.tg-ticket-day { margin-top: 2px; color: var(--tg-soft); }
+.tg-ticket-venue { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--tg-hair); display: grid; color: var(--tg-soft); }
+.tg-ticket-venue strong { color: var(--tg-ink); font-weight: 600; }
+.tg-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+/* ---------- story & gallery ---------- */
+.tg-story { list-style: none; margin: 0; padding: 0 0 0 22px; display: grid; gap: 18px; position: relative; }
+.tg-story::before { content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 1px; background: var(--tg-blue); transform-origin: 50% 0; }
+.tg-story h3 { font-size: 1.2rem; color: var(--tg-blue); margin-bottom: 6px; }
+.tg-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.tg-photo { margin: 0; padding: 6px; background: var(--tg-sheet); border: 1px solid var(--tg-line); overflow: hidden; }
+.tg-photo img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+
+/* ---------- forms ---------- */
+.tg-form { display: grid; gap: 16px; }
+.tg-field { display: grid; gap: 6px; font-weight: 600; font-size: .88rem; }
+.tg-form input:not([type=radio]):not([type=checkbox]), .tg-form select, .tg-form textarea {
+  width: 100%; min-height: 46px; padding: 11px 12px;
+  border: 1px solid var(--tg-line); border-radius: 3px;
+  background: #fff; color: var(--tg-ink);
+  font: 400 1rem/1.4 var(--tg-text);
+}
+.tg-form input::placeholder, .tg-form textarea::placeholder { color: color-mix(in srgb, var(--tg-ink) 50%, #fff); }
+.tg-form input:focus, .tg-form select:focus, .tg-form textarea:focus { outline: none; border-color: var(--tg-blue); }
+.tg-hp { position: absolute; left: -9999px; }
+.tg-choice, .tg-checks { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.tg-choice legend, .tg-checks legend { margin-bottom: 8px; padding: 0; }
+.tg-choice label, .tg-checks label { flex: 1 1 110px; position: relative; cursor: pointer; }
+.tg-choice input, .tg-checks input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.tg-choice span, .tg-checks span {
+  display: flex; align-items: center; justify-content: center; min-height: 46px; padding: 8px 10px;
+  border: 1px solid var(--tg-line); border-radius: 3px; background: #fff; text-align: center; font-weight: 600; font-size: .9rem;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, transform 120ms ease;
+}
+.tg-choice input:checked + span, .tg-checks input:checked + span { background: var(--tg-blue); border-color: var(--tg-blue); color: var(--tg-on); }
+.tg-choice input:active + span { transform: scale(.97); }
+.msg { min-height: 1.4em; font-weight: 600; color: var(--tg-blue); }
+.tg-pass { text-align: center; display: grid; justify-items: center; gap: 12px; }
+.tg-qr { width: 200px; height: 200px; background: #fff; padding: 8px; color: var(--tg-ink); border: 1px solid var(--tg-line); }
+
+/* ---------- gift ---------- */
+.tg-gift > .tg-muted { max-width: 38ch; margin: 0 auto 28px; }
+.tg-accounts { display: grid; gap: 14px; }
+.tg-account { display: grid; gap: 4px; justify-items: start; }
+.tg-bank { font-weight: 600; font-size: .76rem; letter-spacing: .18em; text-transform: uppercase; color: var(--tg-gold-ink); }
+.tg-acc-no { font: 400 1.5rem/1.3 var(--tg-display); color: var(--tg-blue); letter-spacing: .03em; font-variant-numeric: tabular-nums; }
+.tg-account .tg-btn { margin-top: 12px; }
+.tg-qris { width: 220px; background: #fff; padding: 8px; }
+#gift-form { margin-top: 18px; }
+
+/* ---------- wishes ---------- */
+.tg-notes { display: grid; gap: 0; margin-top: 22px; }
+.tg-wish { padding: 18px 4px; border-top: 1px solid var(--tg-line); }
+.tg-wish strong { font: 400 1.1rem/1.3 var(--tg-display); color: var(--tg-blue); }
+.tg-wish p { margin-top: 4px; color: var(--tg-soft); }
+.tg-wish.is-new { animation: tg-wish-in 600ms var(--ease-out) both; }
+@keyframes tg-wish-in { from { transform: translateY(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---------- closing ---------- */
+.tg-closing { text-align: center; }
+.tg-closing .tg-laurel { margin: 0 auto 26px; }
+.tg-closing-title { margin-top: 22px; font-size: clamp(2rem, 8vw, 2.7rem); color: var(--tg-blue); text-wrap: balance; }
+.tg-report { margin-top: 56px; text-align: center; font-size: .85rem; }
+.tg-report a { color: var(--tg-soft); }
+.tg-dock { position: fixed; right: 16px; bottom: 16px; z-index: 15; }
+
+/* ---------- reveals (only once script.js has marked the page) ---------- */
+.tg-js [data-reveal="rise"] { opacity: 0; transform: translateY(20px); }
+.tg-js [data-reveal="rise"].is-in { opacity: 1; transform: none; transition: opacity 700ms var(--ease-out), transform 700ms var(--ease-out); transition-delay: calc(var(--i, 0) * 90ms); }
+
+/* Panels unroll from the top like the diploma, then their contents settle. A paper-coloured
+   sheet shrinks off the panel rather than a clip-path, so IntersectionObserver still sees it. */
+.tg-js [data-reveal="unroll"]::before {
+  content: ""; position: absolute; inset: -2px; z-index: 2; pointer-events: none;
+  background: var(--tg-paper); transform-origin: 50% 100%;
+}
+.tg-js [data-reveal="unroll"] > * { opacity: 0; transform: translateY(8px); }
+.tg-js [data-reveal="unroll"].is-in::before { transform: scaleY(0); transition: transform 800ms var(--ease-in-out) calc(var(--i, 0) * 120ms); }
+.tg-js [data-reveal="unroll"].is-in > * { opacity: 1; transform: none; transition: opacity 600ms var(--ease-out), transform 600ms var(--ease-out); transition-delay: calc(var(--i, 0) * 120ms + 420ms); }
+
+.tg-js [data-reveal="arch"] img { opacity: 0; transform: scale(1.12); }
+.tg-js [data-reveal="arch"].is-in img { opacity: 1; transform: none; transition: opacity 800ms var(--ease-out), transform 1200ms var(--ease-out); transition-delay: calc(var(--i, 0) * 80ms); }
+
+.tg-js [data-reveal="draw"] path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.tg-js [data-reveal="draw"] .tg-laurel-dot { opacity: 0; }
+.tg-js [data-reveal="draw"].is-in path { stroke-dashoffset: 0; transition: stroke-dashoffset 700ms var(--ease-out); transition-delay: calc(150ms + var(--i) * 110ms); }
+.tg-js [data-reveal="draw"].is-in .tg-laurel-dot { opacity: 1; transition: opacity 300ms ease; }
+
+.tg-js [data-letters] .tg-l { transform: translateY(105%); }
+.tg-js [data-letters].is-in .tg-l { transform: none; transition: transform 800ms var(--ease-out); transition-delay: calc(300ms + var(--i) * 35ms); }
+
+/* The tassel starts on the right and is moved across the board, as at the ceremony. */
+.tg-js .tg-tassel { transform: none; }
+.tg-js .tg-hero.is-lit .tg-tassel { transform: scaleX(-1); transition: transform 900ms var(--ease-in-out) 1400ms; }
+.tg-js .tg-veil { transform: none; }
+.tg-js .tg-hero.is-lit .tg-veil { transform: scaleY(0); transition: transform 1800ms var(--ease-in-out) 300ms; }
+
+/* ---------- ambient loop (pausable) ---------- */
+.tg-tassel-end { animation: tg-swing 3.6s var(--ease-in-out) infinite alternate; }
+@keyframes tg-swing { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+.is-motion-paused .tg-tassel-end { animation-play-state: paused; }
+
+/* ---------- scroll-linked depth ---------- */
+@supports (animation-timeline: scroll()) {
+  .tg-campus img { animation: tg-par-img linear both; animation-timeline: scroll(root); animation-range: 0 100vh; }
+  .tg-hero-text { animation: tg-par-text linear both; animation-timeline: scroll(root); animation-range: 0 80vh; }
+  .tg-story::before { animation: tg-grow linear both; animation-timeline: view(); animation-range: entry 20% cover 60%; }
+}
+@keyframes tg-par-img { to { translate: 0 12%; } }
+@keyframes tg-par-text { to { translate: 0 -16vh; opacity: 0; } }
+@keyframes tg-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+/* ---------- reduced motion: everything in place, nothing moving ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .tg-js [data-reveal], .tg-js [data-reveal] > *, .tg-js [data-reveal] img, .tg-js [data-reveal] path,
+  .tg-js [data-reveal] circle, .tg-js [data-letters] .tg-l { opacity: 1 !important; transform: none !important; stroke-dashoffset: 0 !important; }
+  .tg-js [data-reveal="unroll"]::before { display: none; }
+  .tg-js .tg-veil { transform: scaleY(0); }
+  .tg-js .tg-tassel { transform: scaleX(-1); }
+  .tg-motion { display: none; }
+}

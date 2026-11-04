@@ -1,0 +1,347 @@
+<svg class="tg-defs" aria-hidden="true" focusable="false" width="0" height="0">
+  <symbol id="tg-cap" viewBox="0 0 120 80">
+    <path class="tg-cap-skull" d="M28 34V54C28 62 92 62 92 54V34L60 46Z"/>
+    <path class="tg-cap-board" d="M60 6L116 26L60 46L4 26Z"/>
+    <path class="tg-cap-cord" d="M60 26L104 30V52" fill="none" stroke-width="2"/>
+    <path class="tg-cap-gold" d="M100 52H108L110 70H98Z"/>
+    <circle class="tg-cap-gold" cx="60" cy="26" r="3"/>
+  </symbol>
+</svg>
+
+<section class="tg-cover" id="cover" aria-label="Sampul undangan">
+  <div class="tg-cover-inner">
+    <figure class="tg-cover-art">
+      {{if .C.Cover}}
+      <img src="{{.C.Cover}}" alt="Foto sampul {{.Title}}" width="600" height="800" fetchpriority="high" decoding="async">
+      {{else}}
+      <img src="/templates/toga.webp" alt="Ilustrasi ukiran: topi toga di atas tumpukan buku, gulungan ijazah berpita, dan gedung perpustakaan kampus" width="600" height="800" fetchpriority="high" decoding="async">
+      {{end}}
+    </figure>
+
+    <div class="tg-diploma">
+      <div class="tg-diploma-sheet">
+        <p class="tg-kicker">Undangan {{if eventLabel .EventType}}{{eventLabel .EventType}}{{else}}Perayaan{{end}}</p>
+        <h1 class="tg-cover-title">{{.Title}}</h1>
+        {{if not .FirstStart.IsZero}}<p class="tg-cover-date">{{idDate .FirstStart}}</p>{{end}}
+        {{if .Guest}}
+        <p class="tg-cover-guest"><span>Kepada</span><strong>{{.Guest.Name}}</strong></p>
+        {{end}}
+        <button class="tg-btn tg-btn--big" id="open" type="button">Buka Undangan</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<button class="tg-motion" id="motion-toggle" type="button" aria-pressed="false">Jeda gerak</button>
+
+<main class="tg-main" id="isi" tabindex="-1">
+  {{if .Locked}}
+  <div class="tg-notice" role="status">Tautan ini sudah dibuka di perangkat lain, jadi data pribadi tamu disembunyikan. Hubungi penyelenggara jika ini perangkat Anda.</div>
+  {{end}}
+
+  <header class="tg-hero">
+    <div class="tg-hero-text">
+      <svg class="tg-hero-cap" viewBox="0 0 120 80" aria-hidden="true" data-reveal="rise">
+        <path class="tg-cap-skull" d="M28 34V54C28 62 92 62 92 54V34L60 46Z"/>
+        <path class="tg-cap-board" d="M60 6L116 26L60 46L4 26Z"/>
+        <g class="tg-tassel">
+          <path class="tg-cap-cord" d="M60 26L104 30" fill="none" stroke-width="2"/>
+          <g class="tg-tassel-end">
+            <path class="tg-cap-cord" d="M104 30V52" fill="none" stroke-width="2"/>
+            <path class="tg-cap-gold" d="M100 52H108L110 70H98Z"/>
+          </g>
+        </g>
+        <circle class="tg-cap-gold" cx="60" cy="26" r="3"/>
+      </svg>
+      <p class="tg-kicker" data-reveal="rise">{{if eventLabel .EventType}}{{eventLabel .EventType}}{{else}}Perayaan{{end}}{{if not .FirstStart.IsZero}} · {{idDate .FirstStart}}{{end}}</p>
+      <h2 class="tg-hero-title" data-letters>{{.Title}}</h2>
+      {{if .Guest}}<p class="tg-hero-guest" data-reveal="rise">Kepada <strong>{{.Guest.Name}}</strong></p>{{end}}
+    </div>
+    <div class="tg-campus" aria-hidden="true">
+      <img src="/templates/toga/campus.webp" alt="" width="1536" height="1024" decoding="async">
+      <div class="tg-veil"></div>
+    </div>
+  </header>
+
+  {{if not .FirstStart.IsZero}}
+  <div class="tg-seals" id="cd" role="group" aria-label="Hitung mundur menuju acara">
+    <div class="tg-seal" data-reveal="rise" style="--i:0"><b id="cd-d">-</b><span>hari</span></div>
+    <div class="tg-seal" data-reveal="rise" style="--i:1"><b id="cd-h">-</b><span>jam</span></div>
+    <div class="tg-seal" data-reveal="rise" style="--i:2"><b id="cd-m">-</b><span>menit</span></div>
+  </div>
+  {{end}}
+
+  {{if shown .Shown "opening"}}{{if .C.Opening}}
+  <section class="tg-sec tg-opening">
+    <p class="tg-lead pre" data-reveal="rise">{{.C.Opening}}</p>
+    <svg class="tg-laurel" viewBox="0 0 240 24" aria-hidden="true" data-reveal="draw">
+      <circle class="tg-laurel-dot" cx="120" cy="12" r="3"/>
+      <g>
+        <path pathLength="1" style="--i:0" d="M112 12Q76 6 22 12"/>
+        <path pathLength="1" style="--i:1" d="M100 10q-7-8-15-5q7 6 15 5"/>
+        <path pathLength="1" style="--i:2" d="M86 12q-7 8-15 5q7-6 15-5"/>
+        <path pathLength="1" style="--i:3" d="M70 9q-7-8-15-5q7 6 15 5"/>
+        <path pathLength="1" style="--i:4" d="M54 12q-7 8-15 5q7-6 15-5"/>
+        <path pathLength="1" style="--i:5" d="M38 10q-7-8-15-5q7 6 15 5"/>
+      </g>
+      <g transform="matrix(-1 0 0 1 240 0)">
+        <path pathLength="1" style="--i:0" d="M112 12Q76 6 22 12"/>
+        <path pathLength="1" style="--i:1" d="M100 10q-7-8-15-5q7 6 15 5"/>
+        <path pathLength="1" style="--i:2" d="M86 12q-7 8-15 5q7-6 15-5"/>
+        <path pathLength="1" style="--i:3" d="M70 9q-7-8-15-5q7 6 15 5"/>
+        <path pathLength="1" style="--i:4" d="M54 12q-7 8-15 5q7-6 15-5"/>
+        <path pathLength="1" style="--i:5" d="M38 10q-7-8-15-5q7 6 15 5"/>
+      </g>
+    </svg>
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "hosts"}}{{with .C.Hosts}}{{if or (index . "name1") (index . "name")}}
+  <section class="tg-sec tg-hosts">
+    <div class="tg-panel" data-reveal="unroll">
+      {{if index . "name1"}}
+      <p class="tg-label">Yang berbahagia</p>
+      <div class="tg-pair">
+        <div>
+          <h2 class="tg-name">{{index . "name1"}}</h2>
+          {{with index . "parents1"}}<p class="tg-muted pre">{{.}}</p>{{end}}
+        </div>
+        <span class="tg-amp" aria-hidden="true">&amp;</span>
+        <div>
+          <h2 class="tg-name">{{index . "name2"}}</h2>
+          {{with index . "parents2"}}<p class="tg-muted pre">{{.}}</p>{{end}}
+        </div>
+      </div>
+      {{else}}
+      <p class="tg-label">Yang merayakan</p>
+      <h2 class="tg-name tg-name--solo">{{index . "name"}}</h2>
+      {{with index . "detail"}}<p class="tg-muted pre">{{.}}</p>{{end}}
+      {{end}}
+    </div>
+  </section>
+  {{end}}{{end}}{{end}}
+
+  {{if shown .Shown "sessions"}}{{if .Sessions}}
+  <section class="tg-sec" id="jadwal">
+    <h2 class="tg-h2" data-reveal="rise">Waktu &amp; tempat</h2>
+    <div class="tg-tickets">
+      {{range $i, $s := .Sessions}}
+      <article class="tg-ticket" data-reveal="unroll" style="--i:{{$i}}">
+        <div class="tg-ticket-body">
+          <div class="tg-ticket-head">
+            <h3>{{$s.Name}}</h3>
+            <span class="tg-ticket-time">{{idTime $s.StartsAt}} – {{idTime $s.EndsAt}}</span>
+          </div>
+          <p class="tg-ticket-day">{{idDate $s.StartsAt}}</p>
+          <p class="tg-ticket-venue"><strong>{{$s.Venue}}</strong>{{with $s.Address}}<span class="pre">{{.}}</span>{{end}}</p>
+          <div class="tg-actions">
+            {{if $s.MapURL}}<a class="tg-btn" href="{{$s.MapURL}}" target="_blank" rel="noopener">Buka peta</a>{{end}}
+            <a class="tg-btn tg-btn--ghost" href="{{calURL $.Title $s}}" target="_blank" rel="noopener">Simpan ke kalender</a>
+          </div>
+        </div>
+      </article>
+      {{end}}
+    </div>
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "story"}}{{if .C.Story}}
+  <section class="tg-sec" id="cerita">
+    <h2 class="tg-h2" data-reveal="rise">Cerita kami</h2>
+    <ol class="tg-story">
+      {{range .C.Story}}
+      <li class="tg-panel" data-reveal="unroll"><h3>{{.Title}}</h3><p class="pre">{{.Text}}</p></li>
+      {{end}}
+    </ol>
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "gallery"}}{{if .C.Gallery}}
+  <section class="tg-sec" id="galeri">
+    <h2 class="tg-h2" data-reveal="rise">Galeri</h2>
+    <div class="tg-gallery">
+      {{range $i, $src := .C.Gallery}}
+      <figure class="tg-photo" data-reveal="arch" style="--i:{{$i}}"><img src="{{$src}}" alt="Foto galeri {{$.Title}}" width="600" height="600" loading="lazy" decoding="async"></figure>
+      {{end}}
+    </div>
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "rsvp"}}
+  <section class="tg-sec" id="rsvp">
+    <h2 class="tg-h2" data-reveal="rise">Konfirmasi kehadiran</h2>
+
+    {{if .Guest}}{{with .Guest}}
+      {{if eq .RSVP "yes"}}
+      <div class="tg-panel tg-pass" data-reveal="unroll">
+        {{if .Virtual}}
+        <p>Terima kasih, Anda tercatat <strong>hadir secara virtual</strong>.</p>
+        {{else}}
+        <p>Terima kasih, Anda tercatat hadir bersama <strong>{{.RSVPPax}} orang</strong>.</p>
+        {{if .Token}}
+        <img class="tg-qr" src="/u/{{$.Slug}}/qr.png?t={{.Token}}" alt="Kode QR check-in untuk {{.Name}}" width="240" height="240">
+        <p class="tg-muted">Tunjukkan kode QR ini kepada petugas saat datang.</p>
+        {{if .Table}}<p>Meja: <strong>{{.Table}}</strong></p>{{end}}
+        <a class="tg-btn tg-btn--ghost" href="/u/{{$.Slug}}/qr.png?t={{.Token}}" download="tiket-{{$.Slug}}.png">Simpan tiket</a>
+        {{end}}
+        {{end}}
+      </div>
+      {{else if eq .RSVP "no"}}
+      <p class="tg-muted tg-center" data-reveal="rise">Terima kasih atas kabarnya. Anda tercatat berhalangan hadir.</p>
+      {{end}}
+    {{end}}{{end}}
+
+    {{if .RSVPOpen}}
+    <form class="tg-panel tg-form" id="rsvp-form" data-reveal="unroll">
+      {{if not .Guest}}
+      <label class="tg-field">Nama<input name="name" required maxlength="120" autocomplete="name" placeholder="Nama lengkap Anda"></label>
+      <label class="tg-field">Nomor WhatsApp<input name="phone" required inputmode="tel" maxlength="20" autocomplete="tel" placeholder="08xxxxxxxxxx"></label>
+      <input name="website" tabindex="-1" autocomplete="off" class="tg-hp" aria-hidden="true">
+      {{end}}
+      <fieldset class="tg-choice">
+        <legend class="tg-field">Anda akan</legend>
+        <label><input type="radio" name="att" value="yes" checked><span>Hadir</span></label>
+        <label><input type="radio" name="att" value="virtual"><span>Hadir virtual</span></label>
+        <label><input type="radio" name="att" value="no"><span>Berhalangan</span></label>
+      </fieldset>
+      <div id="att-fields">
+        <label class="tg-field">Jumlah orang
+          <select name="pax">{{range seq (or (and .Guest .Guest.PaxLimit) (or .C.PublicPaxLimit 1))}}<option value="{{.}}">{{.}} orang</option>{{end}}</select>
+        </label>
+        {{if gt (len .Sessions) 1}}
+        <fieldset class="tg-checks">
+          <legend class="tg-field">Sesi yang dihadiri</legend>
+          {{range .Sessions}}{{if or (not $.Guest) (not $.Guest.SessionIDs) (has $.Guest.SessionIDs .ID)}}
+          <label><input type="checkbox" name="session" value="{{.ID}}" checked><span>{{.Name}}</span></label>
+          {{end}}{{end}}
+        </fieldset>
+        {{end}}
+      </div>
+      <button class="tg-btn tg-btn--block" type="submit">{{if and .Guest (ne .Guest.RSVP "pending")}}Ubah jawaban{{else}}Kirim konfirmasi{{end}}</button>
+      <p class="msg" role="status"></p>
+    </form>
+    {{else if .Demo}}
+    <form class="tg-panel tg-form" id="demo-rsvp-form" data-reveal="unroll">
+      <p class="tg-note">Contoh formulir. Jawaban di sini tidak dikirim ke mana pun.</p>
+      <label class="tg-field">Nama<input name="demo_name" required maxlength="80" value="{{if .Guest}}{{.Guest.Name}}{{end}}" placeholder="Nama tamu"></label>
+      <fieldset class="tg-choice">
+        <legend class="tg-field">Anda akan</legend>
+        <label><input type="radio" name="demo_att" value="yes" checked><span>Hadir</span></label>
+        <label><input type="radio" name="demo_att" value="virtual"><span>Hadir virtual</span></label>
+        <label><input type="radio" name="demo_att" value="no"><span>Berhalangan</span></label>
+      </fieldset>
+      <button class="tg-btn tg-btn--block" type="submit">Coba kirim</button>
+    </form>
+    <div class="tg-panel tg-pass" id="demo-rsvp-result" hidden>
+      <p id="demo-rsvp-text"></p>
+      <svg class="tg-qr" id="demo-rsvp-qr" viewBox="0 0 120 120" width="180" height="180" role="img" aria-label="Contoh gambar QR, bukan kode aktif">
+        <rect width="120" height="120" fill="#fff"/>
+        <path d="M10 10h32v32H10zM16 16v20h20V16zM78 10h32v32H78zM84 16v20h20V16zM10 78h32v32H10zM16 84v20h20V84z" fill="currentColor" fill-rule="evenodd"/>
+        <path d="M22 22h8v8h-8zM90 22h8v8h-8zM22 90h8v8h-8zM52 12h8v8h-8zM52 28h8v14h-8zM64 20h6v10h-6zM52 52h14v8H52zM74 52h12v8H74zM94 52h16v8H94zM12 52h26v8H12zM52 70h8v14h-8zM68 72h14v8H68zM90 70h20v8H90zM54 94h12v14H54zM76 88h12v20H76zM96 94h14v14H96z" fill="currentColor"/>
+      </svg>
+      <p class="tg-muted">Pada undangan asli, setiap tamu yang hadir mendapat QR check-in miliknya sendiri.</p>
+      <button class="tg-btn tg-btn--ghost" type="button" id="demo-rsvp-edit">Ubah jawaban</button>
+    </div>
+    {{else if not .Guest}}
+    <p class="tg-muted tg-center">{{if .Preview}}Formulir RSVP aktif setelah undangan terbit.{{else}}RSVP sudah ditutup.{{end}}</p>
+    {{end}}
+  </section>
+  {{end}}
+
+  {{if shown .Shown "gift"}}{{if .Gift}}{{if or .Gift.Accounts .Gift.QrisURL}}
+  <section class="tg-sec tg-gift" id="amplop">
+    <h2 class="tg-h2" data-reveal="rise">Amplop digital</h2>
+    <p class="tg-muted tg-center" data-reveal="rise">Doa restu Anda sudah sangat berarti. Jika ingin memberi tanda kasih, dapat melalui:</p>
+    <div class="tg-accounts">
+      {{range $i, $a := .Gift.Accounts}}
+      <div class="tg-panel tg-account" data-reveal="rise" style="--i:{{$i}}">
+        <span class="tg-bank">{{$a.Bank}}</span>
+        <strong class="tg-acc-no">{{$a.Number}}</strong>
+        <span class="tg-muted">a.n. {{$a.Holder}}</span>
+        <button class="tg-btn tg-btn--ghost copy" data-v="{{$a.Number}}" type="button">Salin nomor</button>
+      </div>
+      {{end}}
+      {{if .Gift.QrisURL}}
+      <div class="tg-panel tg-account" data-reveal="rise"><img class="tg-qris" src="{{.Gift.QrisURL}}" alt="Kode QRIS penyelenggara" width="260" height="260" loading="lazy"></div>
+      {{end}}
+    </div>
+    {{if and .Guest .Guest.Token}}
+    <form class="tg-panel tg-form" id="gift-form" data-reveal="unroll">
+      <p><strong>Sudah mengirim?</strong> Beri tahu penyelenggara.</p>
+      <label class="tg-field">Metode<select name="method"><option value="transfer">Transfer bank</option><option value="qris">QRIS</option><option value="lainnya">Lainnya</option></select></label>
+      <label class="tg-field">Nominal (opsional)<input name="amount" inputmode="numeric" pattern="[0-9]*" placeholder="250000"></label>
+      <label class="tg-field">Catatan<input name="note" maxlength="200"></label>
+      <button class="tg-btn tg-btn--block" type="submit">Konfirmasi hadiah</button>
+      <p class="msg" role="status"></p>
+    </form>
+    {{end}}
+  </section>
+  {{end}}{{end}}{{end}}
+
+  {{if shown .Shown "wishes"}}
+  <section class="tg-sec" id="ucapan">
+    <h2 class="tg-h2" data-reveal="rise">Ucapan &amp; doa</h2>
+    {{if or .RSVPOpen (eq .Status "finished")}}{{if not .Demo}}
+    <form class="tg-panel tg-form" id="wish-form" data-reveal="unroll">
+      {{if not (and .Guest .Guest.Token)}}
+      <label class="tg-field">Nama<input name="name" required maxlength="80" placeholder="Nama Anda"></label>
+      <input name="website" tabindex="-1" autocomplete="off" class="tg-hp" aria-hidden="true">
+      {{end}}
+      <label class="tg-field">Ucapan<textarea name="message" required minlength="2" maxlength="500" rows="3"></textarea></label>
+      <button class="tg-btn tg-btn--block" type="submit">Kirim ucapan</button>
+      <p class="msg" role="status"></p>
+    </form>
+    {{end}}{{end}}
+    {{if .Demo}}
+    <form class="tg-panel tg-form" id="demo-wish-form" data-reveal="unroll">
+      <p class="tg-note">Contoh buku tamu. Ucapan hanya tampil di layar Anda.</p>
+      <label class="tg-field">Nama<input name="demo_wish_name" required maxlength="60" placeholder="Nama Anda"></label>
+      <label class="tg-field">Ucapan<textarea name="demo_wish_msg" required minlength="2" maxlength="300" rows="2"></textarea></label>
+      <button class="tg-btn tg-btn--block" type="submit">Kirim ucapan</button>
+    </form>
+    {{end}}
+    <div class="tg-notes" id="wishes-wall">
+      {{range $i, $w := .Wishes}}
+      <article class="tg-wish" data-reveal="rise" style="--i:{{$i}}"><strong>{{$w.Name}}</strong><p class="pre">{{$w.Message}}</p></article>
+      {{else}}
+      <p class="tg-muted tg-center" id="wishes-empty">Belum ada ucapan. Jadilah yang pertama.</p>
+      {{end}}
+    </div>
+  </section>
+  {{end}}
+
+  {{if shown .Shown "closing"}}{{if .C.Closing}}
+  <section class="tg-sec tg-closing" id="penutup">
+    <svg class="tg-laurel" viewBox="0 0 240 24" aria-hidden="true" data-reveal="draw">
+      <circle class="tg-laurel-dot" cx="120" cy="12" r="3"/>
+      <g>
+        <path pathLength="1" style="--i:0" d="M112 12Q76 6 22 12"/>
+        <path pathLength="1" style="--i:1" d="M100 10q-7-8-15-5q7 6 15 5"/>
+        <path pathLength="1" style="--i:2" d="M86 12q-7 8-15 5q7-6 15-5"/>
+        <path pathLength="1" style="--i:3" d="M70 9q-7-8-15-5q7 6 15 5"/>
+        <path pathLength="1" style="--i:4" d="M54 12q-7 8-15 5q7-6 15-5"/>
+        <path pathLength="1" style="--i:5" d="M38 10q-7-8-15-5q7 6 15 5"/>
+      </g>
+      <g transform="matrix(-1 0 0 1 240 0)">
+        <path pathLength="1" style="--i:0" d="M112 12Q76 6 22 12"/>
+        <path pathLength="1" style="--i:1" d="M100 10q-7-8-15-5q7 6 15 5"/>
+        <path pathLength="1" style="--i:2" d="M86 12q-7 8-15 5q7-6 15-5"/>
+        <path pathLength="1" style="--i:3" d="M70 9q-7-8-15-5q7 6 15 5"/>
+        <path pathLength="1" style="--i:4" d="M54 12q-7 8-15 5q7-6 15-5"/>
+        <path pathLength="1" style="--i:5" d="M38 10q-7-8-15-5q7 6 15 5"/>
+      </g>
+    </svg>
+    <p class="tg-lead pre" data-reveal="rise">{{.C.Closing}}</p>
+    <h2 class="tg-closing-title" data-reveal="rise">{{.Title}}</h2>
+  </section>
+  {{end}}{{end}}
+
+  {{if not .Demo}}<p class="tg-report"><a href="#" id="report">Laporkan undangan ini</a></p>{{end}}
+</main>
+
+{{if .C.Music}}
+<div class="tg-dock">
+  <audio id="music" src="{{.C.Music}}" loop preload="none"></audio>
+  <button class="tg-chip tg-chip--round" id="music-btn" type="button" aria-label="Matikan musik">♪</button>
+</div>
+{{end}}
