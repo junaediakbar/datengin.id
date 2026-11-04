@@ -1,0 +1,348 @@
+<svg class="hp-defs" aria-hidden="true" focusable="false" width="0" height="0">
+  <symbol id="hp-sprig" viewBox="0 0 40 40">
+    <path d="M13 31C17 23 22 16 29 9" fill="none" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M17 24q-7-1-8-8q7 1 8 8z"/>
+    <path d="M20 19q7 0 9 6q-7 0-9-6z"/>
+    <path d="M23 15q-6-2-6-8q6 2 6 8z"/>
+    <path d="M26 12q6-1 8 4q-6 1-8-4z"/>
+  </symbol>
+  <symbol id="hp-bow" viewBox="0 0 120 72">
+    <path class="hp-bow-tail" d="M56 38L36 70L45 66L50 72L62 40Z"/>
+    <path class="hp-bow-tail" d="M64 38L84 70L75 66L70 72L58 40Z"/>
+    <path class="hp-bow-loop" d="M60 36C44 10 12 6 10 26C8 44 38 46 60 36Z"/>
+    <path class="hp-bow-loop" d="M60 36C76 10 108 6 110 26C112 44 82 46 60 36Z"/>
+    <path class="hp-bow-fold" d="M60 36C48 22 28 18 22 26C30 26 46 30 60 36Z"/>
+    <path class="hp-bow-fold" d="M60 36C72 22 92 18 98 26C90 26 74 30 60 36Z"/>
+  </symbol>
+</svg>
+
+<!-- Window light through leaves, as in the cover photograph. It shifts with scrolling only. -->
+<svg class="hp-shade" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
+  <path d="M-20 60C80 90 170 160 250 300" fill="none" stroke-width="5"/>
+  <ellipse cx="40" cy="54" rx="34" ry="12" transform="rotate(-20 40 54)"/>
+  <ellipse cx="62" cy="96" rx="30" ry="11" transform="rotate(30 62 96)"/>
+  <ellipse cx="104" cy="88" rx="36" ry="12" transform="rotate(-35 104 88)"/>
+  <ellipse cx="120" cy="140" rx="32" ry="11" transform="rotate(40 120 140)"/>
+  <ellipse cx="168" cy="132" rx="38" ry="13" transform="rotate(-45 168 132)"/>
+  <ellipse cx="176" cy="196" rx="30" ry="11" transform="rotate(50 176 196)"/>
+  <ellipse cx="222" cy="196" rx="34" ry="12" transform="rotate(-55 222 196)"/>
+  <ellipse cx="220" cy="256" rx="28" ry="10" transform="rotate(60 220 256)"/>
+  <ellipse cx="264" cy="262" rx="30" ry="11" transform="rotate(-60 264 262)"/>
+</svg>
+
+<section class="hp-cover" id="cover" aria-label="Sampul undangan">
+  <div class="hp-cover-inner">
+    <p class="hp-kicker">Undangan {{if eventLabel .EventType}}{{eventLabel .EventType}}{{else}}Perayaan{{end}}</p>
+
+    <div class="hp-env" id="hp-env" aria-hidden="true">
+      <div class="hp-env-back"></div>
+      <div class="hp-letter">
+        <span class="hp-letter-title">{{.Title}}</span>
+        {{if not .FirstStart.IsZero}}<span class="hp-letter-date">{{idDate .FirstStart}}</span>{{end}}
+      </div>
+      <div class="hp-env-pocket"></div>
+      <div class="hp-flap"></div>
+      <span class="hp-ribbon hp-ribbon--l"></span>
+      <span class="hp-ribbon hp-ribbon--r"></span>
+      <span class="hp-ribbon hp-ribbon--t"></span>
+      <span class="hp-ribbon hp-ribbon--b"></span>
+      <svg class="hp-env-bow" viewBox="0 0 120 72"><use href="#hp-bow"/></svg>
+      <span class="hp-seal"><svg viewBox="0 0 40 40"><use href="#hp-sprig"/></svg></span>
+    </div>
+
+    <div class="hp-cover-text">
+      <h1 class="hp-cover-title">{{.Title}}</h1>
+      {{if not .FirstStart.IsZero}}<p class="hp-cover-date">{{idDate .FirstStart}}</p>{{end}}
+      {{if .Guest}}
+      <p class="hp-cover-guest"><span>Kepada Yth.</span><strong>{{.Guest.Name}}</strong></p>
+      {{end}}
+      <button class="hp-btn hp-btn--big" id="open" type="button">Buka Undangan</button>
+    </div>
+  </div>
+</section>
+
+<main class="hp-main" id="isi" tabindex="-1">
+  {{if .Locked}}
+  <div class="hp-notice" role="status">Tautan ini sudah dibuka di perangkat lain, jadi data pribadi tamu disembunyikan. Hubungi penyelenggara jika ini perangkat Anda.</div>
+  {{end}}
+
+  <header class="hp-hero">
+    <div class="hp-hero-text">
+      <p class="hp-kicker" data-reveal="rise">{{if eventLabel .EventType}}{{eventLabel .EventType}}{{else}}Perayaan{{end}}{{if not .FirstStart.IsZero}} · {{idDate .FirstStart}}{{end}}</p>
+      <h2 class="hp-hero-title" data-letters>{{.Title}}</h2>
+      {{if .Guest}}<p class="hp-hero-guest" data-reveal="rise" style="--i:3">Kepada Yth. <strong>{{.Guest.Name}}</strong></p>{{end}}
+    </div>
+    <figure class="hp-photo hp-photo--hero" data-reveal="develop">
+      {{if .C.Cover}}
+      <img src="{{.C.Cover}}" alt="Foto sampul {{.Title}}" width="600" height="800" decoding="async">
+      {{else}}
+      <img src="/templates/hening-putih.webp" alt="Amplop kertas buatan tangan diikat pita sutra abu-abu dengan segel lilin, di samping anggrek putih" width="600" height="800" decoding="async">
+      {{end}}
+    </figure>
+  </header>
+
+  {{if not .FirstStart.IsZero}}
+  <div class="hp-count" id="cd" role="group" aria-label="Hitung mundur menuju acara">
+    <div data-reveal="rise" style="--i:0"><b id="cd-d">-</b><span>hari</span></div>
+    <div data-reveal="rise" style="--i:1"><b id="cd-h">-</b><span>jam</span></div>
+    <div data-reveal="rise" style="--i:2"><b id="cd-m">-</b><span>menit</span></div>
+  </div>
+  {{end}}
+
+  {{if shown .Shown "opening"}}{{if .C.Opening}}
+  <section class="hp-sec hp-opening">
+    <svg class="hp-ribbon-line" viewBox="0 0 300 40" aria-hidden="true" data-reveal="draw">
+      <path pathLength="1" style="--i:0" d="M6 22C60 6 100 36 150 22"/>
+      <path pathLength="1" style="--i:0" d="M294 22C240 6 200 36 150 22"/>
+      <path pathLength="1" style="--i:1" d="M150 22C138 8 124 10 126 18C128 26 142 26 150 22C158 26 172 26 174 18C176 10 162 8 150 22"/>
+      <path pathLength="1" style="--i:2" d="M150 22L140 36M150 22L160 36"/>
+    </svg>
+    <p class="hp-lead pre" data-reveal="rise">{{.C.Opening}}</p>
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "hosts"}}{{with .C.Hosts}}{{if or (index . "name1") (index . "name")}}
+  <section class="hp-sec hp-hosts">
+    {{if index . "name1"}}
+    <p class="hp-label" data-reveal="rise">Yang berbahagia</p>
+    <div class="hp-couple">
+      <div class="hp-person" data-reveal="wipe">
+        <h2 class="hp-name"><span>{{index . "name1"}}</span></h2>
+        {{with index . "parents1"}}<p class="hp-muted pre">{{.}}</p>{{end}}
+      </div>
+      <span class="hp-amp" aria-hidden="true" data-reveal="rise" style="--i:2">&amp;</span>
+      <div class="hp-person hp-person--b" data-reveal="wipe" style="--i:3">
+        <h2 class="hp-name"><span>{{index . "name2"}}</span></h2>
+        {{with index . "parents2"}}<p class="hp-muted pre">{{.}}</p>{{end}}
+      </div>
+    </div>
+    {{else}}
+    <p class="hp-label" data-reveal="rise">Yang merayakan</p>
+    <div class="hp-person hp-person--solo" data-reveal="wipe">
+      <h2 class="hp-name"><span>{{index . "name"}}</span></h2>
+      {{with index . "detail"}}<p class="hp-muted pre">{{.}}</p>{{end}}
+    </div>
+    {{end}}
+  </section>
+  {{end}}{{end}}{{end}}
+
+  {{if shown .Shown "sessions"}}{{if .Sessions}}
+  <section class="hp-sec" id="jadwal">
+    <h2 class="hp-h2" data-reveal="rise">Waktu &amp; tempat</h2>
+    <div class="hp-places">
+      {{range $i, $s := .Sessions}}
+      <article class="hp-place" data-reveal="unfold" style="--i:{{$i}}">
+        <div class="hp-card">
+          <h3 class="hp-place-name">{{$s.Name}}</h3>
+          <p class="hp-place-time">{{idTime $s.StartsAt}} – {{idTime $s.EndsAt}}</p>
+          <p class="hp-place-day">{{idDate $s.StartsAt}}</p>
+          <p class="hp-place-venue"><strong>{{$s.Venue}}</strong>{{with $s.Address}}<span class="pre">{{.}}</span>{{end}}</p>
+          <div class="hp-actions">
+            {{if $s.MapURL}}<a class="hp-btn" href="{{$s.MapURL}}" target="_blank" rel="noopener">Buka peta</a>{{end}}
+            <a class="hp-btn hp-btn--ghost" href="{{calURL $.Title $s}}" target="_blank" rel="noopener">Simpan ke kalender</a>
+          </div>
+        </div>
+      </article>
+      {{end}}
+    </div>
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "story"}}{{if .C.Story}}
+  <section class="hp-sec" id="cerita">
+    <h2 class="hp-h2" data-reveal="rise">Cerita kami</h2>
+    <ol class="hp-story">
+      {{range $i, $st := .C.Story}}
+      <li data-reveal="rise" style="--i:{{$i}}"><h3>{{$st.Title}}</h3><p class="pre">{{$st.Text}}</p></li>
+      {{end}}
+    </ol>
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "gallery"}}{{if .C.Gallery}}
+  <section class="hp-sec" id="galeri">
+    <h2 class="hp-h2" data-reveal="rise">Galeri</h2>
+    <div class="hp-gallery">
+      {{range $i, $src := .C.Gallery}}
+      <figure class="hp-photo" data-reveal="develop" style="--i:{{$i}}"><img src="{{$src}}" alt="Foto galeri {{$.Title}}" width="600" height="800" loading="lazy" decoding="async"></figure>
+      {{end}}
+    </div>
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "rsvp"}}
+  <section class="hp-sec" id="rsvp">
+    <h2 class="hp-h2" data-reveal="rise">Konfirmasi kehadiran</h2>
+
+    {{if .Guest}}{{with .Guest}}
+      {{if eq .RSVP "yes"}}
+      <div class="hp-place" data-reveal="unfold">
+        <div class="hp-card hp-pass">
+          {{if .Virtual}}
+          <p>Terima kasih, Anda tercatat <strong>hadir secara virtual</strong>.</p>
+          {{else}}
+          <p>Terima kasih, Anda tercatat hadir bersama <strong>{{.RSVPPax}} orang</strong>.</p>
+          {{if .Token}}
+          <img class="hp-qr" src="/u/{{$.Slug}}/qr.png?t={{.Token}}" alt="Kode QR check-in untuk {{.Name}}" width="240" height="240">
+          <p class="hp-muted">Tunjukkan kode QR ini kepada petugas saat datang.</p>
+          {{if .Table}}<p>Meja: <strong>{{.Table}}</strong></p>{{end}}
+          <a class="hp-btn hp-btn--ghost" href="/u/{{$.Slug}}/qr.png?t={{.Token}}" download="tiket-{{$.Slug}}.png">Simpan tiket</a>
+          {{end}}
+          {{end}}
+        </div>
+      </div>
+      {{else if eq .RSVP "no"}}
+      <p class="hp-muted hp-center" data-reveal="rise">Terima kasih atas kabarnya. Anda tercatat berhalangan hadir.</p>
+      {{end}}
+    {{end}}{{end}}
+
+    {{if .RSVPOpen}}
+    <div class="hp-place" data-reveal="unfold">
+      <form class="hp-card hp-form" id="rsvp-form">
+        {{if not .Guest}}
+        <label class="hp-field">Nama<input name="name" required maxlength="120" autocomplete="name" placeholder="Nama lengkap Anda"></label>
+        <label class="hp-field">Nomor WhatsApp<input name="phone" required inputmode="tel" maxlength="20" autocomplete="tel" placeholder="08xxxxxxxxxx"></label>
+        <input name="website" tabindex="-1" autocomplete="off" class="hp-hp" aria-hidden="true">
+        {{end}}
+        <fieldset class="hp-choice">
+          <legend class="hp-field">Anda akan</legend>
+          <label><input type="radio" name="att" value="yes" checked><span>Hadir</span></label>
+          <label><input type="radio" name="att" value="virtual"><span>Hadir virtual</span></label>
+          <label><input type="radio" name="att" value="no"><span>Berhalangan</span></label>
+        </fieldset>
+        <div id="att-fields">
+          <label class="hp-field">Jumlah orang
+            <select name="pax">{{range seq (or (and .Guest .Guest.PaxLimit) (or .C.PublicPaxLimit 1))}}<option value="{{.}}">{{.}} orang</option>{{end}}</select>
+          </label>
+          {{if gt (len .Sessions) 1}}
+          <fieldset class="hp-choice hp-checks">
+            <legend class="hp-field">Sesi yang dihadiri</legend>
+            {{range .Sessions}}{{if or (not $.Guest) (not $.Guest.SessionIDs) (has $.Guest.SessionIDs .ID)}}
+            <label><input type="checkbox" name="session" value="{{.ID}}" checked><span>{{.Name}}</span></label>
+            {{end}}{{end}}
+          </fieldset>
+          {{end}}
+        </div>
+        <button class="hp-btn hp-btn--block" type="submit">{{if and .Guest (ne .Guest.RSVP "pending")}}Ubah jawaban{{else}}Kirim konfirmasi{{end}}</button>
+        <p class="msg" role="status"></p>
+      </form>
+    </div>
+    {{else if .Demo}}
+    <div class="hp-place" data-reveal="unfold">
+      <form class="hp-card hp-form" id="demo-rsvp-form">
+        <p class="hp-note">Contoh formulir. Jawaban di sini tidak dikirim ke mana pun.</p>
+        <label class="hp-field">Nama<input name="demo_name" required maxlength="80" value="{{if .Guest}}{{.Guest.Name}}{{end}}" placeholder="Nama tamu"></label>
+        <fieldset class="hp-choice">
+          <legend class="hp-field">Anda akan</legend>
+          <label><input type="radio" name="demo_att" value="yes" checked><span>Hadir</span></label>
+          <label><input type="radio" name="demo_att" value="virtual"><span>Hadir virtual</span></label>
+          <label><input type="radio" name="demo_att" value="no"><span>Berhalangan</span></label>
+        </fieldset>
+        <button class="hp-btn hp-btn--block" type="submit">Coba kirim</button>
+      </form>
+      <div class="hp-card hp-pass" id="demo-rsvp-result" hidden>
+        <span class="hp-stamp" aria-hidden="true"><svg viewBox="0 0 40 40"><use href="#hp-sprig"/></svg></span>
+        <p id="demo-rsvp-text" role="status"></p>
+        <svg class="hp-qr" id="demo-rsvp-qr" viewBox="0 0 120 120" width="180" height="180" role="img" aria-label="Contoh gambar QR, bukan kode aktif">
+          <rect width="120" height="120" fill="#fff"/>
+          <path d="M10 10h32v32H10zM16 16v20h20V16zM78 10h32v32H78zM84 16v20h20V16zM10 78h32v32H10zM16 84v20h20V84z" fill="currentColor" fill-rule="evenodd"/>
+          <path d="M22 22h8v8h-8zM90 22h8v8h-8zM22 90h8v8h-8zM52 12h8v8h-8zM52 28h8v14h-8zM64 20h6v10h-6zM52 52h14v8H52zM74 52h12v8H74zM94 52h16v8H94zM12 52h26v8H12zM52 70h8v14h-8zM68 72h14v8H68zM90 70h20v8H90zM54 94h12v14H54zM76 88h12v20H76zM96 94h14v14H96z" fill="currentColor"/>
+        </svg>
+        <p class="hp-muted">Pada undangan asli, setiap tamu yang hadir mendapat QR check-in miliknya sendiri.</p>
+        <button class="hp-btn hp-btn--ghost" type="button" id="demo-rsvp-edit">Ubah jawaban</button>
+      </div>
+    </div>
+    {{else if not .Guest}}
+    <p class="hp-muted hp-center">{{if .Preview}}Formulir RSVP aktif setelah undangan terbit.{{else}}RSVP sudah ditutup.{{end}}</p>
+    {{end}}
+  </section>
+  {{end}}
+
+  {{if shown .Shown "gift"}}{{if .Gift}}{{if or .Gift.Accounts .Gift.QrisURL}}
+  <section class="hp-sec hp-gift" id="amplop">
+    <h2 class="hp-h2" data-reveal="rise">Amplop digital</h2>
+    <p class="hp-muted hp-gift-intro" data-reveal="rise">Doa restu Anda sudah sangat berarti. Jika ingin memberi tanda kasih, dapat melalui:</p>
+    <div class="hp-accounts">
+      {{range $i, $a := .Gift.Accounts}}
+      <div class="hp-account" data-reveal="rise" style="--i:{{$i}}">
+        <span class="hp-bank">{{$a.Bank}}</span>
+        <strong class="hp-acc-no">{{$a.Number}}</strong>
+        <span class="hp-muted">a.n. {{$a.Holder}}</span>
+        <button class="hp-btn hp-btn--ghost copy" data-v="{{$a.Number}}" type="button">Salin nomor</button>
+      </div>
+      {{end}}
+      {{if .Gift.QrisURL}}
+      <div class="hp-account" data-reveal="rise"><img class="hp-qris" src="{{.Gift.QrisURL}}" alt="Kode QRIS penyelenggara" width="260" height="260" loading="lazy"></div>
+      {{end}}
+    </div>
+    {{if and .Guest .Guest.Token}}
+    <div class="hp-place" data-reveal="unfold">
+      <form class="hp-card hp-form" id="gift-form">
+        <p><strong>Sudah mengirim?</strong> Beri tahu penyelenggara.</p>
+        <label class="hp-field">Metode<select name="method"><option value="transfer">Transfer bank</option><option value="qris">QRIS</option><option value="lainnya">Lainnya</option></select></label>
+        <label class="hp-field">Nominal (opsional)<input name="amount" inputmode="numeric" pattern="[0-9]*" placeholder="250000"></label>
+        <label class="hp-field">Catatan<input name="note" maxlength="200"></label>
+        <button class="hp-btn hp-btn--block" type="submit">Konfirmasi hadiah</button>
+        <p class="msg" role="status"></p>
+      </form>
+    </div>
+    {{end}}
+  </section>
+  {{end}}{{end}}{{end}}
+
+  {{if shown .Shown "wishes"}}
+  <section class="hp-sec" id="ucapan">
+    <h2 class="hp-h2" data-reveal="rise">Ucapan &amp; doa</h2>
+    {{if or .RSVPOpen (eq .Status "finished")}}{{if not .Demo}}
+    <div class="hp-place" data-reveal="unfold">
+      <form class="hp-card hp-form" id="wish-form">
+        {{if not (and .Guest .Guest.Token)}}
+        <label class="hp-field">Nama<input name="name" required maxlength="80" placeholder="Nama Anda"></label>
+        <input name="website" tabindex="-1" autocomplete="off" class="hp-hp" aria-hidden="true">
+        {{end}}
+        <label class="hp-field">Ucapan<textarea name="message" required minlength="2" maxlength="500" rows="3"></textarea></label>
+        <button class="hp-btn hp-btn--block" type="submit">Kirim ucapan</button>
+        <p class="msg" role="status"></p>
+      </form>
+    </div>
+    {{end}}{{end}}
+    {{if .Demo}}
+    <div class="hp-place" data-reveal="unfold">
+      <form class="hp-card hp-form" id="demo-wish-form">
+        <p class="hp-note">Contoh buku tamu. Ucapan hanya tampil di layar Anda.</p>
+        <label class="hp-field">Nama<input name="demo_wish_name" required maxlength="60" placeholder="Nama Anda"></label>
+        <label class="hp-field">Ucapan<textarea name="demo_wish_msg" required minlength="2" maxlength="300" rows="2"></textarea></label>
+        <button class="hp-btn hp-btn--block" type="submit">Kirim ucapan</button>
+      </form>
+    </div>
+    {{end}}
+    <div class="hp-wishes" id="wishes-wall">
+      {{range $i, $w := .Wishes}}
+      <article class="hp-wish" data-reveal="rise" style="--i:{{$i}}"><strong>{{$w.Name}}</strong><p class="pre">{{$w.Message}}</p></article>
+      {{else}}
+      <p class="hp-muted hp-center" id="wishes-empty">Belum ada ucapan. Jadilah yang pertama.</p>
+      {{end}}
+    </div>
+  </section>
+  {{end}}
+
+  {{if shown .Shown "closing"}}{{if .C.Closing}}
+  <section class="hp-sec hp-closing" id="penutup">
+    <div class="hp-knot" data-reveal="press" aria-hidden="true">
+      <svg class="hp-knot-bow" viewBox="0 0 120 72"><use href="#hp-bow"/></svg>
+      <span class="hp-seal hp-seal--small"><svg viewBox="0 0 40 40"><use href="#hp-sprig"/></svg></span>
+    </div>
+    <p class="hp-lead pre" data-reveal="rise">{{.C.Closing}}</p>
+    <h2 class="hp-closing-title" data-reveal="rise" style="--i:1">{{.Title}}</h2>
+  </section>
+  {{end}}{{end}}
+
+  {{if not .Demo}}<p class="hp-report"><a href="#" id="report">Laporkan undangan ini</a></p>{{end}}
+</main>
+
+{{if .C.Music}}
+<div class="hp-dock">
+  <audio id="music" src="{{.C.Music}}" loop preload="none"></audio>
+  <button class="hp-chip" id="music-btn" type="button" aria-label="Matikan musik">♪</button>
+</div>
+{{end}}

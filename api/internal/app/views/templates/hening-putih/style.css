@@ -1,0 +1,412 @@
+@import url('https://fonts.googleapis.com/css2?family=Karla:wght@400;600&display=swap');
+
+/* Hening Putih: stillness on handmade paper. Everything comes from the cover photograph: a
+   deckled envelope, a slate silk ribbon, a cream wax seal, and window light falling through
+   leaves. The one loud moment is opening the envelope (seal lifts, ribbon slides away, flap
+   opens, letter rises); after that the page stays quiet: names settle like ink, place cards
+   unfold, the ribbon is tied again at the end. No loops; the leaf shadow only moves with scrolling.
+   Colours come from the template theme so admins can recolour it. */
+:root {
+  --hp-paper: var(--bg, #F8FAFC);
+  --hp-ink: var(--t, #0F172A);
+  --hp-slate: var(--p, #334155);
+  --hp-on: var(--on, #fff);
+  --hp-sheet: #FFFDF9;
+  --hp-fold: #F4EFE6;
+  --hp-wax: #EEE8DC;
+  --hp-wax-deep: #C9BFAC;
+  --hp-soft: color-mix(in srgb, var(--hp-ink) 70%, var(--hp-paper));
+  --hp-line: color-mix(in srgb, var(--hp-slate) 26%, transparent);
+  --hp-hair: color-mix(in srgb, var(--hp-slate) 12%, transparent);
+  --hp-display: var(--f, 'Playfair Display'), Georgia, serif;
+  --hp-text: 'Karla', system-ui, sans-serif;
+  --hp-deckle: polygon(0% .36%, 4.55% .17%, 9.09% .72%, 13.64% .08%, 18.18% .59%, 22.73% .4%, 27.27% .06%, 31.82% .56%, 36.36% .04%, 40.91% .48%, 45.45% .08%, 50% .1%, 54.55% .47%, 59.09% .91%, 63.64% .14%, 68.18% .25%, 72.73% .69%, 77.27% 1.04%, 81.82% .63%, 86.36% .44%, 90.91% 1.07%, 95.45% .05%, 99.06% 0%, 99.68% 7.14%, 99.84% 14.29%, 99.87% 21.43%, 99.66% 28.57%, 99.1% 35.71%, 99.8% 42.86%, 99.36% 50%, 99.3% 57.14%, 99.59% 64.29%, 99.4% 71.43%, 99.93% 78.57%, 99.93% 85.71%, 99.77% 92.86%, 100% 99.25%, 95.45% 99.53%, 90.91% 99.65%, 86.36% 99.36%, 81.82% 99.5%, 77.27% 99.67%, 72.73% 99.13%, 68.18% 99.23%, 63.64% 99.73%, 59.09% 99.37%, 54.55% 99.42%, 50% 99.04%, 45.45% 99.2%, 40.91% 99.68%, 36.36% 98.92%, 31.82% 99.87%, 27.27% 99.54%, 22.73% 99.17%, 18.18% 99.83%, 13.64% 99.46%, 9.09% 99.96%, 4.55% 99.26%, .84% 100%, .63% 92.86%, .96% 85.71%, .35% 78.57%, .76% 71.43%, .65% 64.29%, .64% 57.14%, .5% 50%, .92% 42.86%, 1.04% 35.71%, .52% 28.57%, .73% 21.43%, .07% 14.29%, .77% 7.14%);
+  /* Fibre texture of handmade paper, drawn once. */
+  --hp-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .32 0 0 0 0 .28 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ease-in: cubic-bezier(.55, .055, .675, .19);
+  --ease-in-out: cubic-bezier(.645, .045, .355, 1);
+}
+
+html { scroll-behavior: smooth; }
+html.hp-locked { overflow: hidden; }
+body {
+  margin: 0;
+  background: var(--hp-grain), var(--hp-paper);
+  color: var(--hp-ink);
+  font: 400 16px/1.7 var(--hp-text);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 { font-family: var(--hp-display); font-weight: 400; line-height: 1.12; margin: 0; }
+p { margin: 0; }
+img { max-width: 100%; height: auto; display: block; }
+.hp-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+[hidden] { display: none !important; }
+
+/* ---------- buttons ---------- */
+.hp-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 46px; padding: 12px 22px;
+  border: 1px solid var(--hp-slate); border-radius: 2px;
+  background: var(--hp-slate); color: var(--hp-on);
+  font: 600 .92rem/1 var(--hp-text); letter-spacing: .02em;
+  text-decoration: none; cursor: pointer;
+  transition: transform 120ms var(--ease-out), background-color 150ms ease;
+}
+.hp-btn:hover { background: color-mix(in srgb, var(--hp-slate) 85%, #000); }
+.hp-btn:active { transform: scale(.97); }
+.hp-btn:focus-visible, .hp-chip:focus-visible, .hp-choice input:focus-visible + span {
+  outline: 2px solid var(--hp-slate); outline-offset: 3px;
+}
+.hp-btn--ghost { background: transparent; color: var(--hp-slate); }
+.hp-btn--ghost:hover { background: color-mix(in srgb, var(--hp-slate) 7%, transparent); }
+.hp-btn--big { min-height: 52px; padding: 16px 34px; }
+.hp-btn--block { width: 100%; }
+.hp-btn:disabled { opacity: .55; cursor: progress; }
+.hp-chip {
+  width: 44px; height: 44px; border-radius: 50%;
+  border: 1px solid var(--hp-line); background: var(--hp-sheet); color: var(--hp-slate);
+  font-size: 1.1rem; cursor: pointer;
+}
+
+/* ---------- leaf shadow ---------- */
+.hp-shade {
+  position: fixed; top: -8vmin; left: -10vmin; z-index: 22;
+  width: min(78vmin, 620px); height: auto;
+  fill: var(--hp-ink); stroke: var(--hp-ink);
+  opacity: .055; filter: blur(5px); mix-blend-mode: multiply;
+  pointer-events: none;
+  animation: hp-light 2200ms var(--ease-out) both;
+}
+@keyframes hp-light { from { opacity: 0; transform: translate(-3%, -2%) rotate(-3deg); } }
+
+/* ---------- cover: the envelope ---------- */
+.hp-cover {
+  position: fixed; inset: 0; z-index: 20;
+  overflow-y: auto; overflow-x: hidden;
+  background: var(--hp-grain), var(--hp-paper);
+  display: flex; flex-direction: column;
+}
+.hp-cover-inner {
+  flex: 1 0 auto;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 26px; padding: 48px 16px 32px; text-align: center;
+}
+.hp-kicker { color: var(--hp-soft); font-size: .8rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+.hp-cover-text { display: grid; justify-items: center; gap: 8px; }
+.hp-cover-title { font-size: clamp(2rem, 9vw, 3rem); color: var(--hp-ink); text-wrap: balance; }
+.hp-cover-date { color: var(--hp-soft); }
+.hp-cover-guest { display: grid; margin: 6px 0 10px; }
+.hp-cover-guest span { font-size: .86rem; color: var(--hp-soft); }
+.hp-cover-guest strong { font: 400 1.3rem/1.3 var(--hp-display); }
+
+.hp-env {
+  position: relative; cursor: pointer;
+  width: min(84vw, 400px, calc((100svh - 420px) * 1.42));
+  min-width: 230px; aspect-ratio: 10 / 7;
+  filter: drop-shadow(0 14px 18px rgba(30, 27, 22, .13)) drop-shadow(0 2px 3px rgba(30, 27, 22, .08));
+}
+.hp-env > * { position: absolute; }
+.hp-env-back { inset: 0; background: var(--hp-grain), var(--hp-sheet); clip-path: var(--hp-deckle); }
+.hp-letter {
+  inset: 7% 7% 8%; z-index: 2;
+  display: grid; align-content: start; justify-items: center; gap: 4px; padding-top: 9%;
+  background: #fff; outline: 1px solid var(--hp-hair); outline-offset: -6px;
+}
+.hp-letter-title { font: italic 400 clamp(1.05rem, 4.6vw, 1.45rem)/1.2 var(--hp-display); color: var(--hp-slate); }
+.hp-letter-date { font-size: .72rem; color: var(--hp-soft); }
+.hp-env-pocket {
+  inset: 0; z-index: 3;
+  background: var(--hp-grain), var(--hp-fold);
+  clip-path: polygon(0 .6%, 50% 58%, 100% .4%, 100% 99.3%, 59% 99.4%, 50% 99%, 41% 99.6%, 0 99.2%);
+}
+.hp-flap {
+  inset: 0 0 auto; height: 64%; z-index: 4;
+  background: var(--hp-grain), var(--hp-sheet);
+  clip-path: polygon(0 .5%, 30% .2%, 62% .7%, 100% .3%, 50% 100%);
+  transform-origin: 50% 0;
+}
+/* Silk: a darker edge either side of a lighter centre, like the ribbon catching window light. */
+.hp-ribbon { z-index: 5; background: linear-gradient(var(--hp-dir, to bottom), color-mix(in srgb, var(--hp-slate) 88%, #000), color-mix(in srgb, var(--hp-slate) 72%, #fff) 45%, var(--hp-slate)); }
+.hp-ribbon--l, .hp-ribbon--r { top: 50%; height: 12%; translate: 0 -50%; width: 50%; }
+.hp-ribbon--l { left: 0; transform-origin: 0 50%; }
+.hp-ribbon--r { right: 0; transform-origin: 100% 50%; }
+.hp-ribbon--t, .hp-ribbon--b { left: 50%; width: 8.5%; translate: -50% 0; --hp-dir: to right; }
+.hp-ribbon--t { top: 0; height: 50%; transform-origin: 50% 0; }
+.hp-ribbon--b { bottom: 0; height: 50%; transform-origin: 50% 100%; }
+.hp-env-bow { z-index: 6; left: 50%; top: 50%; width: 58%; margin: -17.5% 0 0 -29%; overflow: visible; }
+.hp-bow-loop { fill: var(--hp-slate); }
+.hp-bow-tail { fill: color-mix(in srgb, var(--hp-slate) 82%, #000); }
+.hp-bow-fold { fill: color-mix(in srgb, var(--hp-slate) 70%, #fff); opacity: .7; }
+
+.hp-seal {
+  z-index: 7; left: 50%; top: 50%;
+  width: 21%; aspect-ratio: 1; margin: -10.5% 0 0 -10.5%;
+  display: grid; place-items: center;
+  border-radius: 48% 52% 50% 50% / 52% 47% 53% 48%;
+  background: radial-gradient(circle at 38% 34%, #fff 0, var(--hp-wax) 46%, var(--hp-wax-deep) 100%);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--hp-wax-deep) 55%, transparent), 0 3px 6px rgba(30, 27, 22, .18);
+}
+.hp-seal svg { width: 58%; fill: color-mix(in srgb, var(--hp-wax-deep) 80%, #6b6250); stroke: color-mix(in srgb, var(--hp-wax-deep) 80%, #6b6250); }
+.hp-env .hp-seal { width: 21%; }
+
+@media (min-width: 860px) {
+  .hp-cover-inner { gap: 30px; }
+}
+
+/* Entrance: the envelope is set down, the ribbon is drawn in from the edges, the bow is
+   tied and the seal is pressed onto the knot. */
+.hp-cover > .hp-cover-inner > .hp-kicker { animation: hp-rise 700ms var(--ease-out) 100ms both; }
+.hp-env { animation: hp-set 900ms var(--ease-out) 150ms both; }
+.hp-ribbon--l, .hp-ribbon--r { animation: hp-tie-x 700ms var(--ease-in-out) 650ms both; }
+.hp-ribbon--t, .hp-ribbon--b { animation: hp-tie-y 600ms var(--ease-in-out) 750ms both; }
+.hp-env-bow { animation: hp-bow 520ms var(--ease-out) 1250ms both; }
+.hp-env .hp-seal { animation: hp-press 480ms var(--ease-out) 1550ms both; }
+.hp-cover-text > * { animation: hp-rise 700ms var(--ease-out) both; }
+.hp-cover-text > :nth-child(1) { animation-delay: 900ms; }
+.hp-cover-text > :nth-child(2) { animation-delay: 980ms; }
+.hp-cover-text > :nth-child(3) { animation-delay: 1060ms; }
+.hp-cover-text > :nth-child(4) { animation-delay: 1700ms; }
+
+/* Opening: seal lifts off, ribbon slides away both ways, the flap swings open behind the
+   letter, the letter rises, and the cover fades to the page beneath. */
+.hp-cover.is-leaving { pointer-events: none; overflow: hidden; animation: hp-fade 420ms var(--ease-in) 1150ms both; }
+.hp-cover.is-leaving .hp-cover-text, .hp-cover.is-leaving .hp-cover-inner > .hp-kicker { animation: hp-sink 260ms var(--ease-in) both; }
+.hp-cover.is-leaving .hp-env { animation: none; }
+.hp-cover.is-leaving .hp-seal { animation: hp-lift 320ms var(--ease-in) both; }
+.hp-cover.is-leaving .hp-env-bow { animation: hp-untie 300ms var(--ease-in) 60ms both; }
+.hp-cover.is-leaving .hp-ribbon--l { animation: hp-off-l 420ms var(--ease-in) 140ms both; }
+.hp-cover.is-leaving .hp-ribbon--r { animation: hp-off-r 420ms var(--ease-in) 140ms both; }
+.hp-cover.is-leaving .hp-ribbon--t { animation: hp-off-t 420ms var(--ease-in) 160ms both; }
+.hp-cover.is-leaving .hp-ribbon--b { animation: hp-off-b 420ms var(--ease-in) 160ms both; }
+.hp-cover.is-leaving .hp-flap { animation: hp-flap 520ms var(--ease-in-out) 420ms both; }
+.hp-cover.is-leaving .hp-letter { animation: hp-letter 560ms var(--ease-out) 760ms both; }
+
+@keyframes hp-rise { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes hp-set { from { transform: translateY(28px) rotate(-2deg) scale(.97); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes hp-tie-x { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes hp-tie-y { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes hp-bow { from { transform: scale(.55); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes hp-press { 0% { transform: scale(1.4); opacity: 0; } 60% { transform: scale(.96); opacity: 1; } 100% { transform: none; opacity: 1; } }
+@keyframes hp-sink { to { transform: translateY(10px); opacity: 0; } }
+@keyframes hp-lift { to { transform: translateY(-60%) rotate(-16deg) scale(1.12); opacity: 0; } }
+@keyframes hp-untie { to { transform: scale(.6); opacity: 0; } }
+@keyframes hp-off-l { to { transform: translateX(-120%); opacity: 0; } }
+@keyframes hp-off-r { to { transform: translateX(120%); opacity: 0; } }
+@keyframes hp-off-t { to { transform: translateY(-120%); opacity: 0; } }
+@keyframes hp-off-b { to { transform: translateY(120%); opacity: 0; } }
+/* The flap passes behind the letter once it is past upright. */
+@keyframes hp-flap {
+  0% { transform: perspective(900px) rotateX(0); z-index: 4; }
+  49% { z-index: 4; }
+  50% { z-index: 1; }
+  100% { transform: perspective(900px) rotateX(180deg); z-index: 1; }
+}
+@keyframes hp-letter { to { transform: translateY(-46%); } }
+@keyframes hp-fade { to { opacity: 0; } }
+
+/* ---------- main ---------- */
+.hp-main { position: relative; outline: none; overflow-x: clip; padding-bottom: 120px; }
+.hp-main > * { max-width: 720px; margin-left: auto; margin-right: auto; padding-left: 16px; padding-right: 16px; }
+.hp-sec { padding-top: clamp(64px, 12vw, 104px); }
+.hp-center { text-align: center; }
+.hp-muted { color: var(--hp-soft); font-size: .95rem; }
+.pre { white-space: pre-line; }
+.hp-label { color: var(--hp-soft); font-weight: 600; font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; margin-bottom: 18px; }
+.hp-h2 { font-size: clamp(1.7rem, 6vw, 2.3rem); color: var(--hp-ink); margin-bottom: 28px; }
+.hp-notice { margin-top: 24px; padding: 14px 16px; background: #FEF3C7; color: #78350F; }
+.hp-note { font-size: .88rem; color: var(--hp-soft); padding: 10px 12px; background: color-mix(in srgb, var(--hp-slate) 6%, transparent); }
+.hp-card {
+  position: relative;
+  background: var(--hp-grain), var(--hp-sheet);
+  border: 1px solid var(--hp-line);
+  outline: 1px solid var(--hp-hair); outline-offset: -7px;
+  padding: 30px 24px 26px;
+}
+
+/* ---------- hero ---------- */
+.hp-main > .hp-hero { max-width: 1040px; display: grid; gap: 36px; padding-top: clamp(64px, 12svh, 120px); }
+.hp-hero-text { display: grid; gap: 14px; align-content: center; }
+.hp-hero-title { font-size: clamp(2.8rem, 13vw, 5.4rem); line-height: 1.02; color: var(--hp-ink); text-wrap: balance; }
+.hp-w { display: inline-block; white-space: nowrap; }
+.hp-l { display: inline-block; }
+.hp-hero-guest { color: var(--hp-soft); }
+.hp-hero-guest strong { display: block; font: 400 1.35rem/1.3 var(--hp-display); color: var(--hp-ink); }
+.hp-photo { position: relative; margin: 0; padding: 8px; background: var(--hp-sheet); border: 1px solid var(--hp-line); overflow: hidden; }
+.hp-photo img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+.hp-photo--hero { width: min(100%, 420px); justify-self: center; rotate: 1.5deg; }
+@media (min-width: 860px) {
+  .hp-main > .hp-hero { grid-template-columns: 1.15fr .85fr; align-items: center; gap: 56px; }
+  .hp-photo--hero { justify-self: end; margin-right: 12px; }
+}
+
+/* ---------- countdown ---------- */
+.hp-main > .hp-count { display: flex; justify-content: center; margin-top: clamp(48px, 9vw, 80px); }
+.hp-count > div { flex: 1 1 0; max-width: 150px; display: grid; justify-items: center; padding: 4px 8px; }
+.hp-count > div + div { border-left: 1px solid var(--hp-line); }
+.hp-count b { display: block; font: 400 clamp(2.2rem, 10vw, 3.2rem)/1.05 var(--hp-display); color: var(--hp-slate); font-variant-numeric: tabular-nums lining-nums; }
+.hp-count span { font-size: .8rem; color: var(--hp-soft); letter-spacing: .06em; }
+.hp-count b.is-tick { animation: hp-tick 520ms var(--ease-out); }
+@keyframes hp-tick { from { transform: translateY(-40%); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---------- opening ---------- */
+.hp-opening { text-align: center; }
+.hp-ribbon-line { display: block; width: min(300px, 80%); height: auto; margin: 0 auto 28px; fill: none; stroke: var(--hp-slate); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.hp-lead { font: 400 clamp(1.15rem, 4.4vw, 1.4rem)/1.65 var(--hp-display); text-wrap: pretty; max-width: 34ch; margin: 0 auto; }
+
+/* ---------- hosts: two names set across the page, not stacked in a box ---------- */
+.hp-couple { display: grid; gap: 6px; }
+.hp-person { display: grid; gap: 8px; justify-items: start; text-align: left; }
+.hp-person--b { justify-items: end; text-align: right; }
+.hp-person--solo { justify-items: center; text-align: center; }
+.hp-name { font-size: clamp(2.3rem, 10vw, 3.6rem); color: var(--hp-ink); }
+.hp-name span { position: relative; display: inline-block; }
+.hp-amp { justify-self: center; font: italic 400 clamp(3rem, 12vw, 4.4rem)/1 var(--hp-display); color: var(--hp-slate); }
+.hp-hosts .hp-label { text-align: center; }
+
+/* ---------- sessions: folded place cards ---------- */
+.hp-places { display: grid; gap: 20px; }
+@media (min-width: 640px) { .hp-places { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); } }
+.hp-place { perspective: 900px; }
+.hp-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 10px; background: linear-gradient(to bottom, color-mix(in srgb, var(--hp-slate) 9%, transparent), transparent); }
+.hp-place-name { font: italic 400 1.6rem/1.1 var(--hp-display); color: var(--hp-slate); }
+.hp-place-time { margin-top: 10px; font: 400 1.3rem/1.3 var(--hp-display); }
+.hp-place-day { color: var(--hp-soft); }
+.hp-place-venue { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--hp-hair); display: grid; color: var(--hp-soft); }
+.hp-place-venue strong { color: var(--hp-ink); font-weight: 600; }
+.hp-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+
+/* ---------- story & gallery ---------- */
+.hp-story { list-style: none; margin: 0; padding: 0; display: grid; gap: 26px; }
+.hp-story h3 { font-size: 1.3rem; color: var(--hp-slate); margin-bottom: 6px; }
+.hp-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.hp-gallery .hp-photo:nth-child(odd) { rotate: -1deg; }
+.hp-gallery .hp-photo:nth-child(even) { rotate: 1deg; }
+
+/* ---------- forms ---------- */
+.hp-form { display: grid; gap: 16px; }
+.hp-field { display: grid; gap: 6px; font-weight: 600; font-size: .9rem; }
+.hp-form input:not([type=radio]):not([type=checkbox]), .hp-form select, .hp-form textarea {
+  width: 100%; min-height: 46px; padding: 11px 12px;
+  border: 1px solid var(--hp-line); border-radius: 2px;
+  background: #fff; color: var(--hp-ink);
+  font: 400 1rem/1.4 var(--hp-text);
+  transition: border-color 150ms ease;
+}
+.hp-form input::placeholder, .hp-form textarea::placeholder { color: color-mix(in srgb, var(--hp-ink) 50%, #fff); }
+.hp-form input:focus, .hp-form select:focus, .hp-form textarea:focus { outline: none; border-color: var(--hp-slate); box-shadow: 0 0 0 1px var(--hp-slate); }
+.hp-hp { position: absolute; left: -9999px; }
+.hp-choice { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.hp-choice legend { margin-bottom: 8px; padding: 0; }
+.hp-choice label { flex: 1 1 110px; position: relative; cursor: pointer; }
+.hp-choice input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.hp-choice span {
+  display: flex; align-items: center; justify-content: center; min-height: 46px; padding: 8px 10px;
+  border: 1px solid var(--hp-line); border-radius: 2px; background: #fff; text-align: center; font-weight: 600; font-size: .92rem;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, transform 120ms var(--ease-out);
+}
+.hp-choice input:checked + span { background: var(--hp-slate); border-color: var(--hp-slate); color: var(--hp-on); }
+.hp-choice input:active + span { transform: scale(.97); }
+.msg { min-height: 1.4em; font-weight: 600; color: var(--hp-slate); }
+.hp-pass { text-align: center; display: grid; justify-items: center; gap: 12px; }
+.hp-qr { width: 200px; height: 200px; background: #fff; padding: 8px; color: var(--hp-ink); border: 1px solid var(--hp-line); }
+/* The guest seals their reply: the same wax seal, pressed when the demo answer appears. */
+.hp-stamp {
+  width: 64px; aspect-ratio: 1; display: grid; place-items: center;
+  border-radius: 48% 52% 50% 50% / 52% 47% 53% 48%;
+  background: radial-gradient(circle at 38% 34%, #fff 0, var(--hp-wax) 46%, var(--hp-wax-deep) 100%);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--hp-wax-deep) 55%, transparent), 0 3px 6px rgba(30, 27, 22, .18);
+}
+.hp-stamp svg { width: 58%; fill: #8a7f69; stroke: #8a7f69; }
+.hp-pass.is-in .hp-stamp { animation: hp-press 480ms var(--ease-out) both; }
+
+/* ---------- gift ---------- */
+.hp-gift-intro { max-width: 40ch; margin: -12px 0 28px; text-align: left; }
+.hp-accounts { display: grid; gap: 0; margin-bottom: 20px; }
+.hp-account { display: grid; gap: 2px; justify-items: start; padding: 20px 0; border-top: 1px solid var(--hp-line); }
+.hp-account:last-child { border-bottom: 1px solid var(--hp-line); }
+.hp-bank { font-weight: 600; font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--hp-soft); }
+.hp-acc-no { font: 400 1.7rem/1.3 var(--hp-display); color: var(--hp-ink); letter-spacing: .04em; font-variant-numeric: tabular-nums lining-nums; }
+.hp-account .hp-btn { margin-top: 12px; }
+.hp-qris { width: 220px; background: #fff; padding: 8px; }
+
+/* ---------- wishes ---------- */
+.hp-wishes { display: grid; margin-top: 24px; }
+.hp-wish { padding: 18px 0; border-top: 1px solid var(--hp-line); }
+.hp-wish strong { font: italic 400 1.15rem/1.3 var(--hp-display); color: var(--hp-slate); }
+.hp-wish p { margin-top: 4px; color: var(--hp-soft); }
+.hp-wish.is-new { animation: hp-place 600ms var(--ease-out) both; }
+@keyframes hp-place { from { transform: translateY(-12px) rotate(-.6deg); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---------- closing ---------- */
+.hp-closing { text-align: center; }
+.hp-knot { position: relative; width: 150px; height: 92px; margin: 0 auto 30px; }
+.hp-knot-bow { position: absolute; inset: 0; width: 100%; height: auto; overflow: visible; }
+.hp-seal--small { position: absolute; left: 50%; top: 50%; width: 56px; margin: -30px 0 0 -28px; }
+.hp-closing-title { margin-top: 26px; font-size: clamp(2.3rem, 9vw, 3.4rem); color: var(--hp-ink); text-wrap: balance; }
+.hp-report { margin-top: 56px; text-align: center; font-size: .85rem; }
+.hp-report a { color: var(--hp-soft); }
+.hp-dock { position: fixed; right: 16px; bottom: 16px; z-index: 15; }
+
+/* ---------- reveals (only once script.js has marked the page) ---------- */
+.hp-js [data-reveal="rise"] { opacity: 0; transform: translateY(18px); }
+.hp-js [data-reveal="rise"].is-in { opacity: 1; transform: none; transition: opacity 800ms var(--ease-out), transform 800ms var(--ease-out); transition-delay: calc(var(--i, 0) * 90ms); }
+
+/* Letters settle like ink taking to paper: out of a soft blur, a hair above the line. */
+.hp-js [data-letters] .hp-l { opacity: 0; filter: blur(8px); transform: translateY(.14em); }
+.hp-js [data-letters].is-in .hp-l { opacity: 1; filter: none; transform: none; transition: opacity 900ms var(--ease-out), filter 900ms var(--ease-out), transform 900ms var(--ease-out); transition-delay: calc(150ms + var(--i) * 45ms); }
+
+/* The photograph develops: it starts washed out in window light and comes into focus. */
+.hp-js [data-reveal="develop"]::after { content: ""; position: absolute; inset: 0; background: var(--hp-sheet); pointer-events: none; }
+.hp-js [data-reveal="develop"] img { transform: scale(1.08); }
+.hp-js [data-reveal="develop"].is-in::after { opacity: 0; transition: opacity 1600ms var(--ease-in-out) calc(400ms + var(--i, 0) * 120ms); }
+.hp-js [data-reveal="develop"].is-in img { transform: none; transition: transform 2200ms var(--ease-out) calc(400ms + var(--i, 0) * 120ms); }
+
+/* Names are uncovered by a sheet of paper drawn away to the side, then a ribbon rule runs under them. */
+.hp-js [data-reveal="wipe"] .hp-name span::before {
+  content: ""; position: absolute; inset: -4px -6px; background: var(--hp-paper); transform-origin: 100% 50%;
+}
+.hp-js .hp-person--b .hp-name span::before { transform-origin: 0 50%; }
+.hp-js [data-reveal="wipe"] .hp-name span::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 2px; background: var(--hp-slate);
+  transform: scaleX(0); transform-origin: 0 50%;
+}
+.hp-js .hp-person--b .hp-name span::after { transform-origin: 100% 50%; }
+.hp-js [data-reveal="wipe"] > p { opacity: 0; transform: translateY(8px); }
+.hp-js [data-reveal="wipe"].is-in .hp-name span::before { transform: scaleX(0); transition: transform 1000ms var(--ease-in-out) calc(var(--i, 0) * 120ms); }
+.hp-js [data-reveal="wipe"].is-in .hp-name span::after { transform: scaleX(.35); transition: transform 700ms var(--ease-out) calc(var(--i, 0) * 120ms + 800ms); }
+.hp-js [data-reveal="wipe"].is-in > p { opacity: 1; transform: none; transition: opacity 700ms var(--ease-out), transform 700ms var(--ease-out); transition-delay: calc(var(--i, 0) * 120ms + 700ms); }
+
+/* Place cards unfold from their crease. The wrapper is observed, the card inside turns, so a
+   card folded flat still reports to IntersectionObserver. */
+.hp-js [data-reveal="unfold"] > .hp-card { opacity: 0; transform: rotateX(-78deg); transform-origin: 50% 0; }
+.hp-js [data-reveal="unfold"].is-in > .hp-card { opacity: 1; transform: none; transition: transform 1000ms var(--ease-out), opacity 400ms ease; transition-delay: calc(var(--i, 0) * 140ms); }
+
+.hp-js [data-reveal="draw"] path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.hp-js [data-reveal="draw"].is-in path { stroke-dashoffset: 0; transition: stroke-dashoffset 900ms var(--ease-in-out); transition-delay: calc(100ms + var(--i) * 300ms); }
+
+/* The ribbon is tied again at the end, and the seal pressed on it. */
+.hp-js [data-reveal="press"] .hp-knot-bow { opacity: 0; transform: scale(.6); }
+.hp-js [data-reveal="press"] .hp-seal { opacity: 0; }
+.hp-js [data-reveal="press"].is-in .hp-knot-bow { opacity: 1; transform: none; transition: opacity 500ms var(--ease-out), transform 600ms var(--ease-out); }
+.hp-js [data-reveal="press"].is-in .hp-seal { animation: hp-press 480ms var(--ease-out) 550ms both; }
+
+/* ---------- scroll-linked light ---------- */
+@supports (animation-timeline: scroll()) {
+  .hp-shade { animation: hp-light 2200ms var(--ease-out) both, hp-drift linear both; animation-timeline: auto, scroll(root); }
+  .hp-photo--hero img { animation: hp-par linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
+}
+@keyframes hp-drift { to { translate: 14vw 18vh; rotate: 6deg; } }
+@keyframes hp-par { from { translate: 0 -3%; } to { translate: 0 3%; } }
+
+/* ---------- reduced motion: everything in place, nothing moving ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .hp-js [data-reveal], .hp-js [data-reveal] > *, .hp-js [data-reveal] img, .hp-js [data-reveal] path,
+  .hp-js [data-reveal] .hp-knot-bow, .hp-js [data-reveal] .hp-seal, .hp-js [data-letters] .hp-l {
+    opacity: 1 !important; transform: none !important; filter: none !important; stroke-dashoffset: 0 !important;
+  }
+  .hp-js [data-reveal="develop"]::after, .hp-js [data-reveal="wipe"] .hp-name span::before { display: none; }
+  .hp-js [data-reveal="wipe"] .hp-name span::after { transform: scaleX(.35); }
+}
