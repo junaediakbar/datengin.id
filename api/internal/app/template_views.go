@@ -35,6 +35,7 @@ var templateViewNames = map[string]string{
 	"hening-putih":     "Hening Putih",
 	"taman-merak":      "Taman Merak",
 	"kelir-kencana":    "Kelir Kencana",
+	"gapura-kamboja":   "Gapura Kamboja",
 }
 
 type templateView struct {
