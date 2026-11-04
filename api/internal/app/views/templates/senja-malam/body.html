@@ -1,0 +1,327 @@
+<svg class="sm-defs" aria-hidden="true" focusable="false" width="0" height="0">
+  <symbol id="sm-star" viewBox="0 0 20 20"><path d="M10 0L11.6 8.4L20 10L11.6 11.6L10 20L8.4 11.6L0 10L8.4 8.4Z"/></symbol>
+  <symbol id="sm-motif" viewBox="0 0 120 400">
+    <g fill="none" stroke-width="1.4">
+      <path d="M10 400V120A50 50 0 0 1 110 120V400"/>
+      <path d="M24 400V126A36 36 0 0 1 96 126V400"/>
+      <path d="M60 120L32.3 108.5M60 120L38.8 98.8M60 120L48.5 92.3M60 120L60 90M60 120L71.5 92.3M60 120L81.2 98.8M60 120L87.7 108.5"/>
+      <path d="M60 140L66 150L60 160L54 150Z"/>
+      <path d="M60 172V380M44 180V380M76 180V380"/>
+      <path d="M24 356H96M30 366H90M36 376H84"/>
+    </g>
+  </symbol>
+  <symbol id="sm-lantern" viewBox="0 0 40 112">
+    <path class="sm-ln-line" d="M20 0V22M20 94V108" fill="none" stroke-width="1.5"/>
+    <path class="sm-ln-metal" d="M12 22H28L25 30H15ZM16 82H24L20 94Z"/>
+    <path class="sm-ln-glass" d="M12 30H28L32 44V70L28 82H12L8 70V44Z" stroke-width="1.5"/>
+    <path class="sm-ln-metal" d="M20 30V82M8 44H32M8 70H32" fill="none" stroke-width="1"/>
+  </symbol>
+</svg>
+
+<section class="sm-cover" id="cover" aria-label="Sampul undangan">
+  <div class="sm-doors" aria-hidden="true">
+    <div class="sm-door sm-door--l"><svg class="sm-motif" preserveAspectRatio="xMidYMax meet"><use href="#sm-motif"/></svg></div>
+    <div class="sm-door sm-door--r"><svg class="sm-motif" preserveAspectRatio="xMidYMax meet"><use href="#sm-motif"/></svg></div>
+  </div>
+
+  <div class="sm-cover-inner">
+    <figure class="sm-cover-art">
+      {{if .C.Cover}}
+      <img src="{{.C.Cover}}" alt="Foto sampul {{.Title}}" width="600" height="800" fetchpriority="high" decoding="async">
+      {{else}}
+      <img src="/templates/senja-malam.webp" alt="Ilustrasi teras Art Deco berlapis emas pada malam hari, dengan lentera dan kota di seberang sungai" width="600" height="800" fetchpriority="high" decoding="async">
+      {{end}}
+    </figure>
+
+    <div class="sm-cover-card">
+      <p class="sm-kicker">Undangan {{if eventLabel .EventType}}{{eventLabel .EventType}}{{else}}Perayaan{{end}}</p>
+      <h1 class="sm-cover-title">{{.Title}}</h1>
+      {{if not .FirstStart.IsZero}}<p class="sm-cover-date">{{idDate .FirstStart}}</p>{{end}}
+      {{if .Guest}}
+      <p class="sm-cover-guest"><span>Kepada</span><strong>{{.Guest.Name}}</strong></p>
+      {{end}}
+      <button class="sm-btn sm-btn--big" id="open" type="button">Buka Undangan</button>
+      <button class="sm-cover-motion" id="motion-toggle" type="button" aria-pressed="false">Jeda gerak</button>
+    </div>
+  </div>
+</section>
+
+<main class="sm-main" id="isi" tabindex="-1">
+  {{if .Locked}}
+  <div class="sm-notice" role="status">Tautan ini sudah dibuka di perangkat lain, jadi data pribadi tamu disembunyikan. Hubungi penyelenggara jika ini perangkat Anda.</div>
+  {{end}}
+
+  <header class="sm-hero">
+    <div class="sm-hero-text">
+      <svg class="sm-fan" viewBox="0 0 240 124" aria-hidden="true" data-reveal="draw">
+        <path pathLength="1" style="--i:0" d="M10 120A110 110 0 0 1 230 120"/>
+        <path pathLength="1" style="--i:1" d="M90 120A30 30 0 0 1 150 120"/>
+        <path pathLength="1" style="--i:2" d="M91 112.2L13.7 91.5M149 112.2L226.3 91.5"/>
+        <path pathLength="1" style="--i:3" d="M94 105L24.7 65M146 105L215.3 65"/>
+        <path pathLength="1" style="--i:4" d="M98.8 98.8L42.2 42.2M141.2 98.8L197.8 42.2"/>
+        <path pathLength="1" style="--i:5" d="M105 94L65 24.7M135 94L175 24.7"/>
+        <path pathLength="1" style="--i:6" d="M112.2 91L91.5 13.7M127.8 91L148.5 13.7"/>
+        <path pathLength="1" style="--i:7" d="M120 90V10"/>
+      </svg>
+      <p class="sm-kicker" data-reveal="rise">{{if eventLabel .EventType}}{{eventLabel .EventType}}{{else}}Perayaan{{end}}{{if not .FirstStart.IsZero}} · {{idDate .FirstStart}}{{end}}</p>
+      <h2 class="sm-hero-title" data-letters>{{.Title}}</h2>
+      {{if .Guest}}<p class="sm-hero-guest" data-reveal="rise">Kepada <strong>{{.Guest.Name}}</strong></p>{{end}}
+    </div>
+    <div class="sm-skyline" aria-hidden="true">
+      <img src="/templates/senja-malam/skyline.webp" alt="" width="1536" height="1024" decoding="async">
+      <div class="sm-dusk"></div>
+      <svg class="sm-star" style="--x:12%;--y:14%;--s:14px;--d:0s"><use href="#sm-star"/></svg>
+      <svg class="sm-star" style="--x:30%;--y:30%;--s:9px;--d:-1.3s"><use href="#sm-star"/></svg>
+      <svg class="sm-star" style="--x:71%;--y:9%;--s:11px;--d:-2.1s"><use href="#sm-star"/></svg>
+      <svg class="sm-star" style="--x:86%;--y:26%;--s:15px;--d:-.6s"><use href="#sm-star"/></svg>
+      <svg class="sm-star" style="--x:54%;--y:5%;--s:8px;--d:-3s"><use href="#sm-star"/></svg>
+    </div>
+  </header>
+
+  {{if not .FirstStart.IsZero}}
+  <div class="sm-plaques" id="cd" role="group" aria-label="Hitung mundur menuju acara">
+    <div class="sm-plaque" data-reveal="rise" style="--i:0"><b id="cd-d">-</b><span>hari</span></div>
+    <div class="sm-plaque" data-reveal="rise" style="--i:1"><b id="cd-h">-</b><span>jam</span></div>
+    <div class="sm-plaque" data-reveal="rise" style="--i:2"><b id="cd-m">-</b><span>menit</span></div>
+  </div>
+  {{end}}
+
+  {{if shown .Shown "opening"}}{{if .C.Opening}}
+  <section class="sm-sec sm-opening">
+    <p class="sm-lead pre" data-reveal="rise">{{.C.Opening}}</p>
+    <div class="sm-rule" data-reveal="rule" aria-hidden="true"><span></span><i></i><span></span></div>
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "hosts"}}{{with .C.Hosts}}{{if or (index . "name1") (index . "name")}}
+  <section class="sm-sec sm-hosts">
+    <div class="sm-panel" data-reveal="frame">
+      {{if index . "name1"}}
+      <p class="sm-label">Yang berbahagia</p>
+      <div class="sm-pair">
+        <div>
+          <h2 class="sm-name">{{index . "name1"}}</h2>
+          {{with index . "parents1"}}<p class="sm-muted pre">{{.}}</p>{{end}}
+        </div>
+        <span class="sm-amp" aria-hidden="true">&amp;</span>
+        <div>
+          <h2 class="sm-name">{{index . "name2"}}</h2>
+          {{with index . "parents2"}}<p class="sm-muted pre">{{.}}</p>{{end}}
+        </div>
+      </div>
+      {{else}}
+      <p class="sm-label">Yang merayakan</p>
+      <h2 class="sm-name sm-name--solo">{{index . "name"}}</h2>
+      {{with index . "detail"}}<p class="sm-muted pre">{{.}}</p>{{end}}
+      {{end}}
+    </div>
+  </section>
+  {{end}}{{end}}{{end}}
+
+  {{if shown .Shown "sessions"}}{{if .Sessions}}
+  <section class="sm-sec" id="jadwal">
+    <h2 class="sm-h2" data-reveal="rise">Waktu &amp; tempat</h2>
+    <div class="sm-tickets">
+      {{range $i, $s := .Sessions}}
+      <article class="sm-ticket" data-reveal="frame" style="--i:{{$i}}">
+        <div class="sm-ticket-body">
+          <div class="sm-ticket-head">
+            <h3>{{$s.Name}}</h3>
+            <span class="sm-ticket-time">{{idTime $s.StartsAt}} – {{idTime $s.EndsAt}}</span>
+          </div>
+          <p class="sm-ticket-day">{{idDate $s.StartsAt}}</p>
+          <p class="sm-ticket-venue"><strong>{{$s.Venue}}</strong>{{with $s.Address}}<span class="pre">{{.}}</span>{{end}}</p>
+          <div class="sm-actions">
+            {{if $s.MapURL}}<a class="sm-btn" href="{{$s.MapURL}}" target="_blank" rel="noopener">Buka peta</a>{{end}}
+            <a class="sm-btn sm-btn--ghost" href="{{calURL $.Title $s}}" target="_blank" rel="noopener">Simpan ke kalender</a>
+          </div>
+        </div>
+      </article>
+      {{end}}
+    </div>
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "story"}}{{if .C.Story}}
+  <section class="sm-sec" id="cerita">
+    <h2 class="sm-h2" data-reveal="rise">Cerita kami</h2>
+    <ol class="sm-story">
+      {{range .C.Story}}
+      <li class="sm-panel" data-reveal="frame"><h3>{{.Title}}</h3><p class="pre">{{.Text}}</p></li>
+      {{end}}
+    </ol>
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "gallery"}}{{if .C.Gallery}}
+  <section class="sm-sec" id="galeri">
+    <h2 class="sm-h2" data-reveal="rise">Galeri</h2>
+    <div class="sm-gallery">
+      {{range $i, $src := .C.Gallery}}
+      <figure class="sm-photo" data-reveal="arch" style="--i:{{$i}}"><img src="{{$src}}" alt="Foto galeri {{$.Title}}" width="600" height="600" loading="lazy" decoding="async"></figure>
+      {{end}}
+    </div>
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "rsvp"}}
+  <section class="sm-sec" id="rsvp">
+    <h2 class="sm-h2" data-reveal="rise">Konfirmasi kehadiran</h2>
+
+    {{if .Guest}}{{with .Guest}}
+      {{if eq .RSVP "yes"}}
+      <div class="sm-panel sm-pass" data-reveal="frame">
+        {{if .Virtual}}
+        <p>Terima kasih, Anda tercatat <strong>hadir secara virtual</strong>.</p>
+        {{else}}
+        <p>Terima kasih, Anda tercatat hadir bersama <strong>{{.RSVPPax}} orang</strong>.</p>
+        {{if .Token}}
+        <img class="sm-qr" src="/u/{{$.Slug}}/qr.png?t={{.Token}}" alt="Kode QR check-in untuk {{.Name}}" width="240" height="240">
+        <p class="sm-muted">Tunjukkan kode QR ini kepada petugas saat datang.</p>
+        {{if .Table}}<p>Meja: <strong>{{.Table}}</strong></p>{{end}}
+        <a class="sm-btn sm-btn--ghost" href="/u/{{$.Slug}}/qr.png?t={{.Token}}" download="tiket-{{$.Slug}}.png">Simpan tiket</a>
+        {{end}}
+        {{end}}
+      </div>
+      {{else if eq .RSVP "no"}}
+      <p class="sm-muted sm-center" data-reveal="rise">Terima kasih atas kabarnya. Anda tercatat berhalangan hadir.</p>
+      {{end}}
+    {{end}}{{end}}
+
+    {{if .RSVPOpen}}
+    <form class="sm-panel sm-form" id="rsvp-form" data-reveal="frame">
+      {{if not .Guest}}
+      <label class="sm-field">Nama<input name="name" required maxlength="120" autocomplete="name" placeholder="Nama lengkap Anda"></label>
+      <label class="sm-field">Nomor WhatsApp<input name="phone" required inputmode="tel" maxlength="20" autocomplete="tel" placeholder="08xxxxxxxxxx"></label>
+      <input name="website" tabindex="-1" autocomplete="off" class="sm-hp" aria-hidden="true">
+      {{end}}
+      <fieldset class="sm-choice">
+        <legend class="sm-field">Anda akan</legend>
+        <label><input type="radio" name="att" value="yes" checked><span>Hadir</span></label>
+        <label><input type="radio" name="att" value="virtual"><span>Hadir virtual</span></label>
+        <label><input type="radio" name="att" value="no"><span>Berhalangan</span></label>
+      </fieldset>
+      <div id="att-fields">
+        <label class="sm-field">Jumlah orang
+          <select name="pax">{{range seq (or (and .Guest .Guest.PaxLimit) (or .C.PublicPaxLimit 1))}}<option value="{{.}}">{{.}} orang</option>{{end}}</select>
+        </label>
+        {{if gt (len .Sessions) 1}}
+        <fieldset class="sm-checks">
+          <legend class="sm-field">Sesi yang dihadiri</legend>
+          {{range .Sessions}}{{if or (not $.Guest) (not $.Guest.SessionIDs) (has $.Guest.SessionIDs .ID)}}
+          <label><input type="checkbox" name="session" value="{{.ID}}" checked><span>{{.Name}}</span></label>
+          {{end}}{{end}}
+        </fieldset>
+        {{end}}
+      </div>
+      <button class="sm-btn sm-btn--block" type="submit">{{if and .Guest (ne .Guest.RSVP "pending")}}Ubah jawaban{{else}}Kirim konfirmasi{{end}}</button>
+      <p class="msg" role="status"></p>
+    </form>
+    {{else if .Demo}}
+    <form class="sm-panel sm-form" id="demo-rsvp-form" data-reveal="frame">
+      <p class="sm-note">Contoh formulir. Jawaban di sini tidak dikirim ke mana pun.</p>
+      <label class="sm-field">Nama<input name="demo_name" required maxlength="80" value="{{if .Guest}}{{.Guest.Name}}{{end}}" placeholder="Nama tamu"></label>
+      <fieldset class="sm-choice">
+        <legend class="sm-field">Anda akan</legend>
+        <label><input type="radio" name="demo_att" value="yes" checked><span>Hadir</span></label>
+        <label><input type="radio" name="demo_att" value="virtual"><span>Hadir virtual</span></label>
+        <label><input type="radio" name="demo_att" value="no"><span>Berhalangan</span></label>
+      </fieldset>
+      <button class="sm-btn sm-btn--block" type="submit">Coba kirim</button>
+    </form>
+    <div class="sm-panel sm-pass" id="demo-rsvp-result" hidden>
+      <p id="demo-rsvp-text"></p>
+      <svg class="sm-qr" id="demo-rsvp-qr" viewBox="0 0 120 120" width="180" height="180" role="img" aria-label="Contoh gambar QR, bukan kode aktif">
+        <rect width="120" height="120" fill="#fff"/>
+        <path d="M10 10h32v32H10zM16 16v20h20V16zM78 10h32v32H78zM84 16v20h20V16zM10 78h32v32H10zM16 84v20h20V84z" fill="currentColor" fill-rule="evenodd"/>
+        <path d="M22 22h8v8h-8zM90 22h8v8h-8zM22 90h8v8h-8zM52 12h8v8h-8zM52 28h8v14h-8zM64 20h6v10h-6zM52 52h14v8H52zM74 52h12v8H74zM94 52h16v8H94zM12 52h26v8H12zM52 70h8v14h-8zM68 72h14v8H68zM90 70h20v8H90zM54 94h12v14H54zM76 88h12v20H76zM96 94h14v14H96z" fill="currentColor"/>
+      </svg>
+      <p class="sm-muted">Pada undangan asli, setiap tamu yang hadir mendapat QR check-in miliknya sendiri.</p>
+      <button class="sm-btn sm-btn--ghost" type="button" id="demo-rsvp-edit">Ubah jawaban</button>
+    </div>
+    {{else if not .Guest}}
+    <p class="sm-muted sm-center">{{if .Preview}}Formulir RSVP aktif setelah undangan terbit.{{else}}RSVP sudah ditutup.{{end}}</p>
+    {{end}}
+  </section>
+  {{end}}
+
+  {{if shown .Shown "gift"}}{{if .Gift}}{{if or .Gift.Accounts .Gift.QrisURL}}
+  <section class="sm-sec sm-gift" id="amplop">
+    <h2 class="sm-h2" data-reveal="rise">Amplop digital</h2>
+    <p class="sm-muted sm-center" data-reveal="rise">Doa restu Anda sudah sangat berarti. Jika ingin memberi tanda kasih, dapat melalui:</p>
+    <div class="sm-accounts">
+      {{range $i, $a := .Gift.Accounts}}
+      <div class="sm-panel sm-account" data-reveal="rise" style="--i:{{$i}}">
+        <span class="sm-bank">{{$a.Bank}}</span>
+        <strong class="sm-acc-no">{{$a.Number}}</strong>
+        <span class="sm-muted">a.n. {{$a.Holder}}</span>
+        <button class="sm-btn sm-btn--ghost copy" data-v="{{$a.Number}}" type="button">Salin nomor</button>
+      </div>
+      {{end}}
+      {{if .Gift.QrisURL}}
+      <div class="sm-panel sm-account" data-reveal="rise"><img class="sm-qris" src="{{.Gift.QrisURL}}" alt="Kode QRIS penyelenggara" width="260" height="260" loading="lazy"></div>
+      {{end}}
+    </div>
+    {{if and .Guest .Guest.Token}}
+    <form class="sm-panel sm-form" id="gift-form" data-reveal="frame">
+      <p><strong>Sudah mengirim?</strong> Beri tahu penyelenggara.</p>
+      <label class="sm-field">Metode<select name="method"><option value="transfer">Transfer bank</option><option value="qris">QRIS</option><option value="lainnya">Lainnya</option></select></label>
+      <label class="sm-field">Nominal (opsional)<input name="amount" inputmode="numeric" pattern="[0-9]*" placeholder="250000"></label>
+      <label class="sm-field">Catatan<input name="note" maxlength="200"></label>
+      <button class="sm-btn sm-btn--block" type="submit">Konfirmasi hadiah</button>
+      <p class="msg" role="status"></p>
+    </form>
+    {{end}}
+  </section>
+  {{end}}{{end}}{{end}}
+
+  {{if shown .Shown "wishes"}}
+  <section class="sm-sec" id="ucapan">
+    <h2 class="sm-h2" data-reveal="rise">Ucapan &amp; doa</h2>
+    {{if or .RSVPOpen (eq .Status "finished")}}{{if not .Demo}}
+    <form class="sm-panel sm-form" id="wish-form" data-reveal="frame">
+      {{if not (and .Guest .Guest.Token)}}
+      <label class="sm-field">Nama<input name="name" required maxlength="80" placeholder="Nama Anda"></label>
+      <input name="website" tabindex="-1" autocomplete="off" class="sm-hp" aria-hidden="true">
+      {{end}}
+      <label class="sm-field">Ucapan<textarea name="message" required minlength="2" maxlength="500" rows="3"></textarea></label>
+      <button class="sm-btn sm-btn--block" type="submit">Kirim ucapan</button>
+      <p class="msg" role="status"></p>
+    </form>
+    {{end}}{{end}}
+    {{if .Demo}}
+    <form class="sm-panel sm-form" id="demo-wish-form" data-reveal="frame">
+      <p class="sm-note">Contoh buku tamu. Ucapan hanya tampil di layar Anda.</p>
+      <label class="sm-field">Nama<input name="demo_wish_name" required maxlength="60" placeholder="Nama Anda"></label>
+      <label class="sm-field">Ucapan<textarea name="demo_wish_msg" required minlength="2" maxlength="300" rows="2"></textarea></label>
+      <button class="sm-btn sm-btn--block" type="submit">Kirim ucapan</button>
+    </form>
+    {{end}}
+    <div class="sm-notes" id="wishes-wall">
+      {{range $i, $w := .Wishes}}
+      <article class="sm-wish" data-reveal="rise" style="--i:{{$i}}"><strong>{{$w.Name}}</strong><p class="pre">{{$w.Message}}</p></article>
+      {{else}}
+      <p class="sm-muted sm-center" id="wishes-empty">Belum ada ucapan. Jadilah yang pertama.</p>
+      {{end}}
+    </div>
+  </section>
+  {{end}}
+
+  {{if shown .Shown "closing"}}{{if .C.Closing}}
+  <section class="sm-sec sm-closing">
+    <div class="sm-lanterns" aria-hidden="true"><svg class="sm-lantern sm-lantern--l"><use href="#sm-lantern"/></svg><svg class="sm-lantern sm-lantern--r"><use href="#sm-lantern"/></svg></div>
+    <div class="sm-rule" data-reveal="rule" aria-hidden="true"><span></span><i></i><span></span></div>
+    <p class="sm-lead pre" data-reveal="rise">{{.C.Closing}}</p>
+    <h2 class="sm-closing-title" data-reveal="rise">{{.Title}}</h2>
+  </section>
+  {{end}}{{end}}
+
+  {{if not .Demo}}<p class="sm-report"><a href="#" id="report">Laporkan undangan ini</a></p>{{end}}
+</main>
+
+{{if .C.Music}}
+<div class="sm-dock">
+  <audio id="music" src="{{.C.Music}}" loop preload="none"></audio>
+  <button class="sm-chip sm-chip--round" id="music-btn" type="button" aria-label="Matikan musik">♪</button>
+</div>
+{{end}}

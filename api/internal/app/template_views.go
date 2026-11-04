@@ -30,6 +30,7 @@ var templateViewNames = map[string]string{
 	"groovy-70":        "Groovy 70",
 	"sampul-editorial": "Sampul Editorial",
 	"ceria":            "Ceria",
+	"senja-malam":      "Senja Malam",
 }
 
 type templateView struct {
