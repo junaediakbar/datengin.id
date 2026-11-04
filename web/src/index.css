@@ -86,6 +86,10 @@
 .btn:active:not(:disabled), .btn-ghost:active:not(:disabled), .press:active:not(:disabled) {
   transform: scale(var(--press));
 }
+/* A full card shrinking 3% reads as a jolt; large surfaces get half the travel. */
+.card.press:active {
+  transform: scale(calc(1 - (1 - var(--press)) / 2));
+}
 .btn {
   @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-brand px-5 py-2.5 font-semibold text-white hover:bg-brand-dark disabled:opacity-50;
 }

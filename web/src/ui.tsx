@@ -56,7 +56,7 @@ export function Stat({ label, value, sub }: { label: string; value: ReactNode; s
   return (
     <div className="card">
       <p className="text-sm text-muted">{label}</p>
-      <p className="mt-1 font-display text-3xl font-semibold tabular-nums">{value}</p>
+      <p className="mt-1 font-display text-2xl font-semibold break-words tabular-nums xl:text-3xl">{value}</p>
       {sub && <p className="text-xs text-muted">{sub}</p>}
     </div>
   )
