@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// The five styled templates ship as separate HTML/CSS/JS views. They are embedded so a
+// The styled templates ship as separate HTML/CSS/JS views. They are embedded so a
 // fresh install gets a polished design, then seeded once into template_assets so admins can
 // edit them from the panel. Seeding is keyed by template name and recorded in
 // template_view_seeds, so clearing an asset in the panel is permanent until an admin
@@ -29,6 +29,7 @@ var templateViewNames = map[string]string{
 	"mihrab-zamrud":    "Mihrab Zamrud",
 	"groovy-70":        "Groovy 70",
 	"sampul-editorial": "Sampul Editorial",
+	"ceria":            "Ceria",
 }
 
 type templateView struct {

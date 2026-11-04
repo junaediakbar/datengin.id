@@ -1,0 +1,322 @@
+<svg class="ce-defs" aria-hidden="true" focusable="false" width="0" height="0">
+  <symbol id="ce-cloud" viewBox="0 0 160 80"><path d="M22 74C8 74 2 62 6 52C10 42 20 40 28 42C28 26 42 16 56 20C62 6 82 0 96 8C108 14 112 24 110 32C122 26 140 30 146 44C156 48 160 58 156 66C152 72 146 74 140 74Z"/></symbol>
+  <symbol id="ce-balloon" viewBox="0 0 120 172">
+    <path class="ce-b-env" d="M60 4C28 4 8 28 8 58C8 86 34 104 46 118H74C86 104 112 86 112 58C112 28 92 4 60 4Z"/>
+    <path class="ce-b-gore" d="M60 4C46 20 41 40 41 60C41 84 49 104 53 118H67C71 104 79 84 79 60C79 40 74 20 60 4Z"/>
+    <path class="ce-b-hem" d="M46 118H74L72 126H48Z"/>
+    <path class="ce-b-rope" d="M48 126L50 142M72 126L70 142" fill="none" stroke-width="2"/>
+    <rect class="ce-b-basket" x="46" y="142" width="28" height="22" rx="3"/>
+    <path class="ce-b-weave" d="M46 150H74M46 157H74M55 142V164M65 142V164" fill="none" stroke-width="1.4"/>
+  </symbol>
+</svg>
+
+<section class="ce-cover" id="cover" aria-label="Sampul undangan">
+  <svg class="ce-bunting" viewBox="0 0 900 96" preserveAspectRatio="none" aria-hidden="true">
+    <path class="ce-bunting-string" d="M0 10Q450 70 900 10" fill="none"/>
+    <g class="ce-flag ce-f1" style="--i:0"><path d="M24 16L76 16L50 62Z" transform="rotate(7 50 16)"/></g>
+    <g class="ce-flag ce-f2" style="--i:1"><path d="M124 27L176 27L150 73Z" transform="rotate(5 150 27)"/></g>
+    <g class="ce-flag ce-f3" style="--i:2"><path d="M224 34L276 34L250 80Z" transform="rotate(3 250 34)"/></g>
+    <g class="ce-flag ce-f4" style="--i:3"><path d="M324 38L376 38L350 84Z" transform="rotate(1 350 38)"/></g>
+    <g class="ce-flag ce-f1" style="--i:4"><path d="M424 40L476 40L450 86Z"/></g>
+    <g class="ce-flag ce-f2" style="--i:5"><path d="M524 38L576 38L550 84Z" transform="rotate(-1 550 38)"/></g>
+    <g class="ce-flag ce-f3" style="--i:6"><path d="M624 34L676 34L650 80Z" transform="rotate(-3 650 34)"/></g>
+    <g class="ce-flag ce-f4" style="--i:7"><path d="M724 27L776 27L750 73Z" transform="rotate(-5 750 27)"/></g>
+    <g class="ce-flag ce-f1" style="--i:8"><path d="M824 16L876 16L850 62Z" transform="rotate(-7 850 16)"/></g>
+  </svg>
+
+  <div class="ce-cover-sky" aria-hidden="true">
+    <svg class="ce-cloud ce-cloud-a"><use href="#ce-cloud"/></svg>
+    <svg class="ce-cloud ce-cloud-b"><use href="#ce-cloud"/></svg>
+    <svg class="ce-cloud ce-cloud-c"><use href="#ce-cloud"/></svg>
+  </div>
+
+  <div class="ce-cover-inner">
+    <figure class="ce-cover-art">
+      {{if .C.Cover}}
+      <img src="{{.C.Cover}}" alt="Foto sampul {{.Title}}" width="600" height="800" fetchpriority="high" decoding="async">
+      {{else}}
+      <img src="/templates/ceria.webp" alt="Ilustrasi kertas: balon udara, bendera segitiga, kuda goyang, dan kado" width="600" height="800" fetchpriority="high" decoding="async">
+      {{end}}
+    </figure>
+
+    <div class="ce-cover-card">
+      <p class="ce-cover-kicker">Undangan {{if eventLabel .EventType}}{{eventLabel .EventType}}{{else}}Perayaan{{end}}</p>
+      <h1 class="ce-cover-title">{{.Title}}</h1>
+      {{if not .FirstStart.IsZero}}<p class="ce-cover-date">{{idDate .FirstStart}}</p>{{end}}
+      {{if .Guest}}
+      <p class="ce-cover-guest"><span>Untuk</span><strong>{{.Guest.Name}}</strong></p>
+      {{end}}
+      <button class="ce-btn ce-btn--big" id="open" type="button">Buka Undangan</button>
+    </div>
+  </div>
+</section>
+
+<div class="ce-sky" aria-hidden="true">
+  <svg class="ce-cloud ce-sky-1"><use href="#ce-cloud"/></svg>
+  <svg class="ce-cloud ce-sky-2"><use href="#ce-cloud"/></svg>
+  <svg class="ce-cloud ce-sky-3"><use href="#ce-cloud"/></svg>
+</div>
+
+<main class="ce-main" id="isi" tabindex="-1">
+  {{if .Locked}}
+  <div class="ce-notice" role="status">Tautan ini sudah dibuka di perangkat lain, jadi data pribadi tamu disembunyikan. Hubungi penyelenggara jika ini perangkat Anda.</div>
+  {{end}}
+
+  <header class="ce-hero">
+    <p class="ce-hero-label" data-reveal="rise">{{if eventLabel .EventType}}{{eventLabel .EventType}}{{else}}Perayaan{{end}}{{if not .FirstStart.IsZero}} · {{idDate .FirstStart}}{{end}}</p>
+    <h2 class="ce-hero-title" data-letters>{{.Title}}</h2>
+    {{if .Guest}}<p class="ce-hero-guest" data-reveal="rise">Untuk <strong>{{.Guest.Name}}</strong></p>{{end}}
+    {{if not .FirstStart.IsZero}}
+    <div class="ce-tags" id="cd" role="group" aria-label="Hitung mundur menuju acara" data-reveal="swing">
+      <div class="ce-tag" style="--i:0"><b id="cd-d">-</b><span>hari</span></div>
+      <div class="ce-tag" style="--i:1"><b id="cd-h">-</b><span>jam</span></div>
+      <div class="ce-tag" style="--i:2"><b id="cd-m">-</b><span>menit</span></div>
+    </div>
+    {{end}}
+  </header>
+
+  {{if shown .Shown "opening"}}{{if .C.Opening}}
+  <section class="ce-sec ce-opening" data-reveal="rise">
+    <p class="ce-lead pre">{{.C.Opening}}</p>
+    <svg class="ce-scribble" viewBox="0 0 240 16" aria-hidden="true"><path d="M3 11C40 4 70 4 104 9S170 15 237 5" fill="none"/></svg>
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "hosts"}}{{with .C.Hosts}}{{if or (index . "name1") (index . "name")}}
+  <section class="ce-sec ce-hosts" data-reveal="fold">
+    <div class="ce-paper ce-paper--scallop">
+      {{if index . "name1"}}
+      <p class="ce-label">Yang berbahagia</p>
+      <div class="ce-pair">
+        <div>
+          <h2 class="ce-name">{{index . "name1"}}</h2>
+          {{with index . "parents1"}}<p class="ce-muted pre">{{.}}</p>{{end}}
+        </div>
+        <span class="ce-amp" aria-hidden="true">&amp;</span>
+        <div>
+          <h2 class="ce-name">{{index . "name2"}}</h2>
+          {{with index . "parents2"}}<p class="ce-muted pre">{{.}}</p>{{end}}
+        </div>
+      </div>
+      {{else}}
+      <p class="ce-label">Yang merayakan</p>
+      <h2 class="ce-name ce-name--solo">{{index . "name"}}</h2>
+      {{with index . "detail"}}<p class="ce-muted pre">{{.}}</p>{{end}}
+      {{end}}
+    </div>
+  </section>
+  {{end}}{{end}}{{end}}
+
+  {{if shown .Shown "sessions"}}{{if .Sessions}}
+  <section class="ce-sec" id="jadwal">
+    <h2 class="ce-h2" data-reveal="rise">Waktu &amp; tempat</h2>
+    <div class="ce-tickets">
+      {{range $i, $s := .Sessions}}
+      <article class="ce-ticket" data-reveal="fold" style="--i:{{$i}}">
+        <div class="ce-ticket-body">
+          <div class="ce-ticket-head">
+            <h3>{{$s.Name}}</h3>
+            <span class="ce-ticket-time">{{idTime $s.StartsAt}} – {{idTime $s.EndsAt}}</span>
+          </div>
+          <p class="ce-ticket-day">{{idDate $s.StartsAt}}</p>
+          <p class="ce-ticket-venue"><strong>{{$s.Venue}}</strong>{{with $s.Address}}<span class="pre">{{.}}</span>{{end}}</p>
+          <div class="ce-actions">
+            {{if $s.MapURL}}<a class="ce-btn" href="{{$s.MapURL}}" target="_blank" rel="noopener">Buka peta</a>{{end}}
+            <a class="ce-btn ce-btn--ghost" href="{{calURL $.Title $s}}" target="_blank" rel="noopener">Simpan ke kalender</a>
+          </div>
+        </div>
+      </article>
+      {{end}}
+    </div>
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "story"}}{{if .C.Story}}
+  <section class="ce-sec" id="cerita">
+    <h2 class="ce-h2" data-reveal="rise">Cerita kami</h2>
+    <ol class="ce-story">
+      {{range .C.Story}}
+      <li class="ce-paper" data-reveal="fold"><h3>{{.Title}}</h3><p class="pre">{{.Text}}</p></li>
+      {{end}}
+    </ol>
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "gallery"}}{{if .C.Gallery}}
+  <section class="ce-sec" id="galeri">
+    <h2 class="ce-h2" data-reveal="rise">Galeri</h2>
+    <div class="ce-gallery">
+      {{range $i, $src := .C.Gallery}}
+      <figure class="ce-photo" data-reveal="drop" style="--i:{{$i}}"><img src="{{$src}}" alt="Foto galeri {{$.Title}}" width="600" height="600" loading="lazy" decoding="async"></figure>
+      {{end}}
+    </div>
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "rsvp"}}
+  <section class="ce-sec" id="rsvp">
+    <h2 class="ce-h2" data-reveal="rise">Konfirmasi kehadiran</h2>
+
+    {{if .Guest}}{{with .Guest}}
+      {{if eq .RSVP "yes"}}
+      <div class="ce-paper ce-pass" data-reveal="fold">
+        {{if .Virtual}}
+        <p>Terima kasih, Anda tercatat <strong>hadir secara virtual</strong>.</p>
+        {{else}}
+        <p>Terima kasih, Anda tercatat hadir bersama <strong>{{.RSVPPax}} orang</strong>.</p>
+        {{if .Token}}
+        <img class="ce-qr" src="/u/{{$.Slug}}/qr.png?t={{.Token}}" alt="Kode QR check-in untuk {{.Name}}" width="240" height="240">
+        <p class="ce-muted">Tunjukkan kode QR ini kepada petugas saat datang.</p>
+        {{if .Table}}<p>Meja: <strong>{{.Table}}</strong></p>{{end}}
+        <a class="ce-btn ce-btn--ghost" href="/u/{{$.Slug}}/qr.png?t={{.Token}}" download="tiket-{{$.Slug}}.png">Simpan tiket</a>
+        {{end}}
+        {{end}}
+      </div>
+      {{else if eq .RSVP "no"}}
+      <p class="ce-muted ce-center" data-reveal="rise">Terima kasih atas kabarnya. Anda tercatat berhalangan hadir.</p>
+      {{end}}
+    {{end}}{{end}}
+
+    {{if .RSVPOpen}}
+    <form class="ce-paper ce-form" id="rsvp-form" data-reveal="fold">
+      {{if not .Guest}}
+      <label class="ce-field">Nama<input name="name" required maxlength="120" autocomplete="name" placeholder="Nama lengkap Anda"></label>
+      <label class="ce-field">Nomor WhatsApp<input name="phone" required inputmode="tel" maxlength="20" autocomplete="tel" placeholder="08xxxxxxxxxx"></label>
+      <input name="website" tabindex="-1" autocomplete="off" class="ce-hp" aria-hidden="true">
+      {{end}}
+      <fieldset class="ce-choice">
+        <legend class="ce-field">Anda akan</legend>
+        <label><input type="radio" name="att" value="yes" checked><span>Hadir</span></label>
+        <label><input type="radio" name="att" value="virtual"><span>Hadir virtual</span></label>
+        <label><input type="radio" name="att" value="no"><span>Berhalangan</span></label>
+      </fieldset>
+      <div id="att-fields">
+        <label class="ce-field">Jumlah orang
+          <select name="pax">{{range seq (or (and .Guest .Guest.PaxLimit) (or .C.PublicPaxLimit 1))}}<option value="{{.}}">{{.}} orang</option>{{end}}</select>
+        </label>
+        {{if gt (len .Sessions) 1}}
+        <fieldset class="ce-checks">
+          <legend class="ce-field">Sesi yang dihadiri</legend>
+          {{range .Sessions}}{{if or (not $.Guest) (not $.Guest.SessionIDs) (has $.Guest.SessionIDs .ID)}}
+          <label><input type="checkbox" name="session" value="{{.ID}}" checked><span>{{.Name}}</span></label>
+          {{end}}{{end}}
+        </fieldset>
+        {{end}}
+      </div>
+      <button class="ce-btn ce-btn--block" type="submit">{{if and .Guest (ne .Guest.RSVP "pending")}}Ubah jawaban{{else}}Kirim konfirmasi{{end}}</button>
+      <p class="msg" role="status"></p>
+    </form>
+    {{else if .Demo}}
+    <form class="ce-paper ce-form" id="demo-rsvp-form" data-reveal="fold">
+      <p class="ce-note">Contoh formulir. Jawaban di sini tidak dikirim ke mana pun.</p>
+      <label class="ce-field">Nama<input name="demo_name" required maxlength="80" value="{{if .Guest}}{{.Guest.Name}}{{end}}" placeholder="Nama tamu"></label>
+      <fieldset class="ce-choice">
+        <legend class="ce-field">Anda akan</legend>
+        <label><input type="radio" name="demo_att" value="yes" checked><span>Hadir</span></label>
+        <label><input type="radio" name="demo_att" value="virtual"><span>Hadir virtual</span></label>
+        <label><input type="radio" name="demo_att" value="no"><span>Berhalangan</span></label>
+      </fieldset>
+      <button class="ce-btn ce-btn--block" type="submit">Coba kirim</button>
+    </form>
+    <div class="ce-paper ce-pass" id="demo-rsvp-result" hidden>
+      <p id="demo-rsvp-text"></p>
+      <svg class="ce-qr" id="demo-rsvp-qr" viewBox="0 0 120 120" width="180" height="180" role="img" aria-label="Contoh gambar QR, bukan kode aktif">
+        <rect width="120" height="120" fill="#fff"/>
+        <path d="M10 10h32v32H10zM16 16v20h20V16zM78 10h32v32H78zM84 16v20h20V16zM10 78h32v32H10zM16 84v20h20V84z" fill="currentColor" fill-rule="evenodd"/>
+        <path d="M22 22h8v8h-8zM90 22h8v8h-8zM22 90h8v8h-8zM52 12h8v8h-8zM52 28h8v14h-8zM64 20h6v10h-6zM52 52h14v8H52zM74 52h12v8H74zM94 52h16v8H94zM12 52h26v8H12zM52 70h8v14h-8zM68 72h14v8H68zM90 70h20v8H90zM54 94h12v14H54zM76 88h12v20H76zM96 94h14v14H96z" fill="currentColor"/>
+      </svg>
+      <p class="ce-muted">Pada undangan asli, setiap tamu yang hadir mendapat QR check-in miliknya sendiri.</p>
+      <button class="ce-btn ce-btn--ghost" type="button" id="demo-rsvp-edit">Ubah jawaban</button>
+    </div>
+    {{else if not .Guest}}
+    <p class="ce-muted ce-center">{{if .Preview}}Formulir RSVP aktif setelah undangan terbit.{{else}}RSVP sudah ditutup.{{end}}</p>
+    {{end}}
+  </section>
+  {{end}}
+
+  {{if shown .Shown "gift"}}{{if .Gift}}{{if or .Gift.Accounts .Gift.QrisURL}}
+  <section class="ce-sec ce-gift" id="amplop">
+    <h2 class="ce-h2" data-reveal="rise">Amplop digital</h2>
+    <p class="ce-muted ce-center" data-reveal="rise">Doa restu Anda sudah sangat berarti. Jika ingin memberi tanda kasih, dapat melalui:</p>
+    <div class="ce-envelope" data-reveal="open" aria-hidden="true">
+      <div class="ce-env-back"></div>
+      <div class="ce-env-letter"><span></span><span></span><span></span></div>
+      <div class="ce-env-front"></div>
+      <div class="ce-env-flap"></div>
+    </div>
+    <div class="ce-accounts">
+      {{range $i, $a := .Gift.Accounts}}
+      <div class="ce-paper ce-account" data-reveal="rise" style="--i:{{$i}}">
+        <span class="ce-bank">{{$a.Bank}}</span>
+        <strong class="ce-acc-no">{{$a.Number}}</strong>
+        <span class="ce-muted">a.n. {{$a.Holder}}</span>
+        <button class="ce-btn ce-btn--ghost copy" data-v="{{$a.Number}}" type="button">Salin nomor</button>
+      </div>
+      {{end}}
+      {{if .Gift.QrisURL}}
+      <div class="ce-paper ce-account" data-reveal="rise"><img class="ce-qris" src="{{.Gift.QrisURL}}" alt="Kode QRIS penyelenggara" width="260" height="260" loading="lazy"></div>
+      {{end}}
+    </div>
+    {{if and .Guest .Guest.Token}}
+    <form class="ce-paper ce-form" id="gift-form" data-reveal="fold">
+      <p><strong>Sudah mengirim?</strong> Beri tahu penyelenggara.</p>
+      <label class="ce-field">Metode<select name="method"><option value="transfer">Transfer bank</option><option value="qris">QRIS</option><option value="lainnya">Lainnya</option></select></label>
+      <label class="ce-field">Nominal (opsional)<input name="amount" inputmode="numeric" pattern="[0-9]*" placeholder="250000"></label>
+      <label class="ce-field">Catatan<input name="note" maxlength="200"></label>
+      <button class="ce-btn ce-btn--block" type="submit">Konfirmasi hadiah</button>
+      <p class="msg" role="status"></p>
+    </form>
+    {{end}}
+  </section>
+  {{end}}{{end}}{{end}}
+
+  {{if shown .Shown "wishes"}}
+  <section class="ce-sec" id="ucapan">
+    <h2 class="ce-h2" data-reveal="rise">Ucapan &amp; doa</h2>
+    {{if or .RSVPOpen (eq .Status "finished")}}{{if not .Demo}}
+    <form class="ce-paper ce-form" id="wish-form" data-reveal="fold">
+      {{if not (and .Guest .Guest.Token)}}
+      <label class="ce-field">Nama<input name="name" required maxlength="80" placeholder="Nama Anda"></label>
+      <input name="website" tabindex="-1" autocomplete="off" class="ce-hp" aria-hidden="true">
+      {{end}}
+      <label class="ce-field">Ucapan<textarea name="message" required minlength="2" maxlength="500" rows="3"></textarea></label>
+      <button class="ce-btn ce-btn--block" type="submit">Kirim ucapan</button>
+      <p class="msg" role="status"></p>
+    </form>
+    {{end}}{{end}}
+    {{if .Demo}}
+    <form class="ce-paper ce-form" id="demo-wish-form" data-reveal="fold">
+      <p class="ce-note">Contoh buku tamu. Ucapan hanya tampil di layar Anda.</p>
+      <label class="ce-field">Nama<input name="demo_wish_name" required maxlength="60" placeholder="Nama Anda"></label>
+      <label class="ce-field">Ucapan<textarea name="demo_wish_msg" required minlength="2" maxlength="300" rows="2"></textarea></label>
+      <button class="ce-btn ce-btn--block" type="submit">Tempel ucapan</button>
+    </form>
+    {{end}}
+    <div class="ce-notes" id="wishes-wall">
+      {{range $i, $w := .Wishes}}
+      <article class="ce-wish" data-reveal="drop" style="--i:{{$i}}"><strong>{{$w.Name}}</strong><p class="pre">{{$w.Message}}</p></article>
+      {{else}}
+      <p class="ce-muted ce-center" id="wishes-empty">Belum ada ucapan. Jadilah yang pertama.</p>
+      {{end}}
+    </div>
+  </section>
+  {{end}}
+
+  {{if shown .Shown "closing"}}{{if .C.Closing}}
+  <section class="ce-sec ce-closing">
+    <svg class="ce-closing-balloon" aria-hidden="true"><use href="#ce-balloon"/></svg>
+    <p class="ce-lead pre" data-reveal="rise">{{.C.Closing}}</p>
+    <h2 class="ce-closing-title" data-reveal="rise">{{.Title}}</h2>
+  </section>
+  {{end}}{{end}}
+
+  {{if not .Demo}}<p class="ce-report"><a href="#" id="report">Laporkan undangan ini</a></p>{{end}}
+</main>
+
+<div class="ce-dock">
+  <button class="ce-chip" id="motion-toggle" type="button" aria-pressed="false">Jeda gerak</button>
+  {{if .C.Music}}
+  <audio id="music" src="{{.C.Music}}" loop preload="none"></audio>
+  <button class="ce-chip ce-chip--round" id="music-btn" type="button" aria-label="Matikan musik">♪</button>
+  {{end}}
+</div>
