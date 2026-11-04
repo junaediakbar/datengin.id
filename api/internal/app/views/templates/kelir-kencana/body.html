@@ -12,10 +12,14 @@
 
 <!-- The valley stays behind every screen as stacked layers. Opening the cover rolls the batik
      cloth up, dawn comes up over the volcano and the palms and flowers rise into place; after
-     that, scrolling lets the front layers sink away so the panels have room. -->
+     that, scrolling lets the front layers sink away so the panels have room. The smoke-and-mist
+     clip only plays once script.js has checked motion settings; otherwise the still painting stays. -->
 <div class="kk-scene" aria-hidden="true">
   <div class="kk-depth kk-depth--land">
     <img class="kk-land" src="/templates/kelir-kencana/landscape.webp" alt="" width="768" height="1365" decoding="async">
+    <video class="kk-land kk-valley" id="kk-valley" muted loop playsinline preload="none" poster="/templates/kelir-kencana/landscape.webp">
+      <source src="/templates/kelir-kencana/valley.mp4" type="video/mp4">
+    </video>
   </div>
   <span class="kk-mist kk-mist--a"></span>
   <span class="kk-mist kk-mist--b"></span>

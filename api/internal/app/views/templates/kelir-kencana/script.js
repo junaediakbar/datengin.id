@@ -1,18 +1,30 @@
 // Kelir Kencana motion layer. invite.js still owns the real behaviour (cover hide, countdown
 // values, music, copy, RSVP/wish/gift calls); this script fills the monogram, rolls the cloth
-// up around it, runs the scroll reveals, flips the countdown, keeps the motion pause, and
+// up around it, plays the valley clip when motion is allowed, runs the scroll reveals, flips the countdown, keeps the motion pause, and
 // drives the demo-only RSVP and guestbook simulators. The scroll parallax is pure CSS.
 (function () {
   var doc = document, root = doc.documentElement;
   root.classList.add('kk-js');
   var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
+  // The smoke-and-mist clip is decoration: it only loads and plays when motion is welcome.
+  var valley = doc.getElementById('kk-valley'), paused = false;
+  function playValley() {
+    if (!valley || reduce || paused) return;
+    valley.preload = 'auto';
+    var p = valley.play();
+    if (p && p.catch) p.catch(function () {});
+  }
+  if (valley) valley.addEventListener('playing', function () { valley.classList.add('is-playing'); });
+
   var motionBtn = doc.getElementById('motion-toggle');
   if (motionBtn) {
     motionBtn.addEventListener('click', function () {
-      var paused = root.classList.toggle('is-motion-paused');
+      paused = root.classList.toggle('is-motion-paused');
       motionBtn.setAttribute('aria-pressed', paused ? 'true' : 'false');
       motionBtn.textContent = paused ? 'Lanjut gerak' : 'Jeda gerak';
+      if (!valley) return;
+      if (paused) valley.pause(); else playValley();
     });
   }
 
@@ -66,6 +78,7 @@
       root.classList.add('kk-open');
       if (main) main.focus({ preventScroll: true });
       window.scrollTo(0, 0);
+      playValley();
       if (reduce) return startReveals();
       setTimeout(startReveals, 1100);
       setTimeout(function () {
@@ -75,6 +88,7 @@
     });
   } else {
     root.classList.add('kk-open');
+    playValley();
     startReveals();
   }
 
