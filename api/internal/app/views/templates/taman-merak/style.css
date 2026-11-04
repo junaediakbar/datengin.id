@@ -1,0 +1,350 @@
+@import url('https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap');
+
+/* Taman Merak: a hand-painted chinoiserie garden. A misty waterfall fills the screen behind
+   everything, two flowering trees with peacocks frame it from the sides, and the invitation
+   is read on frosted ivory panels laid over the painting. Opening the cover is the one big
+   moment: the trees part, the camera eases toward the falls, and the panels rise in.
+   The loops (water, mist, a slow sway in the trees) answer to the "Jeda gerak" button.
+   Colours come from the template theme so admins can recolour it. */
+:root {
+  --tm-paper: var(--bg, #EEF0E6);
+  --tm-ink: var(--t, #2F3A2C);
+  --tm-sage: var(--p, #5E6E52);
+  --tm-leaf: var(--a, #A9B79A);
+  --tm-on: var(--on, #fff);
+  --tm-ivory: #FBFAF4;
+  --tm-soft: color-mix(in srgb, var(--tm-ink) 78%, var(--tm-ivory));
+  --tm-line: color-mix(in srgb, var(--tm-sage) 26%, transparent);
+  --tm-hair: color-mix(in srgb, var(--tm-sage) 12%, transparent);
+  --tm-glass: color-mix(in srgb, var(--tm-ivory) 86%, transparent);
+  --tm-display: var(--f, 'Cormorant Garamond'), 'Cormorant Garamond', Georgia, serif;
+  --tm-text: 'Jost', system-ui, sans-serif;
+  /* Oversized top radii are scaled down by the browser to a true half-circle at any width. */
+  --tm-arch: 50vw 50vw 40px 40px;
+
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ease-in: cubic-bezier(.55, .055, .675, .19);
+  --ease-in-out: cubic-bezier(.645, .045, .355, 1);
+}
+
+html { scroll-behavior: smooth; }
+html.tm-locked { overflow: hidden; }
+body {
+  margin: 0;
+  background: var(--tm-paper);
+  color: var(--tm-ink);
+  font: 400 16px/1.7 var(--tm-text);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 { font-family: var(--tm-display); font-weight: 500; line-height: 1.1; margin: 0; }
+p { margin: 0; }
+img { max-width: 100%; height: auto; display: block; }
+.tm-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+[hidden] { display: none !important; }
+
+/* ---------- buttons ---------- */
+.tm-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 46px; padding: 12px 24px;
+  border: 1px solid var(--tm-sage); border-radius: 999px;
+  background: var(--tm-sage); color: var(--tm-on);
+  font: 500 .9rem/1 var(--tm-text); letter-spacing: .06em;
+  text-decoration: none; cursor: pointer;
+  transition: transform 120ms var(--ease-out), background-color 150ms ease;
+}
+.tm-btn:hover { background: color-mix(in srgb, var(--tm-sage) 84%, #000); }
+.tm-btn:active { transform: scale(.97); }
+.tm-btn:focus-visible, .tm-chip:focus-visible, .tm-motion:focus-visible, .tm-choice input:focus-visible + span {
+  outline: 2px solid var(--tm-sage); outline-offset: 3px;
+}
+.tm-btn--ghost { background: transparent; color: var(--tm-sage); }
+.tm-btn--ghost:hover { background: color-mix(in srgb, var(--tm-sage) 8%, transparent); }
+.tm-btn--light { background: var(--tm-ivory); color: var(--tm-sage); border-color: var(--tm-ivory); min-height: 40px; padding: 10px 18px; }
+.tm-btn--light:hover { background: #fff; }
+.tm-btn--big { min-height: 52px; padding: 16px 36px; letter-spacing: .12em; text-transform: uppercase; font-size: .82rem; }
+.tm-btn--block { width: 100%; }
+.tm-btn:disabled { opacity: .55; cursor: progress; }
+.tm-chip {
+  width: 44px; height: 44px; border-radius: 50%;
+  border: 1px solid var(--tm-line); background: var(--tm-glass); color: var(--tm-sage);
+  font-size: 1.1rem; cursor: pointer; backdrop-filter: blur(6px);
+}
+.tm-motion {
+  position: fixed; top: 12px; right: 12px; z-index: 25;
+  min-height: 40px; padding: 10px 14px;
+  border: 1px solid var(--tm-line); border-radius: 999px;
+  background: var(--tm-glass); color: var(--tm-sage); backdrop-filter: blur(6px);
+  font: 500 .74rem/1 var(--tm-text); letter-spacing: .1em; text-transform: uppercase; cursor: pointer;
+}
+.tm-motion[aria-pressed="true"] { background: var(--tm-sage); color: var(--tm-on); }
+
+/* ---------- the painted garden ---------- */
+.tm-scene { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: var(--tm-paper); }
+.tm-land, .tm-falls {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 62% 50%;
+  transform: scale(1.02); transition: transform 2200ms var(--ease-in-out);
+}
+.tm-falls { opacity: 0; transition: transform 2200ms var(--ease-in-out), opacity 900ms ease; }
+.tm-falls.is-playing { opacity: 1; }
+/* A thin wash keeps the painting quiet behind text. */
+.tm-scene::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, color-mix(in srgb, var(--tm-paper) 30%, transparent), transparent 40%, color-mix(in srgb, var(--tm-paper) 25%, transparent)); }
+.tm-mist {
+  position: absolute; left: -30%; width: 160%; height: 34%; z-index: 1;
+  background: radial-gradient(closest-side, rgba(255, 255, 252, .55), transparent);
+  filter: blur(8px); opacity: .7;
+  animation: tm-drift 46s ease-in-out infinite alternate;
+}
+.tm-mist--a { top: 30%; }
+.tm-mist--b { top: 58%; height: 26%; opacity: .5; animation-duration: 62s; animation-direction: alternate-reverse; }
+@keyframes tm-drift { from { transform: translateX(-8%); } to { transform: translateX(8%); } }
+
+.tm-tree {
+  position: absolute; bottom: -2%; z-index: 2;
+  height: min(74svh, 860px); width: auto; max-width: none;
+  transform-origin: 50% 100%;
+  transition: translate 1800ms var(--ease-in-out);
+  filter: drop-shadow(0 6px 10px rgba(47, 58, 44, .12));
+}
+.tm-tree--l { left: 0; translate: -24% 0; }
+.tm-tree--r { right: 0; translate: 26% 0; }
+@keyframes tm-sway { from { rotate: -.7deg; } to { rotate: .7deg; } }
+/* Once the invitation is open the trees step back to frame the panels. */
+.tm-open .tm-tree--l { translate: -42% 0; }
+.tm-open .tm-tree--r { translate: 44% 0; }
+.tm-open .tm-land, .tm-open .tm-falls { transform: scale(1.1); }
+@media (min-width: 860px) {
+  .tm-tree { height: min(92svh, 1000px); }
+  .tm-tree--l, .tm-open .tm-tree--l { translate: -14% 0; }
+  .tm-tree--r, .tm-open .tm-tree--r { translate: 16% 0; }
+}
+
+.is-motion-paused .tm-mist, .is-motion-paused .tm-tree { animation-play-state: paused; }
+
+/* ---------- cover ---------- */
+.tm-cover {
+  position: fixed; inset: 0; z-index: 20;
+  overflow-y: auto; overflow-x: hidden;
+  display: flex; flex-direction: column;
+}
+.tm-cover-inner {
+  flex: 1 0 auto;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 22px; padding: 64px 16px 36px; text-align: center;
+}
+.tm-kicker { color: var(--tm-soft); font-size: .76rem; font-weight: 500; letter-spacing: .24em; text-transform: uppercase; }
+.tm-cover .tm-kicker { padding: 6px 14px; border-radius: 999px; background: var(--tm-glass); }
+.tm-arch { position: relative; margin: 0; overflow: hidden; border-radius: var(--tm-arch); background: var(--tm-ivory); }
+.tm-arch img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+.tm-arch--cover {
+  width: min(60vw, 280px, calc((100svh - 400px) * .75)); min-width: 180px;
+  border: 6px solid var(--tm-ivory);
+  box-shadow: 0 0 0 1px var(--tm-line), 0 18px 40px rgba(47, 58, 44, .22);
+}
+.tm-cover-text {
+  display: grid; justify-items: center; gap: 8px;
+  padding: 22px 26px 26px; border-radius: 24px;
+  background: var(--tm-glass); backdrop-filter: blur(6px);
+  box-shadow: 0 10px 30px rgba(47, 58, 44, .12);
+}
+.tm-cover-title { font-size: clamp(2.2rem, 10vw, 3.2rem); color: var(--tm-ink); text-wrap: balance; }
+.tm-cover-date { color: var(--tm-soft); letter-spacing: .08em; }
+.tm-cover-guest { display: grid; margin: 4px 0 10px; }
+.tm-cover-guest span { font-size: .84rem; color: var(--tm-soft); }
+.tm-cover-guest strong { font: 500 1.35rem/1.3 var(--tm-display); }
+
+/* Entrance: the painting comes into focus, the trees slide in from the edges carrying their
+   peacocks, then the arch and the card rise. */
+.tm-land { animation: tm-focus 2400ms var(--ease-out) backwards; }
+.tm-tree--l { animation: tm-in-l 1800ms var(--ease-out) 300ms backwards, tm-sway 11s ease-in-out 2100ms infinite alternate; }
+.tm-tree--r { animation: tm-in-r 1800ms var(--ease-out) 450ms backwards, tm-sway 13s ease-in-out 2250ms infinite alternate-reverse; }
+.tm-cover .tm-kicker { animation: tm-rise 800ms var(--ease-out) 700ms both; }
+.tm-arch--cover { animation: tm-arch-in 1300ms var(--ease-out) 850ms both; }
+.tm-arch--cover img { animation: tm-settle 2200ms var(--ease-out) 850ms both; }
+.tm-cover-text { animation: tm-rise 900ms var(--ease-out) 1300ms both; }
+
+/* Opening: cover content lifts away while the trees part (transitions above). */
+.tm-cover.is-leaving { pointer-events: none; }
+.tm-cover.is-leaving .tm-cover-inner > * { animation: tm-lift 700ms var(--ease-in) both; }
+.tm-cover.is-leaving .tm-arch--cover { animation-delay: 80ms; }
+.tm-cover.is-leaving .tm-cover-text { animation-delay: 140ms; }
+
+@keyframes tm-focus { from { filter: blur(10px) saturate(.7); transform: scale(1.14); } }
+@keyframes tm-in-l { from { translate: -100% 0; } }
+@keyframes tm-in-r { from { translate: 100% 0; } }
+@keyframes tm-rise { from { transform: translateY(18px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes tm-arch-in { from { clip-path: inset(100% 0 0 0 round 140px 140px 18px 18px); transform: translateY(24px); } to { clip-path: inset(0 0 0 0 round 0); transform: none; } }
+@keyframes tm-settle { from { transform: scale(1.18); } to { transform: none; } }
+@keyframes tm-lift { to { transform: translateY(-36px); opacity: 0; } }
+
+/* ---------- main: frosted panels over the painting ---------- */
+.tm-main { position: relative; z-index: 10; outline: none; padding: 0 16px 120px; }
+/* The cover is see-through, so the page waits underneath until the garden has parted. */
+.tm-js:not(.tm-open) .tm-main { visibility: hidden; opacity: 0; }
+.tm-js .tm-main { transition: opacity 900ms var(--ease-out) 300ms; }
+.tm-main > * { max-width: 460px; margin-left: auto; margin-right: auto; }
+.tm-panel {
+  margin-top: 22px; padding: 38px 24px 34px;
+  background: var(--tm-glass); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, .7); border-radius: 26px;
+  box-shadow: 0 14px 40px rgba(47, 58, 44, .12);
+  text-align: center;
+}
+.tm-panel--sage { background: color-mix(in srgb, var(--tm-sage) 94%, transparent); border-color: color-mix(in srgb, var(--tm-ivory) 25%, transparent); color: var(--tm-on); }
+.tm-center { text-align: center; }
+.tm-muted { color: var(--tm-soft); font-size: .95rem; }
+.pre { white-space: pre-line; }
+.tm-h2 { font-size: clamp(2rem, 8vw, 2.5rem); color: var(--tm-sage); margin-bottom: 18px; }
+.tm-panel--sage .tm-h2 { color: var(--tm-on); }
+.tm-notice { margin-top: 24px; padding: 14px 16px; border-radius: 14px; background: #FEF3C7; color: #78350F; }
+.tm-note { font-size: .88rem; color: var(--tm-soft); padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--tm-sage) 7%, transparent); }
+.tm-card {
+  position: relative; text-align: left;
+  background: var(--tm-ivory); border: 1px solid var(--tm-line); border-radius: 18px;
+  padding: 24px 20px;
+}
+.tm-sprig { width: 36px; height: 36px; fill: var(--tm-sage); stroke: var(--tm-sage); margin: 0 auto; display: block; }
+
+/* ---------- hero ---------- */
+.tm-main > .tm-hero { margin-top: max(26svh, 140px); border-radius: var(--tm-arch); padding-top: 64px; display: grid; gap: 12px; justify-items: center; }
+.tm-hero-title { font-size: clamp(2.8rem, 13vw, 4rem); line-height: 1; color: var(--tm-ink); text-wrap: balance; }
+.tm-w { display: inline-block; white-space: nowrap; }
+.tm-l { display: inline-block; }
+.tm-hero-date { color: var(--tm-soft); letter-spacing: .12em; }
+.tm-hero-guest { color: var(--tm-soft); font-size: .9rem; }
+.tm-hero-guest strong { display: block; font: 500 1.35rem/1.3 var(--tm-display); color: var(--tm-ink); }
+
+/* ---------- opening & hosts ---------- */
+.tm-arch--wide { width: min(100%, 260px); margin: 0 auto 26px; border: 5px solid #fff; box-shadow: 0 0 0 1px var(--tm-line); }
+.tm-lead { font: italic 500 clamp(1.15rem, 4.6vw, 1.35rem)/1.6 var(--tm-display); text-wrap: pretty; color: var(--tm-ink); }
+.tm-person { display: grid; gap: 6px; }
+.tm-name { font-size: clamp(2.2rem, 10vw, 3rem); color: var(--tm-ink); }
+.tm-amp { display: block; margin: 14px 0; font: italic 500 3rem/1 var(--tm-display); color: var(--tm-leaf); }
+
+/* ---------- save the date ---------- */
+.tm-date-day { letter-spacing: .1em; margin-bottom: 22px; }
+.tm-count { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.tm-count > div { display: grid; justify-items: center; padding: 12px 4px; border-radius: 14px; background: var(--tm-ivory); color: var(--tm-sage); }
+.tm-count b { font: 500 clamp(1.9rem, 9vw, 2.4rem)/1.05 var(--tm-display); font-variant-numeric: tabular-nums lining-nums; }
+.tm-count span { font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--tm-ink); }
+.tm-count b.is-tick { animation: tm-tick 520ms var(--ease-out); }
+@keyframes tm-tick { from { transform: translateY(-40%); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---------- sessions: an arch window onto the falls ---------- */
+.tm-sessions { display: grid; gap: 22px; margin-top: 22px; }
+.tm-session {
+  position: relative; overflow: hidden;
+  border-radius: var(--tm-arch); border: 6px solid var(--tm-ivory);
+  background: var(--tm-ivory);
+  box-shadow: 0 14px 40px rgba(47, 58, 44, .14);
+  text-align: center;
+}
+.tm-session-sky {
+  height: 210px;
+  background: url("/templates/taman-merak/landscape.webp") 70% 38% / cover;
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+.tm-session-body { position: relative; margin-top: -70px; padding: 0 22px 30px; }
+.tm-session-name { font-size: clamp(2.2rem, 10vw, 2.8rem); color: var(--tm-ink); }
+.tm-session-day { margin-top: 10px; font-weight: 500; }
+.tm-session-time { color: var(--tm-soft); }
+.tm-session-venue { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--tm-hair); display: grid; color: var(--tm-soft); }
+.tm-session-venue strong { color: var(--tm-ink); font-weight: 600; }
+.tm-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 20px; }
+
+/* ---------- story & gallery ---------- */
+.tm-story { list-style: none; margin: 0; padding: 0; display: grid; gap: 24px; }
+.tm-story h3 { font-size: 1.5rem; color: var(--tm-sage); margin-bottom: 4px; }
+.tm-story p { color: var(--tm-soft); }
+.tm-gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.tm-gallery .tm-arch { border: 4px solid #fff; box-shadow: 0 0 0 1px var(--tm-line); }
+.tm-gallery .tm-arch:nth-child(even) { margin-top: 28px; }
+
+/* ---------- forms ---------- */
+.tm-form { display: grid; gap: 16px; margin-top: 8px; }
+.tm-field { display: grid; gap: 6px; font-weight: 500; font-size: .9rem; }
+.tm-form input:not([type=radio]):not([type=checkbox]), .tm-form select, .tm-form textarea {
+  width: 100%; box-sizing: border-box; min-height: 46px; padding: 11px 14px;
+  border: 1px solid var(--tm-line); border-radius: 12px;
+  background: #fff; color: var(--tm-ink);
+  font: 400 1rem/1.4 var(--tm-text);
+  transition: border-color 150ms ease;
+}
+.tm-form input::placeholder, .tm-form textarea::placeholder { color: color-mix(in srgb, var(--tm-ink) 55%, #fff); }
+.tm-form input:focus, .tm-form select:focus, .tm-form textarea:focus { outline: none; border-color: var(--tm-sage); box-shadow: 0 0 0 1px var(--tm-sage); }
+.tm-hp { position: absolute; left: -9999px; }
+.tm-choice { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.tm-choice legend { margin-bottom: 8px; padding: 0; }
+.tm-choice label { flex: 1 1 100px; position: relative; cursor: pointer; }
+.tm-choice input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.tm-choice span {
+  display: flex; align-items: center; justify-content: center; min-height: 46px; padding: 8px 10px;
+  border: 1px solid var(--tm-line); border-radius: 12px; background: #fff; text-align: center; font-weight: 500; font-size: .9rem;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, transform 120ms var(--ease-out);
+}
+.tm-choice input:checked + span { background: var(--tm-sage); border-color: var(--tm-sage); color: var(--tm-on); }
+.tm-choice input:active + span { transform: scale(.97); }
+.msg { min-height: 1.4em; font-weight: 500; color: var(--tm-sage); }
+.tm-pass { text-align: center; display: grid; justify-items: center; gap: 12px; }
+.tm-qr { width: 200px; height: 200px; background: #fff; padding: 8px; color: var(--tm-ink); border: 1px solid var(--tm-line); border-radius: 12px; }
+
+/* ---------- gift: account cards ---------- */
+.tm-accounts { display: grid; gap: 16px; margin: 22px 0 18px; }
+.tm-bankcard {
+  position: relative; min-height: 200px; display: grid; align-content: end; justify-items: start; gap: 2px;
+  padding: 18px 20px; border-radius: 18px; overflow: hidden; text-align: left;
+  color: var(--tm-on);
+  background:
+    radial-gradient(circle at 110% -10%, color-mix(in srgb, var(--tm-leaf) 30%, transparent) 0 40%, transparent 41%),
+    radial-gradient(circle at -10% 120%, color-mix(in srgb, var(--tm-ivory) 14%, transparent) 0 45%, transparent 46%),
+    linear-gradient(135deg, color-mix(in srgb, var(--tm-sage) 92%, #fff), var(--tm-sage) 55%, color-mix(in srgb, var(--tm-sage) 75%, #000));
+  box-shadow: 0 12px 26px rgba(47, 58, 44, .22);
+}
+.tm-chip-ic { position: absolute; top: 20px; left: 20px; width: 40px; height: 30px; border-radius: 6px; background: linear-gradient(135deg, #E9DDB5, #C9B57E); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); }
+.tm-bank { position: absolute; top: 18px; right: 20px; font-weight: 600; font-size: .9rem; letter-spacing: .16em; text-transform: uppercase; }
+.tm-acc-no { font: 500 clamp(1.4rem, 6.4vw, 1.75rem)/1.2 var(--tm-text); letter-spacing: .1em; font-variant-numeric: tabular-nums lining-nums; }
+.tm-acc-name { font-size: .88rem; }
+.tm-bankcard .tm-btn { margin-top: 12px; }
+.tm-qris { width: 220px; margin: 0 auto; }
+
+/* ---------- wishes ---------- */
+.tm-wishes { display: grid; gap: 10px; margin-top: 20px; max-height: 420px; overflow-y: auto; text-align: left; }
+.tm-wish { padding: 14px 16px; border-radius: 14px; background: var(--tm-ivory); border: 1px solid var(--tm-hair); }
+.tm-wish strong { font: 600 1.15rem/1.3 var(--tm-display); color: var(--tm-sage); }
+.tm-wish p { margin-top: 2px; color: var(--tm-soft); }
+.tm-wish.is-new { animation: tm-rise 600ms var(--ease-out) both; }
+
+/* ---------- closing ---------- */
+.tm-closing-title { margin-top: 18px; font-size: clamp(2.4rem, 10vw, 3.2rem); color: var(--tm-ink); text-wrap: balance; }
+.tm-report { margin-top: 40px; text-align: center; font-size: .85rem; }
+.tm-report a { color: var(--tm-ink); padding: 6px 12px; border-radius: 999px; background: var(--tm-glass); }
+.tm-dock { position: fixed; right: 16px; bottom: 16px; z-index: 15; }
+/* The shell's watermark sits on the painting, so give it the same frosted ground as the panels. */
+.dtg-wm { position: relative; z-index: 10; width: fit-content; margin: 0 auto 16px; padding: 6px 14px; border-radius: 999px; background: var(--tm-glass); color: var(--tm-ink); opacity: 1; }
+.dtg-wm.dtg-wm-full { position: sticky; width: auto; margin: 0; border-radius: 0; background: var(--tm-sage); color: var(--tm-on); }
+
+/* ---------- reveals (only once script.js has marked the page) ---------- */
+.tm-js [data-reveal="rise"] { opacity: 0; transform: translateY(18px); }
+.tm-js [data-reveal="rise"].is-in { opacity: 1; transform: none; transition: opacity 800ms var(--ease-out), transform 800ms var(--ease-out); transition-delay: calc(var(--i, 0) * 90ms); }
+
+.tm-js [data-letters] .tm-l { opacity: 0; filter: blur(8px); transform: translateY(.14em); }
+.tm-js [data-letters].is-in .tm-l { opacity: 1; filter: none; transform: none; transition: opacity 900ms var(--ease-out), filter 900ms var(--ease-out), transform 900ms var(--ease-out); transition-delay: calc(150ms + var(--i) * 45ms); }
+
+/* Arches open from the sill up, and the picture inside settles. A mask, not clip-path: Chrome's
+   IntersectionObserver counts a fully clipped element as never visible, so it would stay shut. */
+.tm-js [data-reveal="open"] {
+  -webkit-mask: linear-gradient(to top, #000 50%, transparent 0) 0 0 / 100% 200% no-repeat;
+  mask: linear-gradient(to top, #000 50%, transparent 0) 0 0 / 100% 200% no-repeat;
+}
+.tm-js [data-reveal="open"] img, .tm-js [data-reveal="open"] .tm-session-sky { transform: scale(1.16); }
+.tm-js [data-reveal="open"].is-in { -webkit-mask-position: 0 100%; mask-position: 0 100%; transition: -webkit-mask-position 1200ms var(--ease-in-out) calc(var(--i, 0) * 140ms), mask-position 1200ms var(--ease-in-out) calc(var(--i, 0) * 140ms); }
+.tm-js [data-reveal="open"].is-in img, .tm-js [data-reveal="open"].is-in .tm-session-sky { transform: none; transition: transform 2000ms var(--ease-out) calc(var(--i, 0) * 140ms); }
+
+/* ---------- reduced motion: the finished page, nothing moving ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .tm-js [data-reveal], .tm-js [data-reveal] img, .tm-js [data-reveal] .tm-session-sky, .tm-js [data-letters] .tm-l {
+    opacity: 1 !important; transform: none !important; filter: none !important; -webkit-mask: none !important; mask: none !important;
+  }
+  .tm-falls, .tm-motion { display: none; }
+}

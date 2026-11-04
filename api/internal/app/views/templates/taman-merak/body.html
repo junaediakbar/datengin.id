@@ -1,0 +1,309 @@
+<svg class="tm-defs" aria-hidden="true" focusable="false" width="0" height="0">
+  <symbol id="tm-feather" viewBox="0 0 40 40">
+    <path d="M20 38V14" fill="none" stroke-width="1.2" stroke-linecap="round"/>
+    <path d="M20 4C27 9 29 17 26 24C24 28 22 30 20 31C18 30 16 28 14 24C11 17 13 9 20 4Z" fill-opacity=".22"/>
+    <ellipse cx="20" cy="16" rx="4.6" ry="5.6"/>
+    <ellipse cx="20" cy="16.4" rx="2.2" ry="2.8" fill-opacity=".45"/>
+  </symbol>
+</svg>
+
+<!-- The painted garden stays behind every screen. The waterfall clip only plays once script.js
+     has checked motion settings; without it the still painting is all there is. -->
+<div class="tm-scene" aria-hidden="true">
+  <img class="tm-land" src="/templates/taman-merak/landscape.webp" alt="" width="768" height="1376" decoding="async">
+  <video class="tm-falls" id="tm-falls" muted loop playsinline preload="none" poster="/templates/taman-merak/landscape.webp">
+    <source src="/templates/taman-merak/waterfall.mp4" type="video/mp4">
+  </video>
+  <span class="tm-mist tm-mist--a"></span>
+  <span class="tm-mist tm-mist--b"></span>
+  <img class="tm-tree tm-tree--l" src="/templates/taman-merak/tree-left.webp" alt="" width="768" height="1376" decoding="async">
+  <img class="tm-tree tm-tree--r" src="/templates/taman-merak/tree-right.webp" alt="" width="768" height="1376" decoding="async">
+</div>
+
+<section class="tm-cover" id="cover" aria-label="Sampul undangan">
+  <div class="tm-cover-inner">
+    <p class="tm-kicker">Undangan {{if eventLabel .EventType}}{{eventLabel .EventType}}{{else}}Perayaan{{end}}</p>
+    <figure class="tm-arch tm-arch--cover">
+      {{if .C.Cover}}
+      <img src="{{.C.Cover}}" alt="Foto sampul {{.Title}}" width="600" height="800" decoding="async">
+      {{else}}
+      <img src="/templates/taman-merak/couple.webp" alt="Sepasang pengantin berbusana gading berdiri di taman berkabut" width="600" height="800" decoding="async">
+      {{end}}
+    </figure>
+    <div class="tm-cover-text">
+      <h1 class="tm-cover-title">{{.Title}}</h1>
+      {{if not .FirstStart.IsZero}}<p class="tm-cover-date">{{idDate .FirstStart}}</p>{{end}}
+      {{if .Guest}}
+      <p class="tm-cover-guest"><span>Kepada Yth.</span><strong>{{.Guest.Name}}</strong></p>
+      {{end}}
+      <button class="tm-btn tm-btn--big" id="open" type="button">Buka Undangan</button>
+    </div>
+  </div>
+</section>
+
+<button class="tm-motion" id="motion-toggle" type="button" aria-pressed="false">Jeda gerak</button>
+
+<main class="tm-main" id="isi" tabindex="-1">
+  {{if .Locked}}
+  <div class="tm-notice" role="status">Tautan ini sudah dibuka di perangkat lain, jadi data pribadi tamu disembunyikan. Hubungi penyelenggara jika ini perangkat Anda.</div>
+  {{end}}
+
+  <header class="tm-panel tm-hero">
+    <p class="tm-kicker" data-reveal="rise">{{if eventLabel .EventType}}Undangan {{eventLabel .EventType}}{{else}}Perayaan{{end}}</p>
+    <h2 class="tm-hero-title" data-letters>{{.Title}}</h2>
+    {{if not .FirstStart.IsZero}}<p class="tm-hero-date" data-reveal="rise" style="--i:2">{{idDate .FirstStart}}</p>{{end}}
+    <svg class="tm-sprig" viewBox="0 0 40 40" aria-hidden="true" data-reveal="rise" style="--i:3"><use href="#tm-feather"/></svg>
+    {{if .Guest}}<p class="tm-hero-guest" data-reveal="rise" style="--i:4">Kepada Yth. <strong>{{.Guest.Name}}</strong></p>{{end}}
+  </header>
+
+  {{if shown .Shown "opening"}}{{if .C.Opening}}
+  <section class="tm-panel tm-opening">
+    <figure class="tm-arch tm-arch--wide" data-reveal="open">
+      {{if .C.Cover}}<img src="{{.C.Cover}}" alt="Foto {{.Title}}" width="600" height="800" loading="lazy" decoding="async">
+      {{else}}<img src="/templates/taman-merak/couple.webp" alt="" width="600" height="800" loading="lazy" decoding="async">{{end}}
+    </figure>
+    <p class="tm-lead pre" data-reveal="rise">{{.C.Opening}}</p>
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "hosts"}}{{with .C.Hosts}}{{if or (index . "name1") (index . "name")}}
+  <section class="tm-panel tm-hosts">
+    {{if index . "name1"}}
+    <h2 class="tm-h2" data-reveal="rise">Mempelai</h2>
+    <div class="tm-person" data-reveal="rise">
+      <h3 class="tm-name">{{index . "name1"}}</h3>
+      {{with index . "parents1"}}<p class="tm-muted pre">{{.}}</p>{{end}}
+    </div>
+    <span class="tm-amp" aria-hidden="true" data-reveal="rise">&amp;</span>
+    <div class="tm-person" data-reveal="rise">
+      <h3 class="tm-name">{{index . "name2"}}</h3>
+      {{with index . "parents2"}}<p class="tm-muted pre">{{.}}</p>{{end}}
+    </div>
+    {{else}}
+    <h2 class="tm-h2" data-reveal="rise">Yang merayakan</h2>
+    <div class="tm-person" data-reveal="rise">
+      <h3 class="tm-name">{{index . "name"}}</h3>
+      {{with index . "detail"}}<p class="tm-muted pre">{{.}}</p>{{end}}
+    </div>
+    {{end}}
+  </section>
+  {{end}}{{end}}{{end}}
+
+  {{if not .FirstStart.IsZero}}
+  <section class="tm-panel tm-panel--sage tm-date">
+    <h2 class="tm-h2" data-reveal="rise">Save the Date</h2>
+    <p class="tm-date-day" data-reveal="rise">{{idDate .FirstStart}}</p>
+    <div class="tm-count" id="cd" role="group" aria-label="Hitung mundur menuju acara">
+      <div data-reveal="rise" style="--i:0"><b id="cd-d">-</b><span>Hari</span></div>
+      <div data-reveal="rise" style="--i:1"><b id="cd-h">-</b><span>Jam</span></div>
+      <div data-reveal="rise" style="--i:2"><b id="cd-m">-</b><span>Menit</span></div>
+    </div>
+  </section>
+  {{end}}
+
+  {{if shown .Shown "sessions"}}{{if .Sessions}}
+  <section class="tm-sessions" id="jadwal" aria-label="Waktu dan tempat">
+    {{range $i, $s := .Sessions}}
+    <article class="tm-session" data-reveal="open" style="--i:{{$i}}">
+      <div class="tm-session-sky" aria-hidden="true"></div>
+      <div class="tm-session-body">
+        <h2 class="tm-session-name">{{$s.Name}}</h2>
+        <p class="tm-session-day">{{idDate $s.StartsAt}}</p>
+        <p class="tm-session-time">Pukul {{idTime $s.StartsAt}} – {{idTime $s.EndsAt}}</p>
+        <p class="tm-session-venue"><strong>{{$s.Venue}}</strong>{{with $s.Address}}<span class="pre">{{.}}</span>{{end}}</p>
+        <div class="tm-actions">
+          {{if $s.MapURL}}<a class="tm-btn" href="{{$s.MapURL}}" target="_blank" rel="noopener">Buka peta</a>{{end}}
+          <a class="tm-btn tm-btn--ghost" href="{{calURL $.Title $s}}" target="_blank" rel="noopener">Simpan ke kalender</a>
+        </div>
+      </div>
+    </article>
+    {{end}}
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "story"}}{{if .C.Story}}
+  <section class="tm-panel" id="cerita">
+    <h2 class="tm-h2" data-reveal="rise">Kisah Kami</h2>
+    <ol class="tm-story">
+      {{range $i, $st := .C.Story}}
+      <li data-reveal="rise" style="--i:{{$i}}"><h3>{{$st.Title}}</h3><p class="pre">{{$st.Text}}</p></li>
+      {{end}}
+    </ol>
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "gallery"}}{{if .C.Gallery}}
+  <section class="tm-panel" id="galeri">
+    <h2 class="tm-h2" data-reveal="rise">Galeri Foto</h2>
+    <div class="tm-gallery">
+      {{range $i, $src := .C.Gallery}}
+      <figure class="tm-arch" data-reveal="open" style="--i:{{$i}}"><img src="{{$src}}" alt="Foto galeri {{$.Title}}" width="600" height="800" loading="lazy" decoding="async"></figure>
+      {{end}}
+    </div>
+  </section>
+  {{end}}{{end}}
+
+  {{if shown .Shown "rsvp"}}
+  <section class="tm-panel" id="rsvp">
+    <h2 class="tm-h2" data-reveal="rise">Konfirmasi Kehadiran</h2>
+
+    {{if .Guest}}{{with .Guest}}
+      {{if eq .RSVP "yes"}}
+      <div class="tm-card tm-pass" data-reveal="rise">
+        {{if .Virtual}}
+        <p>Terima kasih, Anda tercatat <strong>hadir secara virtual</strong>.</p>
+        {{else}}
+        <p>Terima kasih, Anda tercatat hadir bersama <strong>{{.RSVPPax}} orang</strong>.</p>
+        {{if .Token}}
+        <img class="tm-qr" src="/u/{{$.Slug}}/qr.png?t={{.Token}}" alt="Kode QR check-in untuk {{.Name}}" width="240" height="240">
+        <p class="tm-muted">Tunjukkan kode QR ini kepada petugas saat datang.</p>
+        {{if .Table}}<p>Meja: <strong>{{.Table}}</strong></p>{{end}}
+        <a class="tm-btn tm-btn--ghost" href="/u/{{$.Slug}}/qr.png?t={{.Token}}" download="tiket-{{$.Slug}}.png">Simpan tiket</a>
+        {{end}}
+        {{end}}
+      </div>
+      {{else if eq .RSVP "no"}}
+      <p class="tm-muted tm-center" data-reveal="rise">Terima kasih atas kabarnya. Anda tercatat berhalangan hadir.</p>
+      {{end}}
+    {{end}}{{end}}
+
+    {{if .RSVPOpen}}
+    <form class="tm-card tm-form" id="rsvp-form" data-reveal="rise">
+      {{if not .Guest}}
+      <label class="tm-field">Nama<input name="name" required maxlength="120" autocomplete="name" placeholder="Nama lengkap Anda"></label>
+      <label class="tm-field">Nomor WhatsApp<input name="phone" required inputmode="tel" maxlength="20" autocomplete="tel" placeholder="08xxxxxxxxxx"></label>
+      <input name="website" tabindex="-1" autocomplete="off" class="tm-hp" aria-hidden="true">
+      {{end}}
+      <fieldset class="tm-choice">
+        <legend class="tm-field">Anda akan</legend>
+        <label><input type="radio" name="att" value="yes" checked><span>Hadir</span></label>
+        <label><input type="radio" name="att" value="virtual"><span>Hadir virtual</span></label>
+        <label><input type="radio" name="att" value="no"><span>Berhalangan</span></label>
+      </fieldset>
+      <div id="att-fields">
+        <label class="tm-field">Jumlah orang
+          <select name="pax">{{range seq (or (and .Guest .Guest.PaxLimit) (or .C.PublicPaxLimit 1))}}<option value="{{.}}">{{.}} orang</option>{{end}}</select>
+        </label>
+        {{if gt (len .Sessions) 1}}
+        <fieldset class="tm-choice tm-checks">
+          <legend class="tm-field">Sesi yang dihadiri</legend>
+          {{range .Sessions}}{{if or (not $.Guest) (not $.Guest.SessionIDs) (has $.Guest.SessionIDs .ID)}}
+          <label><input type="checkbox" name="session" value="{{.ID}}" checked><span>{{.Name}}</span></label>
+          {{end}}{{end}}
+        </fieldset>
+        {{end}}
+      </div>
+      <button class="tm-btn tm-btn--block" type="submit">{{if and .Guest (ne .Guest.RSVP "pending")}}Ubah jawaban{{else}}Kirim konfirmasi{{end}}</button>
+      <p class="msg" role="status"></p>
+    </form>
+    {{else if .Demo}}
+    <form class="tm-card tm-form" id="demo-rsvp-form" data-reveal="rise">
+      <p class="tm-note">Contoh formulir. Jawaban di sini tidak dikirim ke mana pun.</p>
+      <label class="tm-field">Nama<input name="demo_name" required maxlength="80" value="{{if .Guest}}{{.Guest.Name}}{{end}}" placeholder="Nama tamu"></label>
+      <fieldset class="tm-choice">
+        <legend class="tm-field">Anda akan</legend>
+        <label><input type="radio" name="demo_att" value="yes" checked><span>Hadir</span></label>
+        <label><input type="radio" name="demo_att" value="virtual"><span>Hadir virtual</span></label>
+        <label><input type="radio" name="demo_att" value="no"><span>Berhalangan</span></label>
+      </fieldset>
+      <button class="tm-btn tm-btn--block" type="submit">Coba kirim</button>
+    </form>
+    <div class="tm-card tm-pass" id="demo-rsvp-result" hidden>
+      <svg class="tm-sprig" viewBox="0 0 40 40" aria-hidden="true"><use href="#tm-feather"/></svg>
+      <p id="demo-rsvp-text" role="status"></p>
+      <svg class="tm-qr" id="demo-rsvp-qr" viewBox="0 0 120 120" width="180" height="180" role="img" aria-label="Contoh gambar QR, bukan kode aktif">
+        <rect width="120" height="120" fill="#fff"/>
+        <path d="M10 10h32v32H10zM16 16v20h20V16zM78 10h32v32H78zM84 16v20h20V16zM10 78h32v32H10zM16 84v20h20V84z" fill="currentColor" fill-rule="evenodd"/>
+        <path d="M22 22h8v8h-8zM90 22h8v8h-8zM22 90h8v8h-8zM52 12h8v8h-8zM52 28h8v14h-8zM64 20h6v10h-6zM52 52h14v8H52zM74 52h12v8H74zM94 52h16v8H94zM12 52h26v8H12zM52 70h8v14h-8zM68 72h14v8H68zM90 70h20v8H90zM54 94h12v14H54zM76 88h12v20H76zM96 94h14v14H96z" fill="currentColor"/>
+      </svg>
+      <p class="tm-muted">Pada undangan asli, setiap tamu yang hadir mendapat QR check-in miliknya sendiri.</p>
+      <button class="tm-btn tm-btn--ghost" type="button" id="demo-rsvp-edit">Ubah jawaban</button>
+    </div>
+    {{else if not .Guest}}
+    <p class="tm-muted tm-center">{{if .Preview}}Formulir RSVP aktif setelah undangan terbit.{{else}}RSVP sudah ditutup.{{end}}</p>
+    {{end}}
+  </section>
+  {{end}}
+
+  {{if shown .Shown "gift"}}{{if .Gift}}{{if or .Gift.Accounts .Gift.QrisURL}}
+  <section class="tm-panel" id="amplop">
+    <h2 class="tm-h2" data-reveal="rise">Tanda Kasih</h2>
+    <p class="tm-muted tm-center" data-reveal="rise">Doa restu Anda sudah sangat berarti. Jika ingin memberi tanda kasih, dapat melalui:</p>
+    <div class="tm-accounts">
+      {{range $i, $a := .Gift.Accounts}}
+      <div class="tm-bankcard" data-reveal="rise" style="--i:{{$i}}">
+        <span class="tm-chip-ic" aria-hidden="true"></span>
+        <span class="tm-bank">{{$a.Bank}}</span>
+        <strong class="tm-acc-no">{{$a.Number}}</strong>
+        <span class="tm-acc-name">a.n. {{$a.Holder}}</span>
+        <button class="tm-btn tm-btn--light copy" data-v="{{$a.Number}}" type="button">Salin nomor</button>
+      </div>
+      {{end}}
+      {{if .Gift.QrisURL}}
+      <div class="tm-card tm-center" data-reveal="rise"><img class="tm-qris" src="{{.Gift.QrisURL}}" alt="Kode QRIS penyelenggara" width="260" height="260" loading="lazy"></div>
+      {{end}}
+    </div>
+    {{if and .Guest .Guest.Token}}
+    <form class="tm-card tm-form" id="gift-form" data-reveal="rise">
+      <p><strong>Sudah mengirim?</strong> Beri tahu penyelenggara.</p>
+      <label class="tm-field">Metode<select name="method"><option value="transfer">Transfer bank</option><option value="qris">QRIS</option><option value="lainnya">Lainnya</option></select></label>
+      <label class="tm-field">Nominal (opsional)<input name="amount" inputmode="numeric" pattern="[0-9]*" placeholder="250000"></label>
+      <label class="tm-field">Catatan<input name="note" maxlength="200"></label>
+      <button class="tm-btn tm-btn--block" type="submit">Konfirmasi hadiah</button>
+      <p class="msg" role="status"></p>
+    </form>
+    {{end}}
+  </section>
+  {{end}}{{end}}{{end}}
+
+  {{if shown .Shown "wishes"}}
+  <section class="tm-panel" id="ucapan">
+    <h2 class="tm-h2" data-reveal="rise">Ucapan &amp; Doa</h2>
+    {{if or .RSVPOpen (eq .Status "finished")}}{{if not .Demo}}
+    <form class="tm-card tm-form" id="wish-form" data-reveal="rise">
+      {{if not (and .Guest .Guest.Token)}}
+      <label class="tm-field">Nama<input name="name" required maxlength="80" placeholder="Nama Anda"></label>
+      <input name="website" tabindex="-1" autocomplete="off" class="tm-hp" aria-hidden="true">
+      {{end}}
+      <label class="tm-field">Ucapan<textarea name="message" required minlength="2" maxlength="500" rows="3"></textarea></label>
+      <button class="tm-btn tm-btn--block" type="submit">Kirim ucapan</button>
+      <p class="msg" role="status"></p>
+    </form>
+    {{end}}{{end}}
+    {{if .Demo}}
+    <form class="tm-card tm-form" id="demo-wish-form" data-reveal="rise">
+      <p class="tm-note">Contoh buku tamu. Ucapan hanya tampil di layar Anda.</p>
+      <label class="tm-field">Nama<input name="demo_wish_name" required maxlength="60" placeholder="Nama Anda"></label>
+      <label class="tm-field">Ucapan<textarea name="demo_wish_msg" required minlength="2" maxlength="300" rows="2"></textarea></label>
+      <button class="tm-btn tm-btn--block" type="submit">Kirim ucapan</button>
+    </form>
+    {{end}}
+    <div class="tm-wishes" id="wishes-wall">
+      {{range $i, $w := .Wishes}}
+      <article class="tm-wish" data-reveal="rise" style="--i:{{$i}}"><strong>{{$w.Name}}</strong><p class="pre">{{$w.Message}}</p></article>
+      {{else}}
+      <p class="tm-muted tm-center" id="wishes-empty">Belum ada ucapan. Jadilah yang pertama.</p>
+      {{end}}
+    </div>
+  </section>
+  {{end}}
+
+  {{if shown .Shown "closing"}}{{if .C.Closing}}
+  <section class="tm-panel tm-closing" id="penutup">
+    <figure class="tm-arch tm-arch--wide" data-reveal="open">
+      <img src="/templates/taman-merak/couple-walk.webp" alt="" width="600" height="800" loading="lazy" decoding="async">
+    </figure>
+    <p class="tm-lead pre" data-reveal="rise">{{.C.Closing}}</p>
+    <h2 class="tm-closing-title" data-reveal="rise" style="--i:1">{{.Title}}</h2>
+  </section>
+  {{end}}{{end}}
+
+  {{if not .Demo}}<p class="tm-report"><a href="#" id="report">Laporkan undangan ini</a></p>{{end}}
+</main>
+
+{{if .C.Music}}
+<div class="tm-dock">
+  <audio id="music" src="{{.C.Music}}" loop preload="none"></audio>
+  <button class="tm-chip" id="music-btn" type="button" aria-label="Matikan musik">♪</button>
+</div>
+{{end}}

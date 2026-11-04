@@ -52,7 +52,7 @@ func TestEnsureTemplateViewsSeedsOnce(t *testing.T) {
 	}
 	var seeded int
 	if err := e.db.QueryRow(ctx, `SELECT count(*) FROM template_assets a JOIN templates t ON t.id=a.template_id
-		WHERE t.name = ANY($1)`, []string{"Parang Emas", "Sage Botani", "Mihrab Zamrud", "Groovy 70", "Sampul Editorial", "Ceria", "Senja Malam", "Toga", "Hening Putih"}).Scan(&seeded); err != nil {
+		WHERE t.name = ANY($1)`, []string{"Parang Emas", "Sage Botani", "Mihrab Zamrud", "Groovy 70", "Sampul Editorial", "Ceria", "Senja Malam", "Toga", "Hening Putih", "Taman Merak"}).Scan(&seeded); err != nil {
 		t.Fatal(err)
 	}
 	if seeded != len(templateViewNames) {

@@ -27,6 +27,7 @@ Lima template bergaya sudah dikirim sebagai aset terpisah di
 | Mihrab Zamrud | `mihrab-zamrud/` | pola girih berputar lambat, kilau arch, arch clip-path, bintang berkelip |
 | Groovy 70 | `groovy-70/` | sunburst berputar, pita marquee, daisy mengambang, vinyl berputar, kartu tiket |
 | Sampul Editorial | `sampul-editorial/` | masthead kinetik, pita dua arah, mask-wipe foto, countdown editorial |
+| Taman Merak (premium) | `taman-merak/` | lanskap chinoiserie, video air terjun loop, pohon merak membuka, arch terbuka dengan mask, kartu rekening; tombol "Jeda gerak" |
 
 Aset ini di-embed ke binary dan **di-seed satu kali** ke `template_assets` saat server
 start (dicatat di `template_view_seeds`). Setelah itu admin bebas mengeditnya:
