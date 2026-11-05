@@ -1,14 +1,73 @@
-import { useState, type ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { api } from './api'
 
-export function Logo() {
+export function Logo({ dark }: { dark?: boolean }) {
   return (
     <Link to="/" className="flex min-h-11 items-center gap-2 text-lg font-bold">
       <img src="/icon.svg" alt="" width={32} height={32} className="size-8" />
-      <span>datengin<span className="text-brand">.id</span></span>
+      <span>datengin<span className={dark ? 'text-orange-400' : 'text-brand'}>.id</span></span>
     </Link>
+  )
+}
+
+// A schematic QR (finder corners only), drawn as an icon of the guest's pass, not a scannable code.
+export function QrMark() {
+  return (
+    <svg viewBox="0 0 28 28" width="64" height="64" aria-hidden="true" className="shrink-0 text-ink">
+      {[[0, 0], [18, 0], [0, 18]].map(([x, y]) => (
+        <g key={`${x}${y}`}>
+          <rect x={x + 0.75} y={y + 0.75} width="8.5" height="8.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          <rect x={x + 3} y={y + 3} width="4" height="4" fill="currentColor" />
+        </g>
+      ))}
+      <path d="M12 2h2v2h-2zM12 6h2v4h-2zM18 12h2v2h-2zM22 12h4v2h-4zM12 14h4v2h-4zM18 18h2v4h-2zM22 20h4v2h-4zM14 22h2v4h-2zM22 24h2v2h-2zM2 12h4v2H2z" fill="currentColor" />
+    </svg>
+  )
+}
+
+/** The sample personal invitation: the product's own artefact, on the landing and beside sign-in.
+    stubBg must match the surface behind the card so the stub notches read as cut-outs. */
+export function InviteSample({ stubBg }: { stubBg?: string }) {
+  return (
+    <figure className="mx-auto w-full max-w-sm">
+      <div className="card px-6 pt-6 pb-5 [--stub-pad:1.5rem] md:rotate-[1.5deg]" style={stubBg ? ({ '--stub-bg': stubBg } as CSSProperties) : undefined}>
+        <p className="text-xs font-semibold text-muted">Undangan pernikahan</p>
+        <p className="mt-2 font-display text-4xl leading-tight">Rina &amp; Dimas</p>
+        <p className="mt-1 text-sm text-muted">Akad 08.00 · Resepsi 11.00</p>
+        <p className="mt-6 text-sm text-muted">Kepada Yth.</p>
+        <p className="text-lg font-semibold">Bapak/Ibu [Nama Tamu]</p>
+        <div className="stub mt-6 flex items-center justify-between gap-4 pt-5">
+          <div>
+            <p className="font-semibold">QR check-in pribadi</p>
+            <p className="mt-0.5 text-sm text-muted">Ditunjukkan di meja penerima tamu.</p>
+          </div>
+          <QrMark />
+        </div>
+      </div>
+      <figcaption className="mt-4 text-center text-xs text-muted">Contoh tampilan. Setiap tamu menerima undangan atas namanya sendiri.</figcaption>
+    </figure>
+  )
+}
+
+/** PageHead: the sand band each signed-in page opens with, so titles sit like the landing hero, not on bare canvas. */
+export function PageHead({ kicker, title, sub, actions, tabs }: { kicker?: ReactNode; title: ReactNode; sub?: ReactNode; actions?: ReactNode; tabs?: ReactNode }) {
+  return (
+    <div className="border-b border-line bg-sand">
+      <div className={`enter mx-auto max-w-6xl px-4 pt-8 sm:pt-10 ${tabs ? '' : 'pb-7'}`}>
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+          <div className="min-w-0">
+            {kicker && <p className="text-sm text-muted">{kicker}</p>}
+            <h1 className="mt-1 text-3xl leading-[1.1] break-words sm:text-[2.75rem]">{title}</h1>
+            {sub && <p className="mt-2 text-sm text-muted">{sub}</p>}
+          </div>
+          {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+        </div>
+        {/* Tabs sit on the band's bottom edge, so the active one reads as a tab into the page below. */}
+        {tabs && <nav className="-mx-4 mt-6 -mb-px flex gap-1 overflow-x-auto px-4">{tabs}</nav>}
+      </div>
+    </div>
   )
 }
 
@@ -53,10 +112,11 @@ export function statusTone(s: string) {
 }
 
 export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: string }) {
+  // A cell of a hairline ledger: the parent draws the rules with gap-px over a line-coloured background.
   return (
-    <div className="card">
+    <div className="bg-white p-5">
       <p className="text-sm text-muted">{label}</p>
-      <p className="mt-1 font-display text-2xl font-semibold break-words tabular-nums xl:text-3xl">{value}</p>
+      <p className="mt-2 font-display text-3xl font-semibold break-words tabular-nums">{value}</p>
       {sub && <p className="text-xs text-muted">{sub}</p>}
     </div>
   )

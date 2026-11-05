@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { api, rp, EVENT_TYPES, type Pkg, type Template } from '../api'
-import { Badge, Loading, PublicLayout } from '../ui'
+import { Badge, InviteSample, Loading, PublicLayout, QrMark } from '../ui'
 
 // The guest funnel is the product's own story, so the page is told in its four stages.
 const STAGES = [
@@ -25,21 +25,6 @@ const MORE = [
   ['Harga jelas', 'Sekali bayar per acara. Fitur tercantum lengkap, tanpa biaya tersembunyi.'],
 ]
 
-// A schematic QR (finder corners only), drawn as an icon of the guest's pass, not a scannable code.
-function QrMark() {
-  return (
-    <svg viewBox="0 0 28 28" width="64" height="64" aria-hidden="true" className="shrink-0 text-ink">
-      {[[0, 0], [18, 0], [0, 18]].map(([x, y]) => (
-        <g key={`${x}${y}`}>
-          <rect x={x + 0.75} y={y + 0.75} width="8.5" height="8.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-          <rect x={x + 3} y={y + 3} width="4" height="4" fill="currentColor" />
-        </g>
-      ))}
-      <path d="M12 2h2v2h-2zM12 6h2v4h-2zM18 12h2v2h-2zM22 12h4v2h-4zM12 14h4v2h-4zM18 18h2v4h-2zM22 20h4v2h-4zM14 22h2v4h-2zM22 24h2v2h-2zM2 12h4v2H2z" fill="currentColor" />
-    </svg>
-  )
-}
-
 export function Home() {
   return (
     <PublicLayout>
@@ -57,23 +42,7 @@ export function Home() {
           </div>
         </div>
 
-        <figure className="mx-auto w-full max-w-sm">
-          <div className="card px-6 pt-6 pb-5 [--stub-pad:1.5rem] md:rotate-[1.5deg]">
-            <p className="text-xs font-semibold text-muted">Undangan pernikahan</p>
-            <p className="mt-2 font-display text-4xl leading-tight">Rina &amp; Dimas</p>
-            <p className="mt-1 text-sm text-muted">Akad 08.00 · Resepsi 11.00</p>
-            <p className="mt-6 text-sm text-muted">Kepada Yth.</p>
-            <p className="text-lg font-semibold">Bapak/Ibu [Nama Tamu]</p>
-            <div className="stub mt-6 flex items-center justify-between gap-4 pt-5">
-              <div>
-                <p className="font-semibold">QR check-in pribadi</p>
-                <p className="mt-0.5 text-sm text-muted">Ditunjukkan di meja penerima tamu.</p>
-              </div>
-              <QrMark />
-            </div>
-          </div>
-          <figcaption className="mt-4 text-center text-xs text-muted">Contoh tampilan. Setiap tamu menerima undangan atas namanya sendiri.</figcaption>
-        </figure>
+        <InviteSample />
       </section>
 
       <section className="border-y border-line bg-white py-16 md:py-20">

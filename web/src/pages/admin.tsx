@@ -18,36 +18,50 @@ function useAdmin() {
   })
 }
 
-const NAV = [
-  ['', 'Dashboard'], ['klien', 'Klien'], ['pesanan', 'Pesanan'], ['paket', 'Paket'], ['template', 'Template'],
-  ['promo', 'Promo'], ['konten', 'Konten'], ['moderasi', 'Moderasi'], ['log', 'Log'],
+// Grouped by how often an admin opens them: daily queues first, catalogue setup second.
+const NAV: [string, [string, string][]][] = [
+  ['Kerja harian', [['', 'Dashboard'], ['pesanan', 'Pesanan'], ['moderasi', 'Moderasi'], ['klien', 'Klien']]],
+  ['Katalog', [['paket', 'Paket'], ['template', 'Template'], ['promo', 'Promo'], ['konten', 'Konten']]],
+  ['Sistem', [['log', 'Log audit']]],
 ]
 
 export function AdminPage() {
   const { page = '' } = useParams()
   const { data: me, isLoading } = useAdmin()
+  const { data: dash } = useDash(!!me)
   const qc = useQueryClient()
   const nav = useNavigate()
   if (isLoading) return <Loading />
   if (!me) return <Navigate to="/admin/masuk" replace />
-  // Active item is ink on sand: the terracotta accent stays for actions, not for "you are here".
+  // Ink sidebar marks the staff tool apart from the client app; the terracotta count appears only when a queue has work.
   const link = ({ isActive }: { isActive: boolean }) =>
-    `flex min-h-11 shrink-0 items-center rounded-md px-3 text-sm transition-colors md:min-h-10 ${isActive ? 'bg-sand font-semibold text-ink' : 'text-muted hover:bg-sand/60 hover:text-ink'}`
+    `flex min-h-11 shrink-0 items-center justify-between gap-3 rounded-md px-3 text-sm transition-colors md:min-h-10 ${isActive ? 'bg-cream/10 font-semibold text-cream' : 'text-cream/75 hover:bg-cream/5 hover:text-cream'}`
+  const counts: Record<string, number | undefined> = { pesanan: dash?.pending_orders, moderasi: dash?.open_reports }
   const pages: Record<string, ReactNode> = {
     '': <Dashboard />, klien: <Clients />, pesanan: <AdminOrders />, paket: <Packages />, template: <Templates />,
     promo: <Promos />, konten: <ContentAdmin />, moderasi: <Moderation />, log: <AuditLog />,
   }
   return (
-    <div className="min-h-screen md:grid md:grid-cols-[220px_1fr]">
-      <aside className="border-b border-line bg-cream p-4 md:min-h-screen md:border-r md:border-b-0">
-        <Logo />
-        <p className="mt-1 mb-4 text-xs text-muted">Admin · {me.email}</p>
-        <nav className="flex gap-1 overflow-x-auto md:block md:space-y-1">
-          {NAV.map(([p, l]) => <NavLink key={p} end to={`/admin${p ? '/' + p : ''}`} className={link}>{l}</NavLink>)}
+    <div className="min-h-screen md:grid md:grid-cols-[232px_1fr]">
+      <aside className="bg-ink p-4 text-cream md:sticky md:top-0 md:flex md:h-screen md:flex-col md:overflow-y-auto md:p-5">
+        <Logo dark />
+        <p className="mt-1 truncate text-xs text-cream/65">Admin · {me.email}</p>
+        <nav className="mt-4 flex gap-1 overflow-x-auto md:mt-8 md:block md:space-y-6 md:overflow-visible">
+          {NAV.map(([group, items]) => (
+            <div key={group} className="contents md:block md:space-y-0.5">
+              <p className="mb-1.5 hidden px-3 text-xs font-semibold text-cream/65 md:block">{group}</p>
+              {items.map(([p, l]) => (
+                <NavLink key={p} end to={`/admin${p ? '/' + p : ''}`} className={link}>
+                  {l}
+                  {!!counts[p] && <span className="rounded bg-brand px-1.5 py-0.5 text-xs leading-none font-semibold text-white tabular-nums">{counts[p]}</span>}
+                </NavLink>
+              ))}
+            </div>
+          ))}
         </nav>
-        <button className="mt-4 min-h-11 px-3 text-sm text-muted underline-offset-4 hover:text-brand hover:underline" onClick={async () => { await api('/v1/admin/auth/logout', { method: 'POST' }); qc.clear(); nav('/admin/masuk') }}>Keluar</button>
+        <button className="mt-4 min-h-11 px-3 text-left text-sm text-cream/75 underline-offset-4 hover:text-cream hover:underline md:mt-auto" onClick={async () => { await api('/v1/admin/auth/logout', { method: 'POST' }); qc.clear(); nav('/admin/masuk') }}>Keluar</button>
       </aside>
-      <main className="min-w-0 p-4 md:p-6">{pages[page] ?? <p>Halaman tidak ditemukan.</p>}</main>
+      <main className="min-w-0 px-4 py-6 md:px-10 md:py-10">{pages[page] ?? <p>Halaman tidak ditemukan.</p>}</main>
     </div>
   )
 }
@@ -95,57 +109,89 @@ export function AdminLogin() {
   )
 }
 
+type Dash = {
+  revenue: number; revenue_30d: number; paid_orders: number; pending_orders: number; active_spaces: number; total_spaces: number
+  clients: number; open_reports: number; by_package: Record<string, number> | null; upcoming: { name: string; starts_at: string; title: string; slug: string }[]
+}
+
+// Shared by the dashboard and the sidebar counts, so both read one cached request.
+function useDash(enabled: boolean) {
+  return useQuery({ queryKey: ['admin-dash'], queryFn: () => api<Dash>('/v1/admin/dashboard'), refetchInterval: 30000, enabled })
+}
+
 function Dashboard() {
-  const { data: d } = useQuery({
-    queryKey: ['admin-dash'],
-    queryFn: () => api<{ revenue: number; revenue_30d: number; paid_orders: number; pending_orders: number; active_spaces: number; total_spaces: number; clients: number; open_reports: number; by_package: Record<string, number> | null; upcoming: { name: string; starts_at: string; title: string; slug: string }[] }>('/v1/admin/dashboard'),
-    refetchInterval: 30000,
-  })
+  const { data: d } = useDash(true)
   if (!d) return <Loading />
+  // The screen's job is clearing these two queues; the headline says how much is waiting.
+  const queue: { n: number; what: string; why: string; to: string; cta: string; primary?: boolean }[] = []
+  if (d.pending_orders > 0) queue.push({ n: d.pending_orders, what: 'Pesanan menunggu konfirmasi pembayaran', why: 'Space klien aktif setelah pembayarannya Anda konfirmasi.', to: '/admin/pesanan', cta: 'Konfirmasi pembayaran', primary: true })
+  if (d.open_reports > 0) queue.push({ n: d.open_reports, what: 'Laporan penyalahgunaan belum ditangani', why: 'Tinjau undangan yang dilaporkan, lalu tangguhkan atau tandai selesai.', to: '/admin/moderasi', cta: 'Tinjau laporan' })
+  const waiting = d.pending_orders + d.open_reports
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl sm:text-3xl">Dashboard</h1>
-      {/* The two queues an admin must clear come first; the totals below are context, not tasks. */}
-      {d.pending_orders > 0 || d.open_reports > 0 ? (
-        <section className="card enter" aria-labelledby="todo">
-          <h2 id="todo" className="h-section">Perlu tindakan</h2>
-          <ul className="mt-2">
-            {d.pending_orders > 0 && (
-              <li className="flex flex-wrap items-center justify-between gap-3 border-t border-line/60 py-3 first:border-t-0">
-                <span><b className="tabular-nums">{d.pending_orders}</b> pesanan menunggu konfirmasi pembayaran</span>
-                <Link className="btn btn-sm" to="/admin/pesanan">Konfirmasi pembayaran</Link>
-              </li>
-            )}
-            {d.open_reports > 0 && (
-              <li className="flex flex-wrap items-center justify-between gap-3 border-t border-line/60 py-3 first:border-t-0">
-                <span><b className="tabular-nums">{d.open_reports}</b> laporan penyalahgunaan belum ditangani</span>
-                <Link className="btn-ghost btn-sm" to="/admin/moderasi">Tinjau laporan</Link>
-              </li>
-            )}
-          </ul>
+    <div className="space-y-10">
+      <header className="enter">
+        <p className="text-sm text-muted">{new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+        <h1 className="mt-1 text-3xl leading-[1.1] sm:text-[2.75rem]">{waiting ? `${waiting} hal menunggu Anda` : 'Semua beres hari ini'}</h1>
+        {!waiting && <p className="mt-2 text-muted">Tidak ada pesanan atau laporan yang menunggu tindakan.</p>}
+      </header>
+      {queue.length > 0 && (
+        <section aria-label="Perlu tindakan" className="stagger divide-y divide-line overflow-hidden rounded-lg border border-line bg-white">
+          {queue.map((q) => (
+            <div key={q.to} className="flex flex-wrap items-center gap-x-6 gap-y-3 p-5">
+              <p className="w-14 font-display text-5xl leading-none font-semibold text-brand tabular-nums">{q.n}</p>
+              <div className="min-w-0 flex-1 basis-64">
+                <p className="font-semibold">{q.what}</p>
+                <p className="mt-0.5 text-sm text-muted">{q.why}</p>
+              </div>
+              <Link className={q.primary ? 'btn' : 'btn-ghost'} to={q.to}>{q.cta}</Link>
+            </div>
+          ))}
         </section>
-      ) : (
-        <p className="enter text-muted">Tidak ada pesanan atau laporan yang menunggu tindakan.</p>
       )}
-      {/* Four across only from xl: next to the 220px sidebar, lg leaves ~140px per card, too narrow for a rupiah total. */}
-      <div className="stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Pendapatan" value={rp(d.revenue)} sub={`${rp(d.revenue_30d)} dalam 30 hari`} />
-        <Stat label="Pesanan lunas" value={d.paid_orders} sub={`${d.pending_orders} menunggu konfirmasi`} />
-        <Stat label="Space terbit" value={d.active_spaces} sub={`${d.total_spaces} total space`} />
-        <Stat label="Klien" value={d.clients} sub={`${d.open_reports} laporan terbuka`} />
-      </div>
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="card">
-          <h2 className="h-section mb-2">Space berbayar per paket</h2>
-          {Object.entries(d.by_package ?? {}).map(([k, v]) => <p key={k} className="flex justify-between border-b border-line/60 py-1"><span>{k}</span><b>{v}</b></p>)}
-          {!d.by_package && <p className="text-muted">Belum ada.</p>}
+      <section aria-labelledby="angka">
+        <h2 id="angka" className="h-section mb-3">Angka keseluruhan</h2>
+        {/* One ledger, hairlines drawn by gap-px over the line colour. Four across only from xl: beside the sidebar, lg is too narrow for a rupiah total. */}
+        <div className="stagger grid gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-2 xl:grid-cols-4">
+          <Stat label="Pendapatan" value={rp(d.revenue)} sub={`${rp(d.revenue_30d)} dalam 30 hari`} />
+          <Stat label="Pesanan lunas" value={d.paid_orders} sub={`${d.pending_orders} menunggu konfirmasi`} />
+          <Stat label="Space terbit" value={d.active_spaces} sub={`dari ${d.total_spaces} space`} />
+          <Stat label="Klien" value={d.clients} sub={`${d.open_reports} laporan terbuka`} />
+        </div>
+      </section>
+      <div className="grid gap-10 lg:grid-cols-[1.6fr_1fr]">
+        <section aria-labelledby="jadwal">
+          <h2 id="jadwal" className="h-section mb-3">Acara 14 hari ke depan</h2>
+          {d.upcoming.length === 0 ? <p className="border-t border-line pt-3 text-muted">Tidak ada acara terjadwal dalam 14 hari.</p> : (
+            <ol className="border-t border-line">
+              {d.upcoming.map((u, i) => {
+                const t = new Date(u.starts_at)
+                return (
+                  <li key={i} className="flex items-center gap-4 border-b border-line py-3">
+                    <div className="w-12 shrink-0 text-center">
+                      <p className="font-display text-2xl leading-none font-semibold tabular-nums">{t.getDate()}</p>
+                      <p className="mt-0.5 text-xs text-muted">{t.toLocaleDateString('id-ID', { month: 'short' })}</p>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold">{u.title}</p>
+                      <p className="text-sm text-muted">{u.name} · {t.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</p>
+                    </div>
+                  </li>
+                )
+              })}
+            </ol>
+          )}
+        </section>
+        <section aria-labelledby="paket">
+          <h2 id="paket" className="h-section mb-3">Space berbayar per paket</h2>
+          {d.by_package ? (
+            <dl className="border-t border-line">
+              {Object.entries(d.by_package).map(([k, v]) => (
+                <div key={k} className="flex justify-between border-b border-line py-2.5"><dt>{k}</dt><dd className="font-semibold tabular-nums">{v}</dd></div>
+              ))}
+            </dl>
+          ) : <p className="border-t border-line pt-3 text-muted">Belum ada space berbayar.</p>}
           <p className="mt-3 text-xs text-muted">Kuota WhatsApp tampil setelah WhatsApp Cloud API dihubungkan.</p>
-        </div>
-        <div className="card">
-          <h2 className="h-section mb-2">Acara 14 hari ke depan</h2>
-          {d.upcoming.map((u, i) => <p key={i} className="border-b border-line/60 py-1 text-sm"><b>{u.title}</b> · {u.name} · {fmtDateTime(u.starts_at)}</p>)}
-          {d.upcoming.length === 0 && <p className="text-muted">Tidak ada.</p>}
-        </div>
+        </section>
       </div>
     </div>
   )

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEven
 import { Link, NavLink, useParams, useSearchParams } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, fmtDateTime, rp, uploadFile, uploadImage, EVENT_TYPES, STATUS, type Pkg, type Template } from '../api'
-import { Badge, CopyButton, ErrorText, Field, Loading, statusTone, useAction } from '../ui'
+import { Badge, CopyButton, ErrorText, Field, Loading, PageHead, statusTone, useAction } from '../ui'
 import { AppLayout } from './client'
 
 type Section = { key: string; visible: boolean }
@@ -54,31 +54,28 @@ export function SpacePage() {
   const { data: s, error } = useSpace(id)
   if (error) return <AppLayout><ErrorText error={error} /></AppLayout>
   if (!s) return <AppLayout><Loading /></AppLayout>
+  // Real tabs: the active one takes the page colour and opens into the content below the band.
   const link = ({ isActive }: { isActive: boolean }) =>
-    `inline-flex min-h-11 items-center whitespace-nowrap border-b-2 px-2 text-sm font-medium ${isActive ? 'border-brand text-ink' : 'border-transparent hover:border-line hover:text-brand'}`
+    `inline-flex min-h-11 items-center whitespace-nowrap rounded-t-md border border-b-0 px-3 text-sm font-medium transition-colors ${isActive ? 'border-line bg-cream text-ink' : 'border-transparent text-muted hover:text-ink'}`
+  const head = (
+    <PageHead
+      kicker={<><Link to="/app" className="underline-offset-4 hover:text-ink hover:underline">Acara saya</Link> / Undangan {EVENT_TYPES[s.event_type]?.toLowerCase()}</>}
+      title={s.title}
+      sub={<>Paket {s.package.name} · aktif sampai {new Date(s.active_until).toLocaleDateString('id-ID')} · /u/{s.slug}</>}
+      actions={<>
+        <Badge tone={statusTone(s.status)}>{STATUS[s.status]}</Badge>
+        <a className="btn-ghost btn-sm" href={`/u/${s.slug}?preview=1`} target="_blank" rel="noopener">Pratinjau</a>
+      </>}
+      tabs={TABS.map(([path, label]) => (
+        <NavLink key={path} to={`/app/s/${id}${path ? '/' + path : ''}`} end className={link}>{label}</NavLink>
+      ))}
+    />
+  )
   return (
-    <AppLayout>
-      <div className="enter flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <Link to="/app" className="inline-flex min-h-11 items-center text-sm text-muted underline-offset-4 hover:underline">← Acara saya</Link>
-          <h1 className="text-2xl sm:text-3xl">{s.title}</h1>
-          <p className="text-sm text-muted">
-            {EVENT_TYPES[s.event_type]} · Paket {s.package.name} · aktif sampai {new Date(s.active_until).toLocaleDateString('id-ID')}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Badge tone={statusTone(s.status)}>{STATUS[s.status]}</Badge>
-          <a className="btn-ghost btn-sm" href={`/u/${s.slug}?preview=1`} target="_blank" rel="noopener">Pratinjau</a>
-        </div>
-      </div>
-      {s.status === 'suspended' && <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">Ditangguhkan admin: {s.suspended_reason}</p>}
-      <nav className="-mx-4 mt-4 flex gap-1 overflow-x-auto px-4 pb-2">
-        {TABS.map(([path, label]) => (
-          <NavLink key={path} to={`/app/s/${id}${path ? '/' + path : ''}`} end className={link}>{label}</NavLink>
-        ))}
-      </nav>
+    <AppLayout head={head}>
+      {s.status === 'suspended' && <p className="mb-6 rounded-lg bg-red-50 p-3 text-sm text-red-800">Ditangguhkan admin: {s.suspended_reason}</p>}
       {/* Tabs are switched often: keyed so each one fades in, opacity only and short. */}
-      <div key={tab} className="enter-fade mt-4">
+      <div key={tab} className="enter-fade">
         {tab === '' && <Overview s={s} />}
         {tab === 'editor' && <Editor s={s} />}
         {tab === 'sesi' && <Sessions s={s} />}

@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, NavLink, useLocation, useNavigate, useParams } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError, fmtDate, fmtDateTime, rp, EVENT_TYPES, STATUS, type Template } from '../api'
-import { Badge, ErrorText, Field, Loading, Logo, statusTone, useAction } from '../ui'
+import { Badge, ErrorText, Field, InviteSample, Loading, Logo, PageHead, statusTone, useAction } from '../ui'
 
 export type Me = { id: string; email: string; name: string; phone: string }
 
@@ -13,7 +13,7 @@ export function useMe() {
   })
 }
 
-export function AppLayout({ children }: { children: ReactNode }) {
+export function AppLayout({ head, children }: { head?: ReactNode; children: ReactNode }) {
   const { data: me, isLoading } = useMe()
   const loc = useLocation()
   const qc = useQueryClient()
@@ -39,18 +39,31 @@ export function AppLayout({ children }: { children: ReactNode }) {
           </nav>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
+      {head}
+      <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
     </div>
   )
 }
 
-function AuthCard({ title, children }: { title: string; children: ReactNode }) {
+// Sign-in sits beside the artefact the account produces: a personal invitation with its check-in stub.
+function AuthCard({ title, sub, children }: { title: string; sub: string; children: ReactNode }) {
   return (
-    <div className="grid min-h-screen place-items-center px-4">
-      <div className="enter w-full max-w-sm">
-        <div className="mb-6 flex justify-center"><Logo /></div>
-        <div className="card">
-          <h1 className="mb-4 text-2xl">{title}</h1>
+    <div className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
+      <aside className="hidden flex-col justify-between border-r border-line bg-sand p-10 lg:flex xl:p-14">
+        <Logo />
+        <div>
+          <p className="max-w-lg font-display text-4xl leading-[1.1] font-semibold xl:text-[2.75rem]">
+            Tamu yang diundang, <span className="text-brand"><span className="whitespace-nowrap">benar-benar</span> datang.</span>
+          </p>
+          <div className="mt-12 max-w-sm"><InviteSample stubBg="var(--color-sand)" /></div>
+        </div>
+        <p className="text-xs text-muted">© {new Date().getFullYear()} datengin.id</p>
+      </aside>
+      <div className="grid place-items-center px-4 py-10">
+        <div className="enter w-full max-w-sm">
+          <div className="mb-10 lg:hidden"><Logo /></div>
+          <h1 className="text-3xl sm:text-4xl">{title}</h1>
+          <p className="mt-2 mb-8 text-muted">{sub}</p>
           {children}
         </div>
       </div>
@@ -73,15 +86,15 @@ export function Login() {
     })
   }
   return (
-    <AuthCard title="Masuk">
+    <AuthCard title="Masuk" sub="Lanjutkan mengatur undangan dan daftar tamu Anda.">
       <form onSubmit={submit}>
         <Field label="Email"><input className="input" name="email" type="email" required autoComplete="email" /></Field>
         <Field label="Kata sandi"><input className="input" name="password" type="password" required minLength={8} autoComplete="current-password" /></Field>
         <ErrorText error={error} />
         <button className="btn w-full" disabled={busy}>Masuk</button>
       </form>
-      <p className="mt-4 text-center text-sm text-muted">
-        Belum punya akun? <Link className="text-brand" to={`/daftar?next=${encodeURIComponent(next)}`}>Daftar gratis</Link>
+      <p className="mt-6 text-sm text-muted">
+        Belum punya akun? <Link className="font-semibold text-brand" to={`/daftar?next=${encodeURIComponent(next)}`}>Daftar gratis</Link>
       </p>
     </AuthCard>
   )
@@ -102,7 +115,7 @@ export function Register() {
     })
   }
   return (
-    <AuthCard title="Daftar gratis">
+    <AuthCard title="Daftar gratis" sub="Coba 7 hari dalam mode draf. Bayar hanya saat undangan siap diterbitkan.">
       <form onSubmit={submit}>
         <Field label="Nama"><input className="input" name="name" required minLength={2} autoComplete="name" /></Field>
         <Field label="Email"><input className="input" name="email" type="email" required autoComplete="email" /></Field>
@@ -113,7 +126,7 @@ export function Register() {
           Dengan mendaftar Anda menyetujui <Link className="underline" to="/legal/syarat">syarat</Link> dan <Link className="underline" to="/legal/privasi">kebijakan privasi</Link>.
         </p>
       </form>
-      <p className="mt-4 text-center text-sm text-muted">Sudah punya akun? <Link className="text-brand" to="/masuk">Masuk</Link></p>
+      <p className="mt-6 text-sm text-muted">Sudah punya akun? <Link className="font-semibold text-brand" to="/masuk">Masuk</Link></p>
     </AuthCard>
   )
 }
@@ -123,27 +136,26 @@ type SpaceItem = { id: string; slug: string; title: string; event_type: string; 
 export function SpaceList() {
   const { data } = useQuery({ queryKey: ['spaces'], queryFn: () => api<SpaceItem[]>('/v1/spaces') })
   return (
-    <AppLayout>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl sm:text-3xl">Acara saya</h1>
-        <Link to="/app/baru" className="btn">+ Buat acara</Link>
-      </div>
+    <AppLayout head={<PageHead title="Acara saya" actions={<Link to="/app/baru" className="btn">Buat acara</Link>} />}>
       {!data ? <Loading /> : data.length === 0 ? (
-        <div className="card enter mt-6 text-center">
+        <div className="enter rounded-lg border-2 border-dashed border-line px-6 py-10 text-center">
           <h2 className="h-section">Belum ada acara</h2>
           <p className="mx-auto mt-1 max-w-md text-muted">Coba gratis 7 hari: buat undangan, atur tamu, dan lihat pratinjaunya sebelum memilih paket.</p>
-          <Link to="/app/baru" className="btn mt-4">Buat acara pertama</Link>
+          <Link to="/app/baru" className="btn mt-5">Buat acara pertama</Link>
         </div>
       ) : (
-        <div className="stagger mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        // Each event is drawn as the invitation it produces: type, names, date, and a torn stub for its state.
+        <div className="stagger grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {data.map((s) => (
-            <Link key={s.id} to={`/app/s/${s.id}`} className="card press block hover:border-brand">
-              <div className="flex items-center justify-between gap-2">
+            <Link key={s.id} to={`/app/s/${s.id}`} className="card press flex flex-col px-5 pt-5 pb-4 [--stub-pad:1.25rem] hover:border-brand">
+              <p className="text-xs font-semibold text-muted">Undangan {EVENT_TYPES[s.event_type]?.toLowerCase()}</p>
+              <h2 className="mt-2 font-display text-2xl leading-tight font-semibold break-words">{s.title}</h2>
+              <p className="mt-1 text-sm text-muted">{s.starts_at ? fmtDate(s.starts_at) : 'Tanggal belum diatur'}</p>
+              <p className="mt-4 mb-6 truncate text-sm text-muted">/u/{s.slug}</p>
+              <div className="stub mt-auto flex items-center justify-between gap-2 pt-3.5">
                 <Badge tone={statusTone(s.status)}>{STATUS[s.status]}</Badge>
-                <span className="text-xs text-muted">{s.package_name}{s.role === 'coadmin' ? ' · co-admin' : ''}</span>
+                <span className="text-xs text-muted">Paket {s.package_name}{s.role === 'coadmin' ? ' · co-admin' : ''}</span>
               </div>
-              <h2 className="h-section mt-3">{s.title}</h2>
-              <p className="text-sm text-muted">{EVENT_TYPES[s.event_type]} · {s.starts_at ? fmtDate(s.starts_at) : 'Tanggal belum diatur'}</p>
             </Link>
           ))}
         </div>
@@ -213,11 +225,9 @@ export function NewSpace() {
   }
 
   return (
-    <AppLayout>
-      <div className="mx-auto max-w-2xl">
-        <h1 className="text-2xl sm:text-3xl">Buat acara</h1>
-        <p className="text-muted">Gratis 7 hari dalam mode draf. Terbitkan setelah memilih paket.</p>
-        <form onSubmit={submit} className="card enter mt-6">
+    <AppLayout head={<PageHead kicker={<Link to="/app" className="underline-offset-4 hover:underline">Acara saya</Link>} title="Buat acara" sub="Gratis 7 hari dalam mode draf. Terbitkan setelah memilih paket." />}>
+      <div className="max-w-2xl">
+        <form onSubmit={submit} className="card enter">
           <StepTitle n={1}>Jenis acara</StepTitle>
           <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-3">
             {Object.entries(EVENT_TYPES).map(([k, v]) => (
@@ -277,8 +287,8 @@ export function Profile() {
   const [saved, setSaved] = useState('')
   if (!me) return <AppLayout><Loading /></AppLayout>
   return (
-    <AppLayout>
-      <div className="stagger mx-auto grid max-w-3xl gap-6 md:grid-cols-2">
+    <AppLayout head={<PageHead title="Profil" sub={me.email} />}>
+      <div className="stagger grid max-w-3xl gap-6 md:grid-cols-2">
         <form className="card" onSubmit={(e) => {
           e.preventDefault()
           const f = new FormData(e.currentTarget)
@@ -318,16 +328,15 @@ type Order = { id: string; number: string; kind: string; package_name: string; t
 export function Orders() {
   const { data } = useQuery({ queryKey: ['my-orders'], queryFn: () => api<Order[]>('/v1/me/orders') })
   return (
-    <AppLayout>
-      <h1 className="text-2xl sm:text-3xl">Pesanan</h1>
+    <AppLayout head={<PageHead title="Pesanan" sub="Invoice setiap paket yang Anda pilih." />}>
       {!data ? <Loading /> : data.length === 0 ? (
-        <div className="card enter mt-6">
+        <div className="card enter">
           <h2 className="h-section">Belum ada pesanan</h2>
           <p className="mt-1 max-w-prose text-muted">Pesanan dan invoice muncul di sini setelah Anda memilih paket untuk salah satu acara. Selama masa coba, acara tetap bisa diatur tanpa membayar.</p>
           <Link to="/app" className="btn-ghost btn-sm mt-4">Ke acara saya</Link>
         </div>
       ) : (
-        <div className="card enter mt-6 overflow-x-auto p-0">
+        <div className="card enter overflow-x-auto p-0">
           <table className="table">
             <thead><tr><th>Nomor</th><th>Acara</th><th>Paket</th><th>Total</th><th>Status</th><th>Tanggal</th><th /></tr></thead>
             <tbody>
