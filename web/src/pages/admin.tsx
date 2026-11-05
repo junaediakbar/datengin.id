@@ -127,7 +127,8 @@ function Dashboard() {
       ) : (
         <p className="enter text-muted">Tidak ada pesanan atau laporan yang menunggu tindakan.</p>
       )}
-      <div className="stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Four across only from xl: next to the 220px sidebar, lg leaves ~140px per card, too narrow for a rupiah total. */}
+      <div className="stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Pendapatan" value={rp(d.revenue)} sub={`${rp(d.revenue_30d)} dalam 30 hari`} />
         <Stat label="Pesanan lunas" value={d.paid_orders} sub={`${d.pending_orders} menunggu konfirmasi`} />
         <Stat label="Space terbit" value={d.active_spaces} sub={`${d.total_spaces} total space`} />
@@ -179,6 +180,7 @@ function Clients() {
                     <div className="enter mt-2 text-xs">
                       {detail.spaces.map((s) => <p key={s.id}>• {s.title} (/{s.slug}) · {s.package_code} · {STATUS[s.status]}</p>)}
                       {detail.orders.map((o) => <p key={o.id}>• {o.number} · {rp(o.total)} · {STATUS[o.status]}</p>)}
+                      {detail.spaces.length === 0 && detail.orders.length === 0 && <p className="text-muted">Belum membuat acara atau pesanan.</p>}
                     </div>
                   )}
                 </td>
@@ -256,8 +258,8 @@ function AdminOrders() {
 }
 
 /** JsonCrud edits rows of a simple admin table as a JSON object per row. */
-function JsonCrud<T extends { id: string }>({ title, path, fields, summary, blank, rowAction, expanded }: {
-  title: string; path: string; fields: (keyof T)[]; summary: (row: T) => ReactNode; blank: Partial<T>
+function JsonCrud<T extends { id: string }>({ title, intro, path, fields, summary, blank, rowAction, expanded }: {
+  title: string; intro?: ReactNode; path: string; fields: (keyof T)[]; summary: (row: T) => ReactNode; blank: Partial<T>
   rowAction?: (row: T) => ReactNode
   expanded?: (row: T) => ReactNode
 }) {
@@ -276,6 +278,7 @@ function JsonCrud<T extends { id: string }>({ title, path, fields, summary, blan
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between"><h1 className="text-2xl sm:text-3xl">{title}</h1><button className="btn" onClick={() => open()}>+ Tambah</button></div>
+      {intro}
       {edit && (
         <div className="card enter">
           <textarea className="input font-mono text-sm" rows={14} value={edit.json} onChange={(e) => setEdit({ ...edit, json: e.target.value })} />
@@ -309,8 +312,8 @@ type PkgRow = { id: string; code: string; name: string; price: number; active_da
 function Packages() {
   return (
     <>
-      <p className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Perubahan paket menaikkan versi dan tidak mengubah pesanan atau space yang sudah dibeli. Fitur: coadmin, gift, pin, checkin, reminder, premium, tables; watermark: full/small/none.</p>
       <JsonCrud<PkgRow> title="Paket" path="packages" blank={{ status: 'draft', features: {}, wa_quota: 0, active_days: 365 }}
+        intro={<p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Perubahan paket menaikkan versi dan tidak mengubah pesanan atau space yang sudah dibeli. Fitur: coadmin, gift, pin, checkin, reminder, premium, tables; watermark: full/small/none.</p>}
         fields={['code', 'name', 'price', 'active_days', 'guest_limit', 'wa_quota', 'gallery_limit', 'features', 'status', 'sort']}
         summary={(p) => <><b>{p.name}</b> <Badge tone={p.status === 'active' ? 'green' : 'stone'}>{p.status}</Badge><p className="text-sm text-muted">{p.code} · {rp(p.price)} · {p.active_days} hari · v{p.version}</p></>} />
     </>
@@ -323,8 +326,8 @@ function Templates() {
   const [assetId, setAssetId] = useState<string | null>(null)
   return (
     <>
-      <p className="mb-4 rounded-lg bg-sand p-3 text-sm">Template draft tidak tampil ke klien. Tema: primary, bg, text (#RRGGBB) dan font (nama Google Font). Jenis acara: {Object.keys(EVENT_TYPES).join(', ')}.</p>
       <JsonCrud<TplRow> title="Template" path="templates" blank={{ status: 'draft', tier: 'standard', event_types: ['pernikahan'], theme: { primary: '#C2410C', bg: '#FFF8F1', text: '#3B2A1A', font: 'Lora' } }}
+        intro={<p className="rounded-lg bg-sand p-3 text-sm">Template draft tidak tampil ke klien. Tema: primary, bg, text (#RRGGBB) dan font (nama Google Font). Jenis acara: {Object.keys(EVENT_TYPES).join(', ')}.</p>}
         fields={['name', 'event_types', 'tier', 'theme', 'status']}
         summary={(t) => (
           <div className="flex items-center gap-3">
@@ -630,7 +633,7 @@ function AuditLog() {
                 <td>{l.actor_email ?? l.actor_type}</td>
                 <td className="font-mono text-xs">{l.action}</td>
                 <td className="text-xs">{l.target_type} {l.target_id.slice(0, 8)}</td>
-                <td className="max-w-xs truncate font-mono text-xs" title={JSON.stringify(l.meta)}>{JSON.stringify(l.meta)}</td>
+                <td className="max-w-xs truncate font-mono text-xs" title={JSON.stringify(l.meta)}>{l.meta && Object.keys(l.meta).length ? JSON.stringify(l.meta) : <span className="font-sans text-muted">-</span>}</td>
               </tr>
             ))}
           </tbody>
