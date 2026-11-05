@@ -102,6 +102,10 @@
 .card {
   @apply rounded-lg border border-line bg-white p-5;
 }
+/* Nothing here yet: a dashed outline marks the space the first item will fill, so it never reads as a broken card. */
+.empty {
+  @apply rounded-lg border-2 border-dashed border-line px-6 py-10 text-center;
+}
 .label {
   @apply mb-1 block text-sm font-semibold;
 }

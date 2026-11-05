@@ -393,12 +393,17 @@ function Sessions({ s }: { s: Space }) {
   }
   const del = (id: string) => confirm('Hapus sesi ini?') &&
     act.run(() => api(`/v1/spaces/${s.id}/sessions/${id}`, { method: 'DELETE' })).then(() => qc.invalidateQueries({ queryKey: ['sessions', s.id] }))
+  const time = (iso: string) => new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+  const sameDay = (a: string, b: string) => new Date(a).toDateString() === new Date(b).toDateString()
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {params.get('baru') && <p className="enter rounded-lg bg-brand-soft p-3 text-sm">Acara dibuat. Tambahkan sesi pertama (mis. akad, resepsi) dengan waktu dan lokasinya.</p>}
-      <div className="flex justify-between">
-        <p className="text-muted">Setiap sesi punya tautan sendiri dan kuota opsional.</p>
-        <button className="btn" onClick={() => setEdit({})}>+ Tambah sesi</button>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="h-section">Jadwal acara</h2>
+          <p className="text-sm text-muted">Setiap sesi punya tautan sendiri dan kuota opsional.</p>
+        </div>
+        {!!data?.length && <button className="btn" onClick={() => setEdit({})}>Tambah sesi</button>}
       </div>
       {edit && (
         <form className="card enter" onSubmit={save}>
@@ -416,20 +421,39 @@ function Sessions({ s }: { s: Space }) {
           <div className="flex gap-2"><button className="btn" disabled={act.busy}>Simpan</button><button type="button" className="btn-ghost" onClick={() => setEdit(null)}>Batal</button></div>
         </form>
       )}
-      {data?.map((x) => (
-        <div key={x.id} className="card flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h3 className="font-semibold">{x.name}</h3>
-            <p className="text-sm text-muted">{fmtDateTime(x.starts_at)} – {fmtDateTime(x.ends_at)}</p>
-            <p className="text-sm">{x.venue} {x.capacity ? `· kuota ${x.capacity}` : ''}</p>
-            <p className="mt-1 text-xs text-muted">Tautan sesi: {location.origin}/u/{s.slug}?s={x.code}</p>
-          </div>
-          <div className="flex gap-2">
-            <button className="btn-ghost btn-sm" onClick={() => setEdit(x)}>Ubah</button>
-            <button className="btn-ghost btn-sm" onClick={() => del(x.id)}>Hapus</button>
-          </div>
+      {!data ? <Loading /> : data.length === 0 ? (!edit && (
+        <div className="empty enter">
+          <h3 className="h-section">Belum ada sesi</h3>
+          <p className="mx-auto mt-1 max-w-md text-muted">Sesi adalah bagian acara dengan waktu dan tempatnya sendiri, mis. akad pukul 08.00 dan resepsi pukul 11.00. Tamu menjawab RSVP per sesi.</p>
+          <button className="btn mt-5" onClick={() => setEdit({})}>Tambah sesi pertama</button>
         </div>
-      ))}
+      )) : (
+        // Read like a printed schedule: the date leads, then the session in the display serif.
+        <ol className="stagger border-t border-line">
+          {data.map((x) => {
+            const t = new Date(x.starts_at)
+            return (
+              <li key={x.id} className="flex flex-wrap items-start gap-x-5 gap-y-3 border-b border-line py-4">
+                <div className="w-14 shrink-0 text-center">
+                  <p className="font-display text-3xl leading-none font-semibold tabular-nums">{t.getDate()}</p>
+                  <p className="mt-1 text-xs text-muted">{t.toLocaleDateString('id-ID', { month: 'short', year: 'numeric' })}</p>
+                </div>
+                <div className="min-w-0 flex-1 basis-56">
+                  <h3 className="font-display text-xl font-semibold">{x.name}</h3>
+                  <p className="text-sm text-muted">
+                    {time(x.starts_at)}–{sameDay(x.starts_at, x.ends_at) ? time(x.ends_at) : fmtDateTime(x.ends_at)}{x.venue ? ` · ${x.venue}` : ''}{x.capacity ? ` · kuota ${x.capacity}` : ''}
+                  </p>
+                  <p className="mt-1 truncate text-xs text-muted">{location.origin}/u/{s.slug}?s={x.code}</p>
+                </div>
+                <div className="flex gap-2">
+                  <button className="btn-ghost btn-sm" onClick={() => setEdit(x)}>Ubah</button>
+                  <button className="btn-ghost btn-sm" onClick={() => del(x.id)}>Hapus</button>
+                </div>
+              </li>
+            )
+          })}
+        </ol>
+      )}
     </div>
   )
 }
@@ -473,14 +497,21 @@ function Guests({ s }: { s: Space }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
-        <button className="btn" onClick={() => setEdit({ ...emptyGuest })}>+ Tambah tamu</button>
-        <label className="btn-ghost cursor-pointer">
-          Impor Excel/CSV
-          <input type="file" accept=".xlsx,.csv" className="hidden" onChange={(e) => { setImportFile(e.target.files?.[0] ?? null); setImportRes(null) }} />
-        </label>
-        <a className="btn-ghost" href={`/v1/spaces/${s.id}/guests.xlsx?${qs}`}>Ekspor Excel</a>
-        <a className="btn-ghost" href={`/v1/spaces/${s.id}/guests-qr.zip?${qs}`}>Unduh file QR</a>
+      {/* Adding guests is the job here; export and QR files are occasional, so they step back to links. */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="h-section">Daftar tamu</h2>
+          <p className="text-sm text-muted">{data ? `${data.length} tamu ditampilkan` : 'Memuat…'}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <a className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-dark underline-offset-4 hover:underline" href={`/v1/spaces/${s.id}/guests.xlsx?${qs}`}>Ekspor Excel</a>
+          <a className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-dark underline-offset-4 hover:underline" href={`/v1/spaces/${s.id}/guests-qr.zip?${qs}`}>Unduh file QR</a>
+          <label className="btn-ghost cursor-pointer">
+            Impor Excel/CSV
+            <input type="file" accept=".xlsx,.csv" className="hidden" onChange={(e) => { setImportFile(e.target.files?.[0] ?? null); setImportRes(null) }} />
+          </label>
+          <button className="btn" onClick={() => setEdit({ ...emptyGuest })}>Tambah tamu</button>
+        </div>
       </div>
 
       {importFile && (
@@ -534,18 +565,18 @@ function Guests({ s }: { s: Space }) {
         </form>
       )}
 
-      <div className="card grid gap-2 sm:grid-cols-5">
-        <input className="input" placeholder="Cari nama" value={filters.q} onChange={(e) => setFilters({ ...filters, q: e.target.value })} />
-        <select className="input" value={filters.grp} onChange={(e) => setFilters({ ...filters, grp: e.target.value })}>
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+        <input className="input" placeholder="Cari nama" aria-label="Cari nama" value={filters.q} onChange={(e) => setFilters({ ...filters, q: e.target.value })} />
+        <select className="input" aria-label="Grup" value={filters.grp} onChange={(e) => setFilters({ ...filters, grp: e.target.value })}>
           <option value="">Semua grup</option>{groups.map((g) => <option key={g}>{g}</option>)}
         </select>
-        <select className="input" value={filters.rsvp} onChange={(e) => setFilters({ ...filters, rsvp: e.target.value })}>
+        <select className="input" aria-label="RSVP" value={filters.rsvp} onChange={(e) => setFilters({ ...filters, rsvp: e.target.value })}>
           <option value="">Semua RSVP</option><option value="pending">Belum menjawab</option><option value="yes">Hadir</option><option value="no">Tidak hadir</option>
         </select>
-        <select className="input" value={filters.sent} onChange={(e) => setFilters({ ...filters, sent: e.target.value })}>
+        <select className="input" aria-label="Pengiriman" value={filters.sent} onChange={(e) => setFilters({ ...filters, sent: e.target.value })}>
           <option value="">Terkirim & belum</option><option value="yes">Sudah dikirim</option><option value="no">Belum dikirim</option>
         </select>
-        <select className="input" value={filters.session} onChange={(e) => setFilters({ ...filters, session: e.target.value })}>
+        <select className="input" aria-label="Sesi" value={filters.session} onChange={(e) => setFilters({ ...filters, session: e.target.value })}>
           <option value="">Semua sesi</option>{sessions?.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
         </select>
       </div>
@@ -666,19 +697,26 @@ function Wishes({ s }: { s: Space }) {
   }
   if (!data) return <Loading />
   return (
-    <div className="space-y-3">
-      {data.length === 0 && (
-        <div className="card">
+    <div>
+      {data.length === 0 ? (
+        <div className="empty enter">
           <h2 className="h-section">Belum ada ucapan</h2>
-          <p className="mt-1 max-w-prose text-muted">Ucapan dan doa dari tamu masuk ke sini setelah undangan terbit. Anda bisa menyembunyikan ucapan yang tidak pantas.</p>
+          <p className="mx-auto mt-1 max-w-md text-muted">Ucapan dan doa dari tamu masuk ke sini setelah undangan terbit. Anda bisa menyembunyikan ucapan yang tidak pantas.</p>
+        </div>
+      ) : (
+        // A guestbook: the message leads in the display serif, the sender signs underneath.
+        <div className="stagger grid gap-4 sm:grid-cols-2">
+          {data.map((w) => (
+            <figure key={w.id} className={`card flex flex-col transition-opacity ${w.hidden ? 'opacity-50' : ''}`}>
+              <blockquote className="font-display text-lg leading-snug whitespace-pre-line">{w.message}</blockquote>
+              <figcaption className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+                <span className="text-sm"><b>{w.name}</b> <span className="text-muted">· {fmtDateTime(w.created_at)}</span>{w.hidden && <span className="text-muted"> · disembunyikan</span>}</span>
+                <button className="btn-ghost btn-sm" onClick={() => toggle(w.id, !w.hidden)}>{w.hidden ? 'Tampilkan' : 'Sembunyikan'}</button>
+              </figcaption>
+            </figure>
+          ))}
         </div>
       )}
-      {data.map((w) => (
-        <div key={w.id} className={`card flex items-start justify-between gap-3 ${w.hidden ? 'opacity-50' : ''}`}>
-          <div><b>{w.name}</b> <span className="text-xs text-muted">{fmtDateTime(w.created_at)}</span><p className="mt-1 whitespace-pre-line">{w.message}</p></div>
-          <button className="btn-ghost btn-sm" onClick={() => toggle(w.id, !w.hidden)}>{w.hidden ? 'Tampilkan' : 'Sembunyikan'}</button>
-        </div>
-      ))}
     </div>
   )
 }
@@ -689,7 +727,7 @@ type GiftCfg = { accounts?: { bank: string; number: string; holder: string }[]; 
 
 function Gifts({ s }: { s: Space }) {
   const { data } = useQuery({ queryKey: ['gifts', s.id], queryFn: () => api<{ id: string; name: string; method: string; amount: number | null; note: string; created_at: string }[]>(`/v1/spaces/${s.id}/gifts`) })
-  if (!s.package.features.gift) return <Upsell s={s} text="Amplop digital tersedia di paket Hadir ke atas." />
+  if (!s.package.features.gift) return <Upsell s={s} title="Amplop digital" points={['Tamu mengirim hadiah langsung ke rekening atau QRIS milik Anda.', 'Setiap konfirmasi hadiah tercatat di sini, lengkap dengan nominal dan catatannya.', 'datengin.id tidak pernah memegang dana tamu.']} />
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       {s.role === 'owner' ? <GiftAccounts s={s} /> : <p className="card text-sm text-muted">Hanya pemilik space yang dapat mengubah rekening penerima.</p>}
@@ -759,7 +797,7 @@ function CheckinSettings({ s }: { s: Space }) {
   const qc = useQueryClient()
   const act = useAction()
   const [done, setDone] = useState(false)
-  if (!s.package.features.checkin) return <Upsell s={s} text="QR check-in offline dengan HP sendiri tersedia di paket Hadir ke atas." />
+  if (!s.package.features.checkin) return <Upsell s={s} title="Check-in QR di pintu masuk" points={['Petugas memindai QR tamu dengan HP sendiri, cukup tautan dan PIN, tanpa aplikasi.', 'Tetap jalan saat sinyal hilang, lalu sinkron otomatis begitu sinyal kembali.', 'Mode latihan untuk mencoba alurnya bersama petugas sebelum hari H.']} />
   const url = `${location.origin}/checkin/${s.checkin_key}`
   return (
     <div className="grid gap-6 lg:grid-cols-2">
@@ -797,11 +835,19 @@ function CheckinSettings({ s }: { s: Space }) {
   )
 }
 
-function Upsell({ s, text }: { s: Space; text: string }) {
+// A locked feature is shown as the ticket it would add, so the client sees what they would get, not just a price wall.
+function Upsell({ s, title, points }: { s: Space; title: string; points: string[] }) {
   return (
-    <div className="card text-center">
-      <p>{text}</p>
-      {s.role === 'owner' && <Link className="btn mt-4" to={`/app/s/${s.id}/pengaturan#paket`}>Lihat paket</Link>}
+    <div className="card enter max-w-xl px-6 pt-6 pb-5 [--stub-pad:1.5rem]">
+      <p className="text-xs font-semibold text-muted">Tersedia di paket Hadir ke atas</p>
+      <h2 className="mt-2 font-display text-2xl font-semibold">{title}</h2>
+      <ul className="mt-4 list-disc space-y-1.5 pl-5 text-sm marker:text-muted">
+        {points.map((p) => <li key={p}>{p}</li>)}
+      </ul>
+      <div className="stub mt-6 flex flex-wrap items-center justify-between gap-3 pt-5">
+        <p className="text-sm text-muted">Paket sekarang: {s.package.name}</p>
+        {s.role === 'owner' ? <Link className="btn btn-sm" to={`/app/s/${s.id}/pengaturan#paket`}>Lihat paket</Link> : <p className="text-sm text-muted">Pemilik acara dapat menaikkan paket.</p>}
+      </div>
     </div>
   )
 }

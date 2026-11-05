@@ -138,7 +138,7 @@ export function SpaceList() {
   return (
     <AppLayout head={<PageHead title="Acara saya" actions={<Link to="/app/baru" className="btn">Buat acara</Link>} />}>
       {!data ? <Loading /> : data.length === 0 ? (
-        <div className="enter rounded-lg border-2 border-dashed border-line px-6 py-10 text-center">
+        <div className="empty enter">
           <h2 className="h-section">Belum ada acara</h2>
           <p className="mx-auto mt-1 max-w-md text-muted">Coba gratis 7 hari: buat undangan, atur tamu, dan lihat pratinjaunya sebelum memilih paket.</p>
           <Link to="/app/baru" className="btn mt-5">Buat acara pertama</Link>
@@ -330,10 +330,10 @@ export function Orders() {
   return (
     <AppLayout head={<PageHead title="Pesanan" sub="Invoice setiap paket yang Anda pilih." />}>
       {!data ? <Loading /> : data.length === 0 ? (
-        <div className="card enter">
+        <div className="empty enter">
           <h2 className="h-section">Belum ada pesanan</h2>
-          <p className="mt-1 max-w-prose text-muted">Pesanan dan invoice muncul di sini setelah Anda memilih paket untuk salah satu acara. Selama masa coba, acara tetap bisa diatur tanpa membayar.</p>
-          <Link to="/app" className="btn-ghost btn-sm mt-4">Ke acara saya</Link>
+          <p className="mx-auto mt-1 max-w-md text-muted">Pesanan dan invoice muncul di sini setelah Anda memilih paket untuk salah satu acara. Selama masa coba, acara tetap bisa diatur tanpa membayar.</p>
+          <Link to="/app" className="btn-ghost mt-5">Ke acara saya</Link>
         </div>
       ) : (
         <div className="card enter overflow-x-auto p-0">

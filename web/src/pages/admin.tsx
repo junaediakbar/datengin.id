@@ -1,4 +1,4 @@
-import { Fragment, useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, NavLink, useNavigate, useParams } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError, fmtDate, fmtDateTime, rp, EVENT_TYPES, STATUS } from '../api'
@@ -9,6 +9,19 @@ function TableState({ data, error, cols, empty }: { data: unknown[] | undefined;
   if (data?.length) return null
   const msg = error ? 'Gagal memuat data. Muat ulang halaman untuk mencoba lagi.' : !data ? 'Memuat…' : empty
   return <tr><td colSpan={cols} className={`py-10 text-center ${error ? 'text-red-700' : 'text-muted'}`}>{msg}</td></tr>
+}
+
+// Same title scale as the client's page band, without the band: the ink sidebar already frames the page.
+function AdminHead({ title, sub, actions }: { title: string; sub?: ReactNode; actions?: ReactNode }) {
+  return (
+    <header className="enter mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+      <div className="min-w-0">
+        <h1 className="text-3xl leading-[1.1] sm:text-[2.75rem]">{title}</h1>
+        {sub && <p className="mt-2 max-w-prose text-muted">{sub}</p>}
+      </div>
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    </header>
+  )
 }
 
 function useAdmin() {
@@ -87,10 +100,21 @@ export function AdminLogin() {
     })
   }
   return (
-    <div className="grid min-h-screen place-items-center px-4">
-      <form onSubmit={submit} className="card enter w-full max-w-sm">
-        <div className="mb-4"><Logo /></div>
-        <h1 className="mb-4 text-2xl">Masuk admin</h1>
+    // Same split as client sign-in, in the admin's ink so staff know which door they are at.
+    <div className="grid min-h-screen lg:grid-cols-[1fr_1.1fr]">
+      <aside className="hidden flex-col justify-between bg-ink p-10 text-cream lg:flex xl:p-14">
+        <Logo dark />
+        <div>
+          <p className="max-w-md font-display text-4xl leading-[1.1] font-semibold xl:text-[2.75rem]">Ruang kerja admin</p>
+          <p className="mt-4 max-w-sm text-cream/75">Konfirmasi pembayaran, tinjau laporan, dan atur paket serta template yang dilihat klien.</p>
+        </div>
+        <p className="text-xs text-cream/65">Akses admin memakai 2FA dan tercatat di log audit.</p>
+      </aside>
+      <div className="grid place-items-center px-4 py-10">
+      <form onSubmit={submit} className="enter w-full max-w-sm">
+        <div className="mb-10 lg:hidden"><Logo /></div>
+        <h1 className="text-3xl sm:text-4xl">Masuk admin</h1>
+        <p className="mt-2 mb-8 text-muted">Gunakan email, kata sandi, dan kode dari aplikasi autentikator.</p>
         <Field label="Email"><input className="input" name="email" type="email" required autoComplete="username" /></Field>
         <Field label="Kata sandi"><input className="input" name="password" type="password" required autoComplete="current-password" /></Field>
         {enroll && (
@@ -105,6 +129,7 @@ export function AdminLogin() {
         <ErrorText error={error} />
         <button className="btn w-full" disabled={busy}>Masuk</button>
       </form>
+      </div>
     </div>
   )
 }
@@ -210,7 +235,7 @@ function Clients() {
   })
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl sm:text-3xl">Klien</h1>
+      <AdminHead title="Klien" sub="Akun yang mendaftar, acara yang mereka buat, dan total belanjanya." />
       <input className="input max-w-sm" placeholder="Cari email atau nama" value={q} onChange={(e) => setQ(e.target.value)} />
       <ErrorText error={act.error} />
       {pw && <p role="status" className="enter rounded-lg bg-teal-50 p-3 text-sm">Kata sandi sementara: <code className="font-bold">{pw}</code>. Sampaikan ke klien dan minta segera menggantinya.</p>}
@@ -263,12 +288,18 @@ function AdminOrders() {
   }
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl sm:text-3xl">Pesanan</h1>
-      <div className="flex flex-wrap gap-2">
-        {['pending', 'paid', 'cancelled', 'refunded', ''].map((s) => (
-          <button key={s} onClick={() => setStatus(s)} className={status === s ? 'btn btn-sm' : 'btn-ghost btn-sm'}>{s ? STATUS[s] : 'Semua'}</button>
-        ))}
-        <input className="input max-w-xs" placeholder="Nomor atau email" value={q} onChange={(e) => setQ(e.target.value)} />
+      <AdminHead title="Pesanan" sub="Konfirmasi transfer manual, batalkan pesanan, atau catat pengembalian dana." />
+      {/* A segmented filter: one status at a time, so it reads as a switch rather than five equal buttons. */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div role="group" aria-label="Status pesanan" className="inline-flex max-w-full overflow-x-auto rounded-md border border-line bg-white p-1">
+          {['pending', 'paid', 'cancelled', 'refunded', ''].map((s) => (
+            <button key={s} onClick={() => setStatus(s)} aria-pressed={status === s}
+              className={`press min-h-11 rounded px-3 text-sm whitespace-nowrap sm:min-h-9 ${status === s ? 'bg-ink font-semibold text-cream' : 'text-muted hover:text-ink'}`}>
+              {s ? STATUS[s] : 'Semua'}
+            </button>
+          ))}
+        </div>
+        <input className="input max-w-xs" placeholder="Nomor atau email" aria-label="Cari pesanan" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       <ErrorText error={act.error} />
       <div className="card overflow-x-auto p-0">
@@ -323,7 +354,7 @@ function JsonCrud<T extends { id: string }>({ title, intro, path, fields, summar
   })
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between"><h1 className="text-2xl sm:text-3xl">{title}</h1><button className="btn" onClick={() => open()}>+ Tambah</button></div>
+      <AdminHead title={title} actions={<button className="btn" onClick={() => open()}>Tambah</button>} />
       {intro}
       {edit && (
         <div className="card enter">
@@ -332,23 +363,28 @@ function JsonCrud<T extends { id: string }>({ title, intro, path, fields, summar
           <div className="mt-2 flex gap-2"><button className="btn" disabled={act.busy} onClick={save}>Simpan</button><button className="btn-ghost" onClick={() => setEdit(null)}>Batal</button></div>
         </div>
       )}
-      <div className="space-y-2">
-        {error ? <ErrorText error={error} /> : !data ? <Loading /> : data.length === 0 && (
-          <p className="card text-muted">Belum ada data. Klik "+ Tambah" untuk membuat yang pertama.</p>
-        )}
-        {data?.map((row) => (
-          <Fragment key={row.id}>
-            <div className="card flex items-start justify-between gap-3">
-              <div className="min-w-0">{summary(row)}</div>
-              <div className="flex shrink-0 gap-2">
-                {rowAction?.(row)}
-                <button className="btn-ghost btn-sm" onClick={() => open(row)}>Ubah</button>
+      {error ? <ErrorText error={error} /> : !data ? <Loading /> : data.length === 0 ? (
+        <p className="empty text-muted">Belum ada data. Klik "Tambah" untuk membuat yang pertama.</p>
+      ) : (
+        // One list with hairline rows, not a stack of cards: the rows are peers in one catalogue.
+        <div className="stagger divide-y divide-line overflow-hidden rounded-lg border border-line bg-white">
+          {data.map((row) => {
+            const more = expanded?.(row)
+            return (
+              <div key={row.id}>
+                <div className="flex items-start justify-between gap-3 p-4 sm:px-5">
+                  <div className="min-w-0 flex-1">{summary(row)}</div>
+                  <div className="flex shrink-0 gap-2">
+                    {rowAction?.(row)}
+                    <button className="btn-ghost btn-sm" onClick={() => open(row)}>Ubah</button>
+                  </div>
+                </div>
+                {more && <div className="bg-cream p-4 sm:px-5">{more}</div>}
               </div>
-            </div>
-            {expanded?.(row)}
-          </Fragment>
-        ))}
-      </div>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }
@@ -621,7 +657,7 @@ function Moderation() {
   const suspend = (id: string) => { const reason = prompt('Alasan penangguhan:'); if (reason) act.run(() => api(`/v1/admin/spaces/${id}/suspend`, { body: { reason } })).then(refresh) }
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl sm:text-3xl">Moderasi</h1>
+      <AdminHead title="Moderasi" sub="Laporan penyalahgunaan dari tamu, dan semua space untuk ditangguhkan atau dipulihkan." />
       <ErrorText error={act.error} />
       <div className="card p-0">
         <h2 className="h-section border-b border-line p-4">Laporan penyalahgunaan</h2>
@@ -666,8 +702,7 @@ function AuditLog() {
   const { data, error } = useQuery({ queryKey: ['admin-audit'], queryFn: () => api<{ id: number; actor_type: string; actor_email: string | null; action: string; target_type: string; target_id: string; meta: unknown; created_at: string }[]>('/v1/admin/audit') })
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl sm:text-3xl">Log audit</h1>
-      <p className="text-sm text-muted">Log hanya bisa ditambah; database menolak perubahan dan penghapusan.</p>
+      <AdminHead title="Log audit" sub="Log hanya bisa ditambah; database menolak perubahan dan penghapusan." />
       <div className="card overflow-x-auto p-0">
         <table className="table">
           <thead><tr><th>Waktu</th><th>Aktor</th><th>Aksi</th><th>Target</th><th>Detail</th></tr></thead>
