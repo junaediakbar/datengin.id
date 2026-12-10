@@ -1,12 +1,16 @@
 package app
 
 import (
+	"bytes"
 	"context"
+	"crypto/subtle"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -154,7 +158,7 @@ func defaultContent(eventType string, hosts map[string]string) map[string]any {
 	return map[string]any{
 		"hosts": hosts, "opening": opening, "closing": "Merupakan kehormatan bagi kami apabila Anda berkenan hadir.",
 		"sections": sections, "gallery": []string{}, "story": []any{},
-		"wa_message": "Halo {nama},\n\nKami mengundang Anda ke acara kami. Detail dan konfirmasi kehadiran:\n{link}\n\nTerima kasih.",
+		"wa_message":       "Halo {nama},\n\nKami mengundang Anda ke acara kami. Detail dan konfirmasi kehadiran:\n{link}\n\nTerima kasih.",
 		"public_pax_limit": 2,
 	}
 }
@@ -354,7 +358,8 @@ func (a *App) upload(c *gin.Context) {
 		return
 	}
 	kind := c.PostForm("kind")
-	max := map[string]int64{"image": 3 << 20, "music": 8 << 20}[kind]
+	// Music stays under Vercel's 4.5 MB function request body limit.
+	max := map[string]int64{"image": 3 << 20, "music": 4 << 20}[kind]
 	if max == 0 {
 		fail(c, http.StatusBadRequest, "jenis berkas tidak valid")
 		return
@@ -389,18 +394,59 @@ func (a *App) upload(c *gin.Context) {
 		fail(c, http.StatusUnsupportedMediaType, "format berkas tidak didukung")
 		return
 	}
-	dir := filepath.Join(a.cfg.UploadDir, sp(c).ID)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	name := sp(c).ID + "/" + randToken(12) + ext
+	if err := a.storeUpload(c, name, data); err != nil {
 		a.internal(c, err)
 		return
 	}
-	name := randToken(12) + ext
-	if err := os.WriteFile(filepath.Join(dir, name), data, 0o644); err != nil {
-		a.internal(c, err)
-		return
-	}
-	c.JSON(http.StatusCreated, gin.H{"url": "/uploads/" + sp(c).ID + "/" + name})
+	c.JSON(http.StatusCreated, gin.H{"url": a.uploadBase + name})
 }
+
+// storeUpload writes name (spaceID/file) under UploadDir, or to Vercel Blob
+// when a token is configured, since a Vercel function's disk does not persist.
+func (a *App) storeUpload(ctx context.Context, name string, data []byte) error {
+	if a.cfg.BlobToken == "" {
+		p := filepath.Join(a.cfg.UploadDir, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			return err
+		}
+		return os.WriteFile(p, data, 0o644)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPut,
+		a.cfg.BlobAPI+"/?pathname="+url.QueryEscape("uploads/"+name), bytes.NewReader(data))
+	if err != nil {
+		return err
+	}
+	// ponytail: mirrors @vercel/blob's server put() (undocumented REST, x-api-version 13), and
+	// the 4.5 MB function body caps uploads; move to presigned client uploads if either bites.
+	req.Header.Set("Authorization", "Bearer "+a.cfg.BlobToken)
+	req.Header.Set("x-api-version", "13")
+	req.Header.Set("x-vercel-blob-store-id", strings.Split(a.cfg.BlobToken, "_")[3])
+	req.Header.Set("x-vercel-blob-access", "public")
+	req.Header.Set("x-add-random-suffix", "0")
+	resp, err := blobClient.Do(req)
+	if err != nil {
+		return fmt.Errorf("blob put: %w", err)
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<10))
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("blob put %s: %s", resp.Status, body)
+	}
+	var out struct {
+		URL string `json:"url"`
+	}
+	if err := json.Unmarshal(body, &out); err != nil {
+		return fmt.Errorf("blob put response: %w", err)
+	}
+	// The gift QRIS check trusts uploadBase, so the stored URL must match it.
+	if !strings.EqualFold(out.URL, a.uploadBase+name) {
+		return fmt.Errorf("blob put: got url %q, want %q", out.URL, a.uploadBase+name)
+	}
+	return nil
+}
+
+var blobClient = &http.Client{Timeout: 30 * time.Second}
 
 // ---- sessions ----
 
@@ -479,7 +525,7 @@ func (a *App) putGift(c *gin.Context) {
 	if !bind(c, &req) || !requireFeature(c, "gift") {
 		return
 	}
-	if req.QrisURL != "" && !strings.HasPrefix(req.QrisURL, "/uploads/"+sp(c).ID+"/") {
+	if req.QrisURL != "" && !strings.HasPrefix(req.QrisURL, a.uploadBase+sp(c).ID+"/") {
 		fail(c, http.StatusBadRequest, "gambar QRIS tidak valid")
 		return
 	}
@@ -602,9 +648,9 @@ func (a *App) report(c *gin.Context) {
 	  (SELECT json_build_object('count', count(*), 'amount', coalesce(sum(amount),0)) FROM gifts WHERE space_id=$1) AS gifts`, sp(c).ID)
 }
 
-// RunMaintenance moves spaces through finished/archived and scrubs guest phone
-// numbers 30 days after archiving. Runs until ctx is cancelled.
-func (a *App) RunMaintenance(ctx context.Context) {
+// maintain moves spaces through finished/archived and scrubs guest phone
+// numbers 30 days after archiving. Every statement is idempotent.
+func (a *App) maintain(ctx context.Context) error {
 	stmts := []string{
 		`UPDATE spaces s SET status='finished', updated_at=now() WHERE status='published'
 		  AND (SELECT max(ends_at) FROM event_sessions e WHERE e.space_id=s.id) < now()`,
@@ -613,13 +659,22 @@ func (a *App) RunMaintenance(ctx context.Context) {
 		  WHERE s.id=g.space_id AND s.status='archived' AND s.updated_at < now()-interval '30 days' AND g.phone_enc IS NOT NULL`,
 		`DELETE FROM sessions WHERE expires_at < now()`,
 	}
+	var errs []error
+	for _, q := range stmts {
+		if _, err := a.db.Exec(ctx, q); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	return errors.Join(errs...)
+}
+
+// RunMaintenance runs maintain every 10 minutes until ctx is cancelled.
+func (a *App) RunMaintenance(ctx context.Context) {
 	t := time.NewTicker(10 * time.Minute)
 	defer t.Stop()
 	for {
-		for _, q := range stmts {
-			if _, err := a.db.Exec(ctx, q); err != nil && ctx.Err() == nil {
-				slog.Error("maintenance failed", "err", err)
-			}
+		if err := a.maintain(ctx); err != nil && ctx.Err() == nil {
+			slog.Error("maintenance failed", "err", err)
 		}
 		select {
 		case <-ctx.Done():
@@ -627,4 +682,19 @@ func (a *App) RunMaintenance(ctx context.Context) {
 		case <-t.C:
 		}
 	}
+}
+
+// cronMaintenance lets Vercel Cron run maintain, because a suspended function
+// instance does not keep RunMaintenance's ticker alive.
+func (a *App) cronMaintenance(c *gin.Context) {
+	want := "Bearer " + a.cfg.CronSecret
+	if a.cfg.CronSecret == "" || subtle.ConstantTimeCompare([]byte(c.GetHeader("Authorization")), []byte(want)) != 1 {
+		fail(c, http.StatusUnauthorized, "tidak diizinkan")
+		return
+	}
+	if err := a.maintain(c); err != nil {
+		a.internal(c, err)
+		return
+	}
+	c.Status(http.StatusNoContent)
 }
