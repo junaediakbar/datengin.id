@@ -424,7 +424,10 @@ func (a *App) buildInvite(c *gin.Context, s *spaceRow, preview bool) (*inviteDat
 	}
 	d.PageURL = a.cfg.BaseURL + "/u/" + s.Slug
 	if d.C.Cover != "" {
-		d.OGImage = a.cfg.BaseURL + d.C.Cover
+		d.OGImage = d.C.Cover
+		if strings.HasPrefix(d.C.Cover, "/") { // disk uploads are site-relative; Blob URLs are absolute
+			d.OGImage = a.cfg.BaseURL + d.C.Cover
+		}
 	}
 	d.Description = strings.TrimSpace(d.C.Opening)
 	if len(d.Description) > 150 {

@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "go",
+  "regions": ["sin1"],
   "installCommand": "npm ci --prefix ../web",
   "buildCommand": "npm run build --prefix ../web && rm -rf cmd/server/webdist && cp -R ../web/dist cmd/server/webdist && go build -tags vercel -trimpath -ldflags='-s -w' -o \"${VERCEL_OUTPUT_FILE:-server}\" ./cmd/server",
   "crons": [{ "path": "/v1/internal/maintenance", "schedule": "0 19 * * *" }]

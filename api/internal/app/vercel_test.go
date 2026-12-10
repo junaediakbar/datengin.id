@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"io"
 	"mime/multipart"
@@ -96,6 +97,26 @@ func TestUploadToBlob(t *testing.T) {
 	// Another user's space stays closed to uploads.
 	if code, _ := e.user("other@test.id").upload(id, "image", pngBytes); code != http.StatusForbidden && code != http.StatusNotFound {
 		t.Fatalf("foreign upload: got %d", code)
+	}
+}
+
+func TestOGImageForDiskAndBlobCovers(t *testing.T) {
+	e := setup(t)
+	owner := e.user("og@x.id")
+	sid := owner.space("og-cover")
+	e.buy(owner, sid, "akrab")
+	owner.must(204, "POST", "/v1/spaces/"+sid+"/publish", nil)
+	for cover, want := range map[string]string{
+		"/uploads/" + sid + "/c.webp": "http://x/uploads/" + sid + "/c.webp",
+		"https://storeabc.public.blob.vercel-storage.com/uploads/" + sid + "/c.webp": "https://storeabc.public.blob.vercel-storage.com/uploads/" + sid + "/c.webp",
+	} {
+		if _, err := e.db.Exec(context.Background(), `UPDATE spaces SET content = jsonb_set(content, '{cover}', to_jsonb($2::text)) WHERE id=$1`, sid, cover); err != nil {
+			t.Fatal(err)
+		}
+		_, _, html := e.client().do("GET", "/u/og-cover", nil)
+		if !strings.Contains(html, `property="og:image" content="`+want+`"`) {
+			t.Errorf("cover %q: og:image missing %q", cover, want)
+		}
 	}
 }
 

@@ -417,8 +417,11 @@ func (a *App) storeUpload(ctx context.Context, name string, data []byte) error {
 	if err != nil {
 		return err
 	}
+	// ponytail: mirrors @vercel/blob's server put() (undocumented REST, x-api-version 13), and
+	// the 4.5 MB function body caps uploads; move to presigned client uploads if either bites.
 	req.Header.Set("Authorization", "Bearer "+a.cfg.BlobToken)
 	req.Header.Set("x-api-version", "13")
+	req.Header.Set("x-vercel-blob-store-id", strings.Split(a.cfg.BlobToken, "_")[3])
 	req.Header.Set("x-vercel-blob-access", "public")
 	req.Header.Set("x-add-random-suffix", "0")
 	resp, err := blobClient.Do(req)

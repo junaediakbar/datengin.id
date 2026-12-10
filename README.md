@@ -39,7 +39,7 @@ Admin pertama dibuat dari `ADMIN_EMAIL`/`ADMIN_PASSWORD` di `.env`; 2FA (TOTP) w
 
 Server Go yang sama berjalan lewat Go Framework Preset Vercel (beta). Konfigurasinya di [`api/vercel.json`](api/vercel.json): build SPA, embed ke binary (`-tags vercel`), dan cron harian `/v1/internal/maintenance` pukul 02:00 WIB.
 
-- Project Vercel: impor repo ini dengan **Root Directory = `api`**. Branch produksi `main`; `development` dan branch lain jadi preview.
+- Project Vercel: impor repo ini dengan **Root Directory = `api`** dan biarkan "Include files outside the root directory" aktif (build butuh `../web`). Branch produksi `main`; `development` dan branch lain jadi preview. Function berjalan di `sin1`, dekat Neon `ap-southeast-1`.
 - Storage: buat Blob store dengan akses **public** lalu hubungkan ke project. Ini mengisi `BLOB_READ_WRITE_TOKEN`.
 - Env var (Production dan Preview): `DATABASE_URL` (string Neon **langsung**, tanpa `-pooler`, dipakai untuk migrasi), `DATABASE_URL_POOLED` (string `-pooler`), `APP_SECRET` (≥32 karakter acak), `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `BASE_URL` (URL deployment), `COOKIE_SECURE=true`, `CRON_SECRET` (≥16 karakter acak), `CONTACT_WA`.
 - Migrasi berjalan saat instance mulai, sama seperti di VPS. Preview dan produksi memakai database Neon yang sama, jadi migrasi dari branch preview ikut mengenai produksi. Pakai branch Neon terpisah untuk preview kalau itu jadi masalah.
