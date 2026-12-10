@@ -318,7 +318,7 @@ function Editor({ s }: { s: Space }) {
                 set('gallery', limit != null ? next.slice(0, limit) : next)
               })} />
           </Field>
-          <Field label="Musik latar (MP3, maks 8 MB)">
+          <Field label="Musik latar (MP3, maks 4 MB)">
             {c.music && <audio controls src={c.music} className="mb-2 w-full" />}
             <div className="flex gap-2">
               <input type="file" accept="audio/mpeg,.mp3" onChange={async (e) => {

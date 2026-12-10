@@ -9,10 +9,10 @@ import (
 	"encoding/hex"
 	"errors"
 	"html/template"
+	"io/fs"
 	"log/slog"
 	"net/http"
-	"os"
-	"path/filepath"
+	"path"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -28,9 +28,13 @@ type Config struct {
 	Secret       string // >= 32 bytes; every key below is derived from it
 	BaseURL      string // e.g. https://datengin.id, used in guest links
 	UploadDir    string
-	WebDir       string // built SPA; empty = API only
+	Web          fs.FS // built SPA; nil = API only
 	ContactWA    string
 	CookieSecure bool
+	BlobToken    string // Vercel Blob read-write token; set = uploads go to Blob, not UploadDir
+	BlobAPI      string // Vercel Blob API base URL
+	CronSecret   string // Vercel Cron bearer secret; empty disables the maintenance endpoint
+	OnVercel     bool   // trust Vercel's X-Real-Ip header for the client address
 }
 
 type App struct {
@@ -42,6 +46,9 @@ type App struct {
 	signKey  []byte // signs PIN cookies and check-in tokens
 	rl       *limiter
 	views    *template.Template
+	// uploadBase prefixes every URL that upload returns: "/uploads/" on disk,
+	// "https://<store>.public.blob.vercel-storage.com/uploads/" on Blob.
+	uploadBase string
 }
 
 func New(db *pgxpool.Pool, cfg Config) (*App, error) {
@@ -57,8 +64,18 @@ func New(db *pgxpool.Pool, cfg Config) (*App, error) {
 		m.Write([]byte(label))
 		return m.Sum(nil)
 	}
+	uploadBase := "/uploads/"
+	if cfg.BlobToken != "" {
+		// Read-write tokens look like vercel_blob_rw_<storeId>_<secret>.
+		parts := strings.Split(cfg.BlobToken, "_")
+		if len(parts) < 5 || parts[3] == "" {
+			return nil, errors.New("BLOB_READ_WRITE_TOKEN is malformed")
+		}
+		store := strings.ToLower(strings.TrimPrefix(parts[3], "store_"))
+		uploadBase = "https://" + store + ".public.blob.vercel-storage.com/uploads/"
+	}
 	return &App{
-		db: db, cfg: cfg, views: views, rl: newLimiter(),
+		db: db, cfg: cfg, views: views, rl: newLimiter(), uploadBase: uploadBase,
 		phoneKey: hex.EncodeToString(derive("phone-enc")),
 		hashKey:  hex.EncodeToString(derive("phone-hash")),
 		qrKey:    derive("qr"),
@@ -71,6 +88,10 @@ func (a *App) Router() *gin.Engine {
 	r := gin.New()
 	// Only the reverse proxy on the private Docker network may set X-Forwarded-For.
 	_ = r.SetTrustedProxies([]string{"127.0.0.1", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"})
+	if a.cfg.OnVercel {
+		// Vercel's edge sets X-Real-Ip to the caller's address, so clients cannot spoof it.
+		r.TrustedPlatform = "X-Real-Ip"
+	}
 	r.Use(gin.Recovery(), requestLog())
 	r.MaxMultipartMemory = 16 << 20
 
@@ -81,9 +102,12 @@ func (a *App) Router() *gin.Engine {
 	a.inviteRoutes(r, v1)
 	a.checkinRoutes(v1)
 	a.adminRoutes(v1)
+	v1.GET("/internal/maintenance", a.cronMaintenance)
 
-	r.Static("/uploads", a.cfg.UploadDir)
-	if a.cfg.WebDir != "" {
+	if a.cfg.BlobToken == "" {
+		r.Static("/uploads", a.cfg.UploadDir)
+	}
+	if a.cfg.Web != nil {
 		r.NoRoute(a.spa)
 	}
 	return r
@@ -95,16 +119,21 @@ func (a *App) spa(c *gin.Context) {
 		fail(c, http.StatusNotFound, "tidak ditemukan")
 		return
 	}
-	p := filepath.Join(a.cfg.WebDir, filepath.Clean("/"+c.Request.URL.Path))
-	if st, err := os.Stat(p); err == nil && !st.IsDir() {
-		if strings.Contains(p, "/assets/") {
+	p := strings.TrimPrefix(path.Clean("/"+c.Request.URL.Path), "/")
+	if st, err := fs.Stat(a.cfg.Web, p); err == nil && !st.IsDir() {
+		if strings.HasPrefix(p, "assets/") {
 			c.Header("Cache-Control", "public, max-age=31536000, immutable")
 		}
-		c.File(p)
+		http.ServeFileFS(c.Writer, c.Request, a.cfg.Web, p)
+		return
+	}
+	index, err := fs.ReadFile(a.cfg.Web, "index.html")
+	if err != nil {
+		a.internal(c, err)
 		return
 	}
 	c.Header("Cache-Control", "no-cache")
-	c.File(filepath.Join(a.cfg.WebDir, "index.html"))
+	c.Data(http.StatusOK, "text/html; charset=utf-8", index)
 }
 
 // ---- responses ----

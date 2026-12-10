@@ -3,4 +3,7 @@
 node_modules/
 web/dist/
 api/data/
+api/cmd/server/webdist/
+api/server
+.vercel/
 .prd.txt

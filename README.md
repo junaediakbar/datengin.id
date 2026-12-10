@@ -35,6 +35,17 @@ git archive --format=tar HEAD | ssh root@165.101.18.115 "tar -x -C /opt/datengin
 
 Admin pertama dibuat dari `ADMIN_EMAIL`/`ADMIN_PASSWORD` di `.env`; 2FA (TOTP) wajib diaktifkan saat login pertama.
 
+## Vercel + Neon (lingkungan uji)
+
+Server Go yang sama berjalan lewat Go Framework Preset Vercel (beta). Konfigurasinya di [`api/vercel.json`](api/vercel.json): build SPA, embed ke binary (`-tags vercel`), dan cron harian `/v1/internal/maintenance` pukul 02:00 WIB.
+
+- Project Vercel: impor repo ini dengan **Root Directory = `api`**. Branch produksi `main`; `development` dan branch lain jadi preview.
+- Storage: buat Blob store dengan akses **public** lalu hubungkan ke project. Ini mengisi `BLOB_READ_WRITE_TOKEN`.
+- Env var (Production dan Preview): `DATABASE_URL` (string Neon **langsung**, tanpa `-pooler`, dipakai untuk migrasi), `DATABASE_URL_POOLED` (string `-pooler`), `APP_SECRET` (≥32 karakter acak), `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `BASE_URL` (URL deployment), `COOKIE_SECURE=true`, `CRON_SECRET` (≥16 karakter acak), `CONTACT_WA`.
+- Migrasi berjalan saat instance mulai, sama seperti di VPS. Preview dan produksi memakai database Neon yang sama, jadi migrasi dari branch preview ikut mengenai produksi. Pakai branch Neon terpisah untuk preview kalau itu jadi masalah.
+- Batas Hobby: cron hanya sekali sehari (status acara dan penghapusan nomor HP bisa telat sampai 24 jam). Paket Hobby juga hanya untuk non-komersial.
+- Batas upload musik 4 MB karena body request function Vercel maksimal 4,5 MB.
+
 ## Template kustom
 
 Lima template bergaya (Parang Emas, Sage Botani, Mihrab Zamrud, Groovy 70, Sampul Editorial) membawa HTML/CSS/JS dan animasinya sendiri di `api/internal/app/views/templates/`, di-seed otomatis ke database saat start, dan bisa diedit lewat menu **Template → Aset** di panel admin. Template lain bisa membawa aset sendiri dengan cara yang sama. Kontrak data, helper, id runtime, dan batasnya ada di [`docs/template-assets.md`](docs/template-assets.md). Template tanpa aset tetap memakai layout bawaan.
